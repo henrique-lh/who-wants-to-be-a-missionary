@@ -20,12 +20,12 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 
 - The character in the white robe is you. The game starts at the door of the elder's empty house, in the middle of the valley.
 - Paths lead past the neighbours' houses to signposts at the edge of the valley. Each signpost is a trail to one area of the region.
-- Walk into a signpost to take its trail. The trail on the west side leads to the Garden of Eden. The other areas are not built yet: their signposts say where they lead and you stay in the valley.
+- Walk into a signpost to take its trail. The trail on the east side leads to the Garden of Eden. The other areas are not built yet: their signposts say where they lead and you stay in the valley.
 - When you leave an area, you come back to the valley next to the trail you took. The notebook (C) works in the valley too.
 
 ## The garden
 
-- You enter the Garden of Eden at its west end.
+- You enter the Garden of Eden at its west end. Walk back out west to return to the valley at any time.
 - A river runs along the top and splits into four branches that cut the garden into four regions. The path crosses each branch where a wooden bridge is built, plank by plank, once the region's puzzle is solved.
 - Grey stones hold verses. Stand next to one and press Z to read it. What you read goes into the notebook.
 - In the first region, examine the pedestals first: the day stones stay silent until you do. Seven day stones each give a hint about one day and ask what God made on it. No passage is named: the inscription on the pedestals ("No principio...") points to where to look in your own Bible. The right word lights the stone, gives you that day's gem (shown at the top left) and puts the verse in the notebook. Bring all seven gems to the pedestals and press Z: they fly into the ring of sockets, then the bridge is built.

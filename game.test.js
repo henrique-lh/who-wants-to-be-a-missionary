@@ -59,18 +59,24 @@ assert.equal(home.map, MapId.VALLEY)
 assert.equal(tileAt(MapId.VALLEY, home.player.x, home.player.y - 1), Tile.HOUSE)
 
 // a trail to an area not built yet speaks and keeps the player in the valley
-const besideUnbuilt = { ...home, player: { x: findTile(MapId.VALLEY, 'h').x - 1, y: findTile(MapId.VALLEY, 'h').y } }
-const unbuilt = update(besideUnbuilt, Key.RIGHT)
+const besideUnbuilt = { ...home, player: { x: findTile(MapId.VALLEY, 'h').x + 1, y: findTile(MapId.VALLEY, 'h').y } }
+const unbuilt = update(besideUnbuilt, Key.LEFT)
 assert.deepEqual(unbuilt.dialogue.lines, trails.h.closedLines)
 assert.equal(finishDialogue(unbuilt).map, MapId.VALLEY)
 assert.deepEqual(unbuilt.player, besideUnbuilt.player)
 
-// the Eden trail leads into the garden, at its start
+// the Eden trail leaves the valley eastward into the west end of the garden, where it starts
 const edenTrail = findTile(MapId.VALLEY, 'e')
-const besideEden = { x: edenTrail.x + 1, y: edenTrail.y }
-const start = finishDialogue(update({ ...home, player: besideEden }, Key.LEFT))
+const besideEden = { x: edenTrail.x - 1, y: edenTrail.y }
+const start = finishDialogue(update({ ...home, player: besideEden }, Key.RIGHT))
 assert.equal(start.map, map)
 assert.deepEqual(start.player, positionOf('@'))
+
+// the garden's west end leads back to the valley before any puzzle is solved
+const goneBack = update(start, Key.LEFT)
+assert.deepEqual(goneBack.dialogue.lines, CHAPTERS[map].exitLines)
+assert.equal(goneBack.map, MapId.VALLEY)
+assert.deepEqual(goneBack.player, besideEden)
 assert.equal(shardsOf(start), 0)
 assert.deepEqual(start.gems, [])
 
@@ -165,12 +171,12 @@ assert.deepEqual(state.gems, ['Gênesis'])
 assert(!isNpc(map, '>') && !isReading(map, '>'))
 
 // leaving the garden comes back to the valley beside the Eden trail, and the trail leads back to a solved garden
-const left = walkTo(state, rows[lane].indexOf('>'))
+const left = walkTo(state, rows[lane].lastIndexOf('>'))
 assert.deepEqual(left.dialogue.lines, CHAPTERS[map].exitLines)
 state = finishDialogue(left)
 assert.equal(state.map, MapId.VALLEY)
 assert.deepEqual(state.player, besideEden)
-const again = update(state, Key.LEFT)
+const again = update(state, Key.RIGHT)
 assert.equal(again.map, map)
 assert.equal(again.opened.length, Object.keys(puzzles).length)
 console.log('ok')

@@ -12,7 +12,7 @@ export const ROWS = [
   'RgTTg.gggggg.gg^^gg.gggggg.ggggR',
   'TggTT.ggTggg.gg^^gg.Tggggg.gTggR',
   'RggTg.gggggg.gg@ggg.RggTgg.ggggR',
-  'e..............................h',
+  'h..............................e',
   'Rgggg.gggggT.gggggg.gggggg.ggTgT',
   'Rg^^g.gg^^gg.gggggg.gTTgRT.g^^gR',
   'Rg^^g.gg^^gg.gg^^gg.gggggg.g^^gT',

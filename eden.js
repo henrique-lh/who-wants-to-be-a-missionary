@@ -12,7 +12,7 @@ export const ROWS = [
   'TggTggg~~~~gggggg4ggggTgggTggg~~gTggggOgggggggggTg~~ggggggTTgggTTggggg~~%g:Y::%::::Mg:%:gg~~gggTggTggT',
   'TggggggggggggTgggggRgggTgggggg~~ggggggggggTggggggg~~gggggTggggggTggggg~~g::::::Y:::::::::g~~ggggggTggT',
   'TgggggggRgggggggggggggggggggga~~ggggTgggggggggggTb~~gggggggggcgggggggg~~gg%::Y:::%:::Y::gd~~gggggeTggT',
-  'T@............................AA..................BB..................CC..................DD......E.>T',
+  '>@............................AA..................BB..................CC..................DD......E.>T',
   'Tgggggggggggggggggggg5gggTgggg~~gggggggTgggggggggg~~gggggTggggggTggggg~~g::%:::Y::::%:::gg~~ggggggTggT',
   'TgggTggggTgggggggggg~gggggTggg~~gTgggggggggggRgggg~~ggggggTTgggTTggggg~~gY::::::::::::Y:gg~~gTggggTggT',
   'TTgggggggggRggTggg~~~~~gRggTgg~~ggggg~~~~gggggTggg~~gTggggggggggggggRg~~g::%:H::%::Y::::%g~~ggggggTggT',

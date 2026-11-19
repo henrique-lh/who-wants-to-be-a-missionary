@@ -420,21 +420,31 @@ function draw(state) {
 
 const DIRECTIONS = [Key.UP, Key.DOWN, Key.LEFT, Key.RIGHT]
 const MAX_FRAME_MS = 50
+// Switching maps fades the old one to black, then the new one in.
+const FADE_MS = 400
 
 let state = initialState()
 let held = []
 let facing = Key.DOWN
 let lastFrame = 0
+let fade = null
 
 function frame(now) {
   const elapsed = Math.min(now - lastFrame, MAX_FRAME_MS)
   lastFrame = now
   const direction = held.at(-1)
+  const before = state
   if (direction && state.mode === Mode.MAP) {
     facing = direction
     state = update(state, direction, elapsed / STEP_MS)
   }
-  draw(state)
+  if (state.map !== before.map) fade = { from: before, at: now }
+  const progress = fade ? (now - fade.at) / FADE_MS : 1
+  draw(progress < 0.5 ? fade.from : state)
+  if (progress < 1) {
+    ctx.fillStyle = `rgba(0, 0, 0, ${1 - Math.abs(1 - 2 * progress)})`
+    ctx.fillRect(0, 0, VIEW_W * TILE, VIEW_H * TILE)
+  }
   requestAnimationFrame(frame)
 }
 

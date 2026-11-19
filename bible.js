@@ -89,7 +89,7 @@ export const CHAPTERS = {
   },
   [MapId.EDEN]: {
     introLines: ['A trilha termina num jardim.', quote('Gênesis 2:8')],
-    exitLines: ['Você deixou o jardim pelo oriente e voltou ao vale.'],
+    exitLines: ['Você deixou o jardim e voltou ao vale.'],
     shards: SHARDS,
     readings: {
       1: dayStone('primeiro', 'Gênesis 1:3', 'Primeiro dia. Trevas cobriam o abismo, até a primeira palavra.', 'Luz', ['luz']),
