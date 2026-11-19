@@ -1,16 +1,6 @@
----
-name: git-workflow
-description: >-
-  Git workflow rules for agents in this repository: no force push, no rebase,
-  no squash, no amend after push, issue-linked commit messages, PR-only merges.
-  Use when committing, amending, resetting, rebasing, pushing, opening or
-  merging PRs, or when the user asks about git workflow, branch history, or
-  commit format. No pre-commit quality gates are required before commits.
----
+# Git Workflow
 
-# Git Workflow Rules
-
-These rules apply to every agent working in this repo. No exceptions.
+Applies to every git operation in this repo, whether or not a skill is driving it. No exceptions.
 No history-rewrite loopholes. No quality-gate requirements before commits.
 
 ## Forbidden operations
@@ -23,7 +13,7 @@ No history-rewrite loopholes. No quality-gate requirements before commits.
 | `git reset --hard`                                               | Destroys local work irreversibly.                                                       |
 | `git reset --soft` / `--mixed` to rewrite already-pushed commits | If the commit is already on the remote, do not rewrite it. Create a new commit instead. |
 | `git commit --amend` on already-pushed commits                   | Same as above: creates divergence that requires a force push.                           |
-| `git push` to `main`/`master` directly                           | Always go through a PR, unless the user explicitly asks to push to `main`.              |
+| `git push` to `main`/`master` directly                           | Always go through a PR.                                                                 |
 | Editing `.git/config` or git identity settings                   | Never touch git configuration.                                                          |
 
 ## Safe operations
@@ -35,7 +25,7 @@ No history-rewrite loopholes. No quality-gate requirements before commits.
 
 ## No requirements before commits
 
-Do not gate commits on lint, typecheck, tests, or any other quality pipeline. When the user asks to commit:
+Do not gate commits on lint, typecheck, tests, build, or any other quality pipeline. When the user asks to commit:
 
 1. Stage the relevant files.
 2. Commit with the message format below.
@@ -60,9 +50,9 @@ Still only create commits when the user explicitly asks (or a skill the user inv
 When committing in the context of a specific GitHub issue, always include the issue ID and title from GitHub in the commit subject, followed by a blank line and bullet points describing the specific changes in that commit.
 
 ```text
-#4 Prólogo do vale e mapa central com trilhas para as áreas
+#3 Registrar o PRD das páginas escondidas
 
-- adds the valley map with a trail per area
+- adds the hidden pages PRD with decisions 1 to 5
 ```
 
 Rules:
@@ -74,9 +64,9 @@ Rules:
 
 ```bash
 git commit -m "$(cat <<'EOF'
-#4 Prólogo do vale e mapa central com trilhas para as áreas
+#3 Registrar o PRD das páginas escondidas
 
-- adds the valley map with a trail per area
+- adds the hidden pages PRD with decisions 1 to 5
 EOF
 )"
 ```

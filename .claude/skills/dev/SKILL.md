@@ -8,7 +8,7 @@ description: >-
 
 # Dev
 
-Coding-only mindset, applied before and during implementation. Issue, branch, and PR workflow stay in `implement-issue` and `git-workflow`.
+Coding-only mindset, applied before and during implementation. Issue, branch, and PR workflow stay in `implement-issue` and `.claude/rules/git-workflow.md`.
 
 **Invocation:** read and apply this skill before the first line of feature code. `implement-issue` does that before each `(CODE)` checklist item. `/dev` on its own is the same gate for work that is not an issue.
 
@@ -38,6 +38,7 @@ Match the density and structure of the file next to yours.
 
 For each file or symbol you intend to add, ask whether an existing path can take the change.
 
+- A new module needs a reason the existing file cannot hold it.
 - A new map is a new grid file plus its entry in `ROWS` (`game.js`) and in `CHAPTERS` (`bible.js`).
 - A new puzzle kind is a new `PuzzleType` only when no existing type (ORDER, FIND, TYPE) can carry it.
 - New text the player reads goes in `bible.js`, never inline in `game.js` or `main.js`.
