@@ -256,7 +256,7 @@ function drawAltar({ map, opened }, camX, camY, from) {
     const slot = { x: centre.x + Math.round(Math.cos(angle) * GEM_RING), y: centre.y + Math.round(Math.sin(angle) * GEM_RING) }
     const flight = clamp((since - index * GEM_STAGGER_MS) / GEM_FLIGHT_MS, 0, 1)
     if (!flight) return drawSocket(slot.x, slot.y)
-    drawGem(GEM_COLORS[index], Math.round(from.x + (slot.x - from.x) * flight), Math.round(from.y + (slot.y - from.y) * flight))
+    drawGem(GEM_COLORS[index], snap(from.x + (slot.x - from.x) * flight), snap(from.y + (slot.y - from.y) * flight))
   })
 }
 
