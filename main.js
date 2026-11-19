@@ -320,7 +320,9 @@ const drawSlots = ({ slots, items }, { picked, typed }, top) =>
     10, y + 2, 220,
   ), top)
 
-const stepLine = ({ label, answers }, picked) => `${label} Faltam ${answers.filter((answer) => !picked.includes(answer)).length}.`
+// Counts every right pick of the puzzle, so the number only goes up as the steps change.
+const stepLine = (definition, picked) =>
+  `${currentStep(definition, picked).label} Acertos: ${picked.length} de ${definition.steps.flatMap(({ answers }) => answers).length}.`
 
 function drawPuzzle(state) {
   const { puzzle } = state
@@ -336,7 +338,7 @@ function drawPuzzle(state) {
 function drawChoices(definition, puzzle, afterPrompt) {
   const afterPicked = definition.type === PuzzleType.ORDER
     ? puzzle.picked.length ? drawText(`Montado: ${puzzle.picked.map((item) => definition.items[item]).join(' ')}`, 10, afterPrompt + 2, 220) : afterPrompt
-    : drawText(stepLine(currentStep(definition, puzzle.picked), puzzle.picked), 10, afterPrompt + 2, 220)
+    : drawText(stepLine(definition, puzzle.picked), 10, afterPrompt + 2, 220)
   visibleItems(puzzle).reduce(
     (top, item, row) => drawText(`${row === puzzle.cursor ? '>' : ' '} ${definition.items[item]}`, 10, top + 2, 220),
     afterPicked + 2,
