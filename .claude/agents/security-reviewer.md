@@ -42,10 +42,9 @@ Read all changed files in full before reviewing. Don't scan the entire codebase.
 
 ## Stack-specific checks
 
-### Programming Languages
-
 - **Python**: `eval`/`exec`/`compile` code injection, unsafe `pickle`/`yaml`/`jsonpicker` deserialization, OS command injection via unvalidated inputs in subprocess (especially with `shell=True`), hardcoded secrets in `settings.py` or `.env` templates, mutable default arguments handling request data, unsafe `xml` parsers vulnerable to XXE, or SQL injection via manual string formatting (`%` or `f""`) in raw DB cursors.
 - **Bash**: unquoted variables, eval, command injection via interpolation
+- **JS (browser, no framework)**: XSS through `innerHTML` or string-built markup, tokens in web storage, prototype pollution, insecure dependencies
 
 ### FastAPI Dangerous Sinks & Core Modules
 

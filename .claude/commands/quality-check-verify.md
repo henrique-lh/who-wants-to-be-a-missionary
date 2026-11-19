@@ -19,6 +19,7 @@ node game.test.js
 ```
 
 - Fix only failures caused by the current changes, then re-run.
+- Do not proceed to the next step until tests pass.
 - If the diff has no `.js` changes, mark this step **pass (skipped)**.
 
 ### 2. Syntax

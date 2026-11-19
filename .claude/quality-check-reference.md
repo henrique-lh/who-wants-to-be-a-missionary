@@ -35,7 +35,7 @@ This is the only check that reaches `main.js`, because the tests do not load the
 - Feature-shape, Scripture and blast-radius steps flag only what the current diff introduces or extends. Skip them when the diff has no relevant trigger.
 - Simplicity is an output standard. When fixing a finding, prefer deleting or inlining over a new helper. Keep the fix inside the current work.
 - Fix in place. Re-run the tests after code fixes.
-- A commit the user already asked for is not blocked by this pipeline. `git-workflow` owns that rule. This command does not commit or push on its own.
+- A commit the user already asked for is not blocked by this pipeline. `.claude/rules/git-workflow.md` owns that rule. This command does not commit or push on its own.
 
 ## Fast-path skip hints
 

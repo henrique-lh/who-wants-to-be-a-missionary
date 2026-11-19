@@ -1,6 +1,6 @@
 # Coding Style
 
-Personal style preferences, language-agnostic. Applies on top of any language-specific rules — [[python.md]], [[ruby.md]], [[javascript.md]] — and whatever a project's own CLAUDE.md specifies.
+Personal style preferences, language-agnostic. The language rule applies on top of it by file type: [[javascript.md]] for the game's `.js` files. The project's own `CLAUDE.md` comes after both.
 
 ## Functional style
 
@@ -14,7 +14,7 @@ Personal style preferences, language-agnostic. Applies on top of any language-sp
 
 ## Architecture
 
-Default to feature-oriented / vertical-slice organization: group code by what the system does (`orders/create`, `orders/cancel`) rather than by technical layer (`controllers/`, `services/`, `repositories/`). Add a layer, interface, or abstraction only when it protects a real boundary — not because a diagram or a familiar template calls for it. Full rationale, examples, and the anti-pattern list live in `Feature-Oriented Architecture.md` at the repo root — read that file before scaffolding a new feature or module.
+Default to feature-oriented / vertical-slice organization: group code by what the system does (`orders/create`, `orders/cancel`) rather than by technical layer (`controllers/`, `services/`, `repositories/`). Add a layer, interface, or abstraction only when it protects a real boundary — not because a diagram or a familiar template calls for it. Full rationale, examples, and the anti-pattern list live in `.claude/rules/feature-oriented-architecture.md` — read that file before scaffolding a new feature or module.
 
 ## Hygiene
 

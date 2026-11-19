@@ -78,13 +78,7 @@ Output the proposed message as plain text for review. **Do NOT run `git commit` 
 
 ## Pre-commit
 
-Before committing, run the game's tests:
-
-```bash
-node game.test.js
-```
-
-Check the diff before staging:
+No quality gates before a commit (`.claude/rules/git-workflow.md`). Check the diff before staging:
 
 ```bash
 git diff
@@ -97,7 +91,7 @@ Subjects:
 
 ```
 test(auth): add token expiration edge cases
-feat(bible): add the flood chapter verses
+feat(api): add webhook endpoint for events
 fix(worker): handle nil payload on retry
 refactor(store): extract state operations into module
 docs(readme): add setup instructions for local dev
@@ -141,10 +135,10 @@ git branch --show-current
 **Never commit to `main`/`master` unless explicitly requested.** If on main, create a feature branch:
 
 ```bash
-git checkout -b <type>/<short-name>
+git checkout -b feature/<short-name>
 ```
 
-Branch naming follows the commit type: `feat/`, `fix/`, `refactor/`, `test/`, `chore/`, `docs/`.
+Branch naming follows `.claude/rules/git-workflow.md`: `feature/<name>`.
 
 Commit any uncommitted changes before proceeding.
 

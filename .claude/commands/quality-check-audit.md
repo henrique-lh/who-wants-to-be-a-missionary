@@ -8,11 +8,15 @@ Run the **security and performance tier** (steps 7 and 8) on your current change
 
 Read [`.claude/quality-check-reference.md`](../quality-check-reference.md) first for scope and fast-path hints.
 
-Use this command alone for a targeted pass. When invoked as part of `/quality-check`, run only after the verify and review tiers pass. Steps 7 and 8 are independent.
+Use this command alone for a targeted pass. When invoked as part of `/quality-check`, run only after the verify and review tiers pass.
+
+Steps 7 and 8 are independent. Review them in parallel when running the full pipeline.
 
 ## Pipeline
 
 ### 7. Security
+
+Review every changed file.
 
 The game is a static page with no server, account or network call. Flag:
 
@@ -24,6 +28,8 @@ The game is a static page with no server, account or network call. Flag:
 If none of these apply to the diff, mark this step **pass**.
 
 ### 8. Performance
+
+Review every changed file.
 
 The canvas redraws every frame. Flag:
 

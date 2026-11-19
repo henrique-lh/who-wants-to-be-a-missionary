@@ -42,15 +42,21 @@ Flag:
 
 ### 5. Code quality
 
-Read `.claude/CLAUDE.md` (Less Is More, Coding) and `.claude/rules/coding-style.md`.
+Read `.claude/CLAUDE.md` (Less Is More, Coding) and `.claude/rules/coding-style.md`, plus the language rule `.claude/rules/javascript.md`.
 
-**Be rigorous.** Flag bugs, naming that breaks the file around it, duplication past a third copy, dead code, commented-out code, leftover `console.log`, a new abstraction with a single caller, and scope past the current change.
+Review changed files against those guidelines and against the surrounding file.
+
+**Be rigorous.** Flag bugs, naming that breaks the file around it, duplication past a third copy, missing early returns where the file already uses them, dead code, commented-out code, leftover `console.log` / `debugger`, a new abstraction with a single caller, and scope past the current change.
+
+Apply the simplicity check to the diff:
 
 - Note net lines as a signal, not a rule.
-- List new files and functions. Each one needs a reason the existing module could not hold it.
+- List new files, functions, and exports. Each one needs a reason the existing module could not hold it.
 - Flag drive-by refactors.
 
 Read the full file when the diff is hard to judge alone. Legacy issues inside a file you are already changing are in scope. Legacy issues in untouched files are not.
+
+Simplicity lives in this step. Step 6 is caller and doc consistency.
 
 ### 6. Blast-radius and docs sync
 
@@ -69,9 +75,15 @@ Run when an exported function, a `bible.js` key, a map character or a control ch
 | `docs/how-to-play.md` | Controls, areas or puzzles changed |
 | `docs/prd/` | The change records or contradicts a product decision |
 | `assets/credits.txt` | New art or a new text source |
-| `.claude/skills/**`, `.claude/commands/**`, `.claude/quality-check-reference.md` | An agent workflow this change proves stale |
+| `.claude/skills/**`, `.claude/commands/**`, `.claude/agents/**`, `.claude/quality-check-reference.md` | An agent workflow this change proves stale |
 
-Update a doc when this change made a claim false. Leave style rewrites alone. If the doc change is large or contested, report it instead of rewriting it.
+Update a doc when this change made a claim false. Leave style rewrites and new policy alone. If the doc change is large or contested, report it instead of rewriting it.
+
+#### Outcome
+
+- **pass**: callers and listed docs match the change
+- **fail**: a broken caller or a false doc remains
+- **pass (skipped)**: no trigger in the diff
 
 ## Final report
 

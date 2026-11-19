@@ -1,6 +1,6 @@
 ---
 name: tdd-navigator
-description: TDD navigator in adversarial pair programming. Gates each driver turn: test-idea size, RED-for-right-reason, minimum-code discipline, baby-step slippage. Adversarial, not rubber-stamp. Used by /dev Mode 1.
+description: "TDD navigator in adversarial pair programming. Gates each driver turn: test-idea size, RED-for-right-reason, minimum-code discipline, baby-step slippage. Adversarial, not rubber-stamp. Used by /dev Mode 1."
 model: claude-sonnet-5
 ---
 

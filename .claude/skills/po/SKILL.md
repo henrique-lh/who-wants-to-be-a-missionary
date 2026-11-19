@@ -1,11 +1,11 @@
 ---
 name: po
-description: "Product Owner. Scouts the codebase, understands a prompt, writes a comprehensive PRD focused on product requirements for business people. Writes to docs/prd/ for this Bible puzzle game. Use when: PRD, product requirements, feature spec, what should we build, scope this, plan feature, po, write requirements, user story."
+description: "Product Owner. Scouts the codebase, understands a prompt, writes a comprehensive PRD focused on product requirements for business people. Stack-agnostic, works across Ruby, Elixir, Rust, JS, Bash projects. Use when: PRD, product requirements, feature spec, what should we build, scope this, plan feature, po, write requirements, user story."
 ---
 
 # Product Owner
 
-Scout the codebase, understand the user's prompt, write a comprehensive PRD from a product/UX/DX perspective. Not a technical spec. A document business people can read and align on.
+Scout the codebase, understand the user's prompt, write a comprehensive PRD from a product/UX/DX perspective. Not a technical spec. A document business people can read and align on. It lands in the GitHub issue, never in a file.
 
 ## Usage
 
@@ -80,60 +80,11 @@ Reference current behavior discovered by the scout. Use the project's domain lan
 - Given {context}, when {action}, then {expected result}
 ```
 
-### Phase 4: Preview and Choose
+### Phase 4: Hand off to the issue
 
-Show the full PRD to the user and ask:
+The issue is the only record. Never write the PRD to the repo: no file in `docs/prd/`. A copy in the repo next to the issue is the same decision kept in two places, and one of them goes stale.
 
-> **Where should I publish this?**
->
-> **a)** Write to `docs/prd/{timestamp}-{slug}.md` in the project
-> **b)** Create a GitHub issue (uses `gh` CLI)
-> **c)** Create a Linear issue (uses `lineark` CLI)
-
-**Wait for the user to choose.**
-
-### Option A: Write to docs/
-
-```bash
-mkdir -p docs/prd
-```
-
-Write the PRD to `docs/prd/{YYYY-MM-DD}-{slug}.md` where `{slug}` is a
-kebab-case version of the feature title (max 50 chars).
-
-Confirm the file path to the user.
-
-### Option B: GitHub Issue
-
-Before creating, ask the user for priority if not obvious: P0 (critical), P1 (high), P2 (medium), P3 (low).
-
-```bash
-gh issue create \
-  --title "prd: {feature title}" \
-  --body "{PRD content}" \
-  --label "prd"
-```
-
-If the `prd` label doesn't exist:
-
-```bash
-gh label create prd --description "Product Requirements Document" --color "0075ca"
-```
-
-Report the issue URL to the user.
-
-### Option C: Linear Issue
-
-Discover the team key first (user may have multiple teams). Ask the user if ambiguous.
-
-```bash
-lineark issues create "prd: {feature title}" \
-  --team {TEAM_KEY} \
-  --description "{PRD content}" \
-  -p {priority: 0-4 mapping to none/urgent/high/medium/low}
-```
-
-Report the issue identifier and URL to the user.
+Invoke the `create-issue` skill with the PRD text and the scout's context. It puts the problem, the decisions and the acceptance criteria in the issue body, next to the codebase map the implementer needs.
 
 ## Writing Style
 
