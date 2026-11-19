@@ -10,7 +10,7 @@ description: >-
 
 Turn a GitHub issue into a PR with a living **Execution checklist** in the issue body (not in comments).
 
-**Assignee:** always assign `@joaovictornsv` on the issue (and on the PR via `create-pr`).
+**Assignee:** always assign `henrique-lh` on the issue (and on the PR via `create-pr`).
 
 ## Companion skills
 
@@ -21,7 +21,7 @@ Turn a GitHub issue into a PR with a living **Execution checklist** in the issue
 | Open the PR                   | `create-pr`                          |
 | File a follow-up issue        | `create-issue`                       |
 | A bug with a failing test     | `bugfix`                             |
-| A smoke of the running API    | `qa`                                 |
+| A smoke of the running game   | `qa`                                 |
 | A product write-up            | `po`                                 |
 | Full pre-PR check, when asked | `/quality-check` (not a commit gate) |
 
@@ -35,7 +35,7 @@ Turn a GitHub issue into a PR with a living **Execution checklist** in the issue
 6. **Assign yourself** at the start. Open the PR with `create-pr` when ready.
 7. **Agent owns the PR Agent test plan.** Run every agent test-plan command and mark those boxes `- [x]`. Leave **Human test plan** items unchecked. Never ask the human to run or check agent commands.
 8. **Use issue-linked commit messages** when the user asks for a commit (never commit unprompted). Full rules: `git-workflow`. Subject is `#<number> <issue title>` from GitHub (`gh issue view <number> --json title -q .title`), then `- ` bullets for what that commit actually changed. Do not require quality checks before the commit.
-9. **Follow the contract** when the issue changes a response. Failures stay `{code, message}`, and callers branch on `code`. Record the decision in `docs/prd/` when it is a product decision. If the issue body lacks **Contrato** and the response changes, add that section when writing the checklist.
+9. **Follow the Scripture rules** from the PRD in `docs/prd/`. Every verse on screen is word for word from Almeida 1911 (NAA only where the PRD says so, marked "(NAA)"), and no puzzle depends on a claim outside its passage. Record product decisions in `docs/prd/`. If the issue body lacks **Escritura** and the issue quotes new verses, add that section when writing the checklist.
 
 ## Checklist format
 
@@ -45,13 +45,13 @@ Append if missing (derive items from the acceptance criteria; keep lines concret
 ## Execution checklist
 
 - [ ] (TODO) (SYNC) Checkout `main`, pull latest; if dirty tree, ask user how to proceed.
-- [ ] (TODO) (PLAN) Confirm scope and acceptance criteria from the issue body. Read `CLAUDE.md` if the response shape can change.
-- [ ] (TODO) (ASSIGN) Assign issue to joaovictornsv.
+- [ ] (TODO) (PLAN) Confirm scope and acceptance criteria from the issue body and the PRD it points to.
+- [ ] (TODO) (ASSIGN) Assign issue to henrique-lh.
 - [ ] (TODO) (CODE) Implement <specific behavior>. Proof: <focused test or check>.
-- [ ] (TODO) (UI) Keep `{code, message}` and branch-on-`code`, or `(SKIP)` with Reason: no response shape change.
+- [ ] (TODO) (BIBLE) Check every new verse against Almeida 1911 (or the author's NAA), or `(SKIP)` with Reason: no new verse.
 - [ ] (TODO) (TEST) Add or update tests for <behavior>, or `(SKIP)` with Reason: no application behavior.
-- [ ] (TODO) (DOCS) Update `docs/prd/` when the change records a product decision.
-- [ ] (TODO) (VERIFY) `make check` when `src/` changed. Otherwise read the diff against the acceptance criteria.
+- [ ] (TODO) (DOCS) Update `docs/how-to-play.md` when play changes, and `docs/prd/` when the change records a product decision.
+- [ ] (TODO) (VERIFY) `node game.test.js` when a `.js` file changed. Otherwise read the diff against the acceptance criteria.
 - [ ] (TODO) (PR) Open PR with `create-pr` (agent checks the Agent test plan; human leaves the Human test plan) and link it here.
 ```
 
@@ -95,7 +95,7 @@ Do not start implementation from a stale or dirty tree without the user deciding
 
 ```bash
 gh issue view N --json title,body,assignees,labels
-gh issue edit N --add-assignee joaovictornsv
+gh issue edit N --add-assignee henrique-lh
 ```
 
 ### 2. Write or reuse the checklist in the body
@@ -106,7 +106,7 @@ gh issue view N --json body -q .body > /tmp/issue-body-N.md
 gh issue edit N --body-file /tmp/issue-body-N.md
 ```
 
-If a checklist already exists, reuse it. Refine it only when it is vague or stale. Ensure a **(UI)** line exists (DONE with proof, or SKIP with reason).
+If a checklist already exists, reuse it. Refine it only when it is vague or stale. Ensure a **(BIBLE)** line exists (DONE with proof, or SKIP with reason).
 
 ### 3. Execute one item at a time
 
@@ -118,7 +118,7 @@ When committing (only if the user asks), follow `git-workflow`: `#<number> <issu
 
 ### 4. Closeout
 
-1. Run the verification from the checklist (`make check` when `src/` changed, a read of the diff otherwise).
+1. Run the verification from the checklist (`node game.test.js` when a `.js` file changed, a read of the diff otherwise).
 2. Open a PR with `create-pr`. That skill runs the Agent test plan, marks those boxes `- [x]`, and leaves Human test plan items unchecked. Put the PR URL on the `(PR)` checklist line as `(DONE)`.
 3. Do not ask the human to run or check agent test-plan commands.
 4. Leave the issue body as the single source of execution-checklist truth.

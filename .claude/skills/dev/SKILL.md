@@ -12,7 +12,7 @@ Coding-only mindset, applied before and during implementation. Issue, branch, an
 
 **Invocation:** read and apply this skill before the first line of feature code. `implement-issue` does that before each `(CODE)` checklist item. `/dev` on its own is the same gate for work that is not an issue.
 
-Product rules: root `CLAUDE.md`. How to write the diff: `.claude/CLAUDE.md` and `.claude/rules/coding-style.md`. Where a personal rule and the application disagree, follow the application.
+Product rules: the current PRD in `docs/prd/` (the newest one that is not superseded). How to write the diff: `.claude/CLAUDE.md` and `.claude/rules/coding-style.md`. Where a personal rule and the game disagree, follow the game.
 
 ## Pre-coding gate
 
@@ -24,14 +24,13 @@ One sentence: what is the minimal diff that satisfies this checklist item or req
 
 ### 2. Read existing patterns
 
-Search and read the slice you are about to touch. Slices live in `src/backend_genesis/<capability>/`.
+Search and read the files you are about to touch. The game is plain JavaScript modules in the project root, served as a static page.
 
-- `models.py` holds the tables. `queries.py` holds every read, including `deleted_at.is_(None)` on the row and on the parents it hangs from.
-- The router commits the write and translates errors. A pure rule is a function in the slice (`overlap.py`, `counting.py`, `formats.py`).
-- Failures are `DomainError` subclasses in the slice's `errors.py`, each with `code` and `status_code`. Routes list them with `failures(...)`.
-- Closed sets are `StrEnum` in `enums.py`.
-- "Today" comes from `clock.py`. Weekly slots are São Paulo wall clock. Moment columns are UTC with a zone.
-- Tests are `tests.py` next to the feature. They build the app with `create_app(settings)` and sign in through `enter_as` / `admin_headers`.
+- `bible.js` holds every word the player reads: verses (`VERSES`, keyed by reference), story lines, and each map's readings and puzzles as data. The author reviews all Bible content there without reading game code.
+- `game.js` holds the rules as pure functions over an immutable state: `initialState()` and `update(state, key)` return a new state, never mutate. Closed sets are frozen objects (`Mode`, `Key`, `Tile`, and `PuzzleType`, `MapId` in `bible.js`).
+- `main.js` draws the state on a canvas (240x160, scaled) and turns keys into `update` calls. No game rules live here.
+- A map is a text grid, one character per tile (`eden.js`). Its legend is the comment at the top and `Tile` in `game.js`.
+- `game.test.js` is one `node:assert` script run with `node game.test.js`. It drives `update` with keys, the way the player does.
 
 Match the density and structure of the file next to yours.
 
@@ -39,9 +38,9 @@ Match the density and structure of the file next to yours.
 
 For each file or symbol you intend to add, ask whether an existing path can take the change.
 
-- A new slice needs a capability that no current directory owns. Wire its router from `create_app` in `main.py`.
-- A new module inside a slice needs a reason `routes.py` or `queries.py` cannot hold it.
-- A model change includes the Alembic revision in the same work. `migrations/tests.py` fails without it.
+- A new map is a new grid file plus its entry in `ROWS` (`game.js`) and in `CHAPTERS` (`bible.js`).
+- A new puzzle kind is a new `PuzzleType` only when no existing type (ORDER, FIND, TYPE) can carry it.
+- New text the player reads goes in `bible.js`, never inline in `game.js` or `main.js`.
 
 ### 4. Apply the simplicity checklist
 
@@ -63,11 +62,10 @@ Output checklist:
 
 ## During coding
 
-- Identifiers are English. Domain prose may stay in Portuguese.
-- Raise a `DomainError`. Let the shared handler write `{code, message}`. Do not branch on `message`.
-- Who the requester is comes from `auth`. What they may do comes from `participations`, on this request.
-- Soft delete is explicit on every read. Physical deletion stays in the two named removal routes.
-- Nothing reads the environment at import time. Settings arrive through `create_app`.
+- Identifiers are English. Everything the player reads is Brazilian Portuguese, addressed as "você".
+- Every verse is word for word from Almeida 1911, the source of `bible.js`. NAA only where the PRD says so, with "(NAA)" in the reference. Show verses through `quote(ref)`, never retyped.
+- No puzzle depends on a claim outside its passage. Event labels are paraphrases, not quotes.
+- Rules stay pure in `game.js`. Drawing and input stay in `main.js`.
 - If the work grows past the current checklist item, stop. Add a checklist line or propose a follow-up issue.
 
 ## After coding (same item)

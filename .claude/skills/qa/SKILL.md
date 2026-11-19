@@ -25,7 +25,7 @@ git diff HEAD
 git log --oneline -5
 ```
 
-Also read any relevant project docs (CLAUDE.md, README, etc.) to understand the app, its URL, port, and stack.
+Also read `docs/how-to-play.md` and the PRD the change points to. The game is a static page: `python3 -m http.server` in the project root, then `localhost:8000`. It draws on a canvas and reads the keyboard: arrows walk, Z confirms, X goes back, C opens the notebook.
 
 Summarize what was built and what needs validation. Present this to the user before proceeding.
 
@@ -34,20 +34,18 @@ Summarize what was built and what needs validation. Present this to the user bef
 Based on the scope, define a numbered checklist of browser smoke tests. Think like a user, not a developer.
 
 Categories to consider:
-- **Happy path**: does the main flow work end to end?
-- **Navigation**: do links, redirects, and URL-driven state work?
-- **Forms**: do inputs validate, submit, show errors, show success?
-- **Edge cases**: empty states, long text, special characters, missing data
-- **Visual**: does the page render correctly, no broken layouts, no missing assets?
-- **Error states**: what happens with invalid input, missing resources, 404s?
-- **Flash/notifications**: do success/error messages appear?
-- **Real-time**: for live/reactive apps, do updates work without refresh?
+- **Happy path**: can the area or puzzle be finished from a new game?
+- **Movement**: walls, water and landmarks block; exits and trails lead to the right place and back.
+- **Puzzles**: right answers open the lock, wrong answers give a hint with the reference and keep progress.
+- **Text**: long verses fit the dialogue box and the notebook, and accented letters (ô, ê, ç) render.
+- **Scripture**: every verse on screen matches `bible.js` and shows its reference.
+- **Visual**: tiles and sprites load, nothing is drawn off the canvas.
 
 Present the test plan to the user. **Wait for approval before executing.**
 
 ## Phase 3: Execute Smoke Tests
 
-Run each test using `agent-browser` CLI via Bash tool:
+Run each test in a real browser. Use `agent-browser` when it is installed, otherwise the browser preview tools of the session:
 
 ```bash
 agent-browser open <url>
@@ -62,7 +60,7 @@ agent-browser eval "<expression>"
 
 For each test:
 1. Execute the steps
-2. Take a screenshot as evidence (`/tmp/qa-test-N.png`)
+2. Take a screenshot as evidence (`qa-test-N.png` in the scratchpad)
 3. Read the screenshot to verify
 4. Record result: PASS, FAIL (with details), or SKIP (with reason)
 
@@ -98,7 +96,8 @@ Identify missing test coverage regardless of pass/fail:
 
 After QA acceptance, review and update project documentation to reflect the changes:
 
-- Project docs (CLAUDE.md, README, etc.): commands, architecture, setup, key decisions
+- `docs/how-to-play.md`: controls, areas and puzzles
+- `docs/prd/`: when the change contradicts or records a product decision
 - Any other docs that reference changed behavior
 
 For each proposed doc update:
@@ -109,8 +108,8 @@ For each proposed doc update:
 
 - **Never commit.** QA validates and documents. The user decides when to commit.
 - **Never implement fixes directly.** Present the plan, wait for approval.
-- **Always take screenshots as evidence.** Name them `/tmp/qa-test-N.png`.
+- **Always take screenshots as evidence.** Name them `qa-test-N.png`.
 - **Be skeptical.** Test what the developer might have missed.
 - **Think like a user.** Click around, try unexpected inputs, break things.
-- **Stack agnostic.** Read project docs to discover the app URL, port, and stack. Never assume.
+- **Play it, do not read it.** A puzzle is only accepted after it was solved in the browser.
 - **Report concisely.** Tables over paragraphs. Evidence over opinion.

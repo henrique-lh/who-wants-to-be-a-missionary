@@ -1,6 +1,6 @@
 ---
 name: po
-description: "Product Owner. Scouts the codebase, understands a prompt, writes a comprehensive PRD focused on product requirements for business people. Stack-agnostic, works across Ruby, Elixir, Rust, JS, Bash projects. Use when: PRD, product requirements, feature spec, what should we build, scope this, plan feature, po, write requirements, user story."
+description: "Product Owner. Scouts the codebase, understands a prompt, writes a comprehensive PRD focused on product requirements for business people. Writes to docs/prd/ for this Bible puzzle game. Use when: PRD, product requirements, feature spec, what should we build, scope this, plan feature, po, write requirements, user story."
 ---
 
 # Product Owner
@@ -31,7 +31,7 @@ Launch the `scout` agent to map the relevant parts of the codebase:
 
 > Map the codebase areas relevant to this feature: "{user_prompt}". Focus on: current user-facing behavior, existing flows, data model, integration points, and gaps. Return compressed context.
 
-Read project context files (CLAUDE.md, AGENTS.md, README) for domain language, conventions, and roadmap items related to the prompt.
+Read the current PRD in `docs/prd/` (the newest one that is not superseded), `docs/how-to-play.md` and `bible.js` for the story, the chapters and the Scripture rules. Every PRD keeps those rules: game text in Brazilian Portuguese, every verse word for word from Almeida 1911 (NAA only where marked), and no puzzle that depends on a claim outside its passage.
 
 ### Phase 3: Write the PRD
 

@@ -5,62 +5,45 @@ Shared scope, tooling, and report templates for `/quality-check` and its sub-com
 ## Scope
 
 1. Use `git status` and `git diff` (staged, unstaged, and untracked) to list changed files.
-2. Application code lives in `src/backend_genesis/`. Schema changes live in Alembic revisions next to that package. Product decisions live in `docs/prd/`. The root `CLAUDE.md` is the map of slices, errors, time, and soft delete.
-3. Limit code fixes to `src/`. Step 8 (blast-radius and docs sync) may also update the canonical docs listed in that step.
-4. If nothing in those trees changed, say so and stop.
+2. The game is plain JavaScript modules in the project root: `bible.js` (all text and puzzle data), `game.js` (pure rules), `main.js` (canvas and input), map grids such as `eden.js`, and `game.test.js`. Art lives in `assets/`. Product decisions live in `docs/prd/`, and play is described in `docs/how-to-play.md`.
+3. Limit code fixes to those files. Step 6 (blast-radius and docs sync) may also update the docs listed in that step.
+4. If nothing in those files changed, say so and stop.
 
 ## Tooling
 
-Run every command from the repository root. Tests need Docker (PostgreSQL and VersityGW). `make up` starts them.
+Run every command from the repository root. No install step: Node is the only tool.
 
 ### Tests
 
-One feature:
-
 ```bash
-uv run pytest src/backend_genesis/<slice>/tests.py
+node game.test.js
 ```
 
-Drop `-n auto` for a single file. The full suite is `make test` (`pytest -n auto`). Specs are `tests.py` beside the feature.
+One script, `node:assert`, prints `ok` when everything passes.
 
-After a fix, re-run the feature file. Re-run `make test` before closing the verify tier when `src/` changed.
-
-### Ruff
+### Syntax
 
 ```bash
-uv run ruff check <paths>
-uv run ruff format --check <paths>
+node --check <changed .js files>
 ```
 
-When `pyproject.toml` ruff settings changed, run `make lint` instead.
-
-Fix with `uv run ruff check --fix <paths>` and `uv run ruff format <paths>`, then re-run the checks on those paths.
-
-### Typecheck
-
-```bash
-uv run mypy
-```
-
-That is `make typecheck`.
+This is the only check that reaches `main.js`, because the tests do not load the canvas code.
 
 ## Common rules
 
 - Every pipeline step is strict. A pass with no findings is valid only when the changed code satisfies the guideline for that step.
-- Slice, contract, and blast-radius steps (4–6, 8) flag only what the current diff introduces or extends. Skip them when the diff has no relevant trigger.
+- Feature-shape, Scripture and blast-radius steps flag only what the current diff introduces or extends. Skip them when the diff has no relevant trigger.
 - Simplicity is an output standard. When fixing a finding, prefer deleting or inlining over a new helper. Keep the fix inside the current work.
-- Fix in place. Re-run the touched tests, ruff, and `uv run mypy` after code fixes.
+- Fix in place. Re-run the tests after code fixes.
 - A commit the user already asked for is not blocked by this pipeline. `git-workflow` owns that rule. This command does not commit or push on its own.
 
 ## Fast-path skip hints
 
 Skipped steps still appear in the report as **pass (skipped)**.
 
-- **No `src/` changes** (docs or agent files only): skip tests, ruff, and mypy. Still run blast-radius/docs when a canonical doc could be stale.
-- **Tests-only**: still run the touched `tests.py` and ruff. Skip the slice-shape step when production modules are untouched.
-- **No new route, error, or response field**: skip the contract step.
-- **No model, query, or datetime change**: skip the persistence step.
-- **No contract or docs trigger** (no exported behavior, route, error code, schema, or canonical-doc claim changed): skip blast-radius and docs sync.
+- **No `.js` changes** (docs, art or agent files only): skip tests and syntax. Still run blast-radius/docs when a doc could be stale.
+- **No verse or story text changed**: skip the Scripture step.
+- **No new file, map or puzzle type**: skip the feature-shape step.
 - **No in-scope changes at all**: stop before running any tier.
 
 ## Report templates
@@ -76,16 +59,14 @@ If a step fails and cannot be fixed without the user, stop and say what is block
 ```markdown
 ## Quality check
 
-**Scope:** [N] files in src/
+**Scope:** [N] files
 
 | Step | Status | Notes |
 | --- | --- | --- |
 | Tests | pass/fail/skipped | |
-| Ruff | pass/fail/skipped | |
-| Typecheck | pass/fail/skipped | |
-| Slice shape | pass/fail/skipped | |
-| Contract | pass/fail/skipped | |
-| Persistence | pass/fail/skipped | |
+| Syntax | pass/fail/skipped | |
+| Feature shape | pass/fail/skipped | |
+| Scripture | pass/fail/skipped | |
 | Code quality | pass/fail | |
 | Blast-radius + docs | pass/fail/skipped | |
 | Security | pass/fail | |
@@ -98,55 +79,12 @@ If a step fails and cannot be fixed without the user, stop and say what is block
 
 ### Verify tier (`/quality-check-verify`)
 
-```markdown
-## Quality check — verify
-
-**Scope:** [N] files in src/
-
-| Step | Status | Notes |
-| --- | --- | --- |
-| Tests | pass/fail/skipped | |
-| Ruff | pass/fail/skipped | |
-| Typecheck | pass/fail/skipped | |
-
-**Fixes applied:** [brief list, or "none"]
-
-**Remaining issues:** [all unfixed findings, or "none"]
-```
+The same table with only the Tests and Syntax rows.
 
 ### Review tier (`/quality-check-review`)
 
-```markdown
-## Quality check — review
-
-**Scope:** [N] files in src/
-
-| Step | Status | Notes |
-| --- | --- | --- |
-| Slice shape | pass/fail/skipped | |
-| Contract | pass/fail/skipped | |
-| Persistence | pass/fail/skipped | |
-| Code quality | pass/fail | |
-| Blast-radius + docs | pass/fail/skipped | |
-
-**Fixes applied:** [brief list, or "none"]
-
-**Remaining issues:** [all unfixed findings, or "none"]
-```
+The same table with only the Feature shape, Scripture, Code quality and Blast-radius + docs rows.
 
 ### Audit tier (`/quality-check-audit`)
 
-```markdown
-## Quality check — audit
-
-**Scope:** [N] files in src/
-
-| Step | Status | Notes |
-| --- | --- | --- |
-| Security | pass/fail | |
-| Performance | pass/fail | |
-
-**Fixes applied:** [brief list, or "none"]
-
-**Remaining issues:** [all unfixed findings, or "none"]
-```
+The same table with only the Security and Performance rows.

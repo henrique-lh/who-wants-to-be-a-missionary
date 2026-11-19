@@ -4,44 +4,33 @@ description: Run security and performance checks on current changes
 
 # Quality Check — Audit
 
-Run the **security and performance tier** (steps 9–10) on your current changes in `src/`.
+Run the **security and performance tier** (steps 7 and 8) on your current changes.
 
-Read [`.claude/quality-check-reference.md`](../quality-check-reference.md) first for scope, fast-path hints, and the audit-tier report template.
+Read [`.claude/quality-check-reference.md`](../quality-check-reference.md) first for scope and fast-path hints.
 
-Use this command alone for a targeted security or performance pass. When invoked as part of `/quality-check`, run only after the verify and review tiers pass.
-
-Steps 9 and 10 are independent. Review them in parallel when running the full pipeline.
-
-There is no separate security or performance manual. The checks below are the rules the application already follows, from the root `CLAUDE.md`.
+Use this command alone for a targeted pass. When invoked as part of `/quality-check`, run only after the verify and review tiers pass. Steps 7 and 8 are independent.
 
 ## Pipeline
 
-### 9. Security
+### 7. Security
 
-Review every changed file under `src/`. Read the whole file when the diff touches auth, a participation, a document, or a delete.
+The game is a static page with no server, account or network call. Flag:
 
-Flag:
-
-- A permission decision taken from the token, or cached on it. `auth` answers who is asking. `participations` answers what they may do, from the database, on that request.
-- `GLOBAL_ADMIN` stored as a participation. The global administrator is the Genesis email.
-- A query that returns a soft-deleted row, or a child of a soft-deleted parent, to a caller who asked for the live set.
-- A new physical delete. The only ones are the named `POST` routes in `students/removal.py` and `documents/removal.py`.
-- An access code, refresh token, or secret written to a log, a response, or the repository. `.env` is local. Nothing secret is committed.
-- A route that skips the participation check the neighboring route in the same slice performs.
-- A failure body that is not `{code, message}`, or a branch on `message`.
+- A script or stylesheet loaded from another origin, or any network request at runtime. The game runs offline.
+- Text the player types written into the page as HTML (`innerHTML` and friends). The canvas draws text; keep it that way.
+- A secret, token or personal data committed to the repository.
+- Art or text added without a license that allows it, or without a line in `assets/credits.txt`.
 
 If none of these apply to the diff, mark this step **pass**.
 
-### 10. Performance
+### 8. Performance
 
-Review every changed file. Flag:
+The canvas redraws every frame. Flag:
 
-- A query with no bound that can grow with the table (a list of students, documents, or lessons with no project or class-group scope).
-- A new filter or join column with no index, on a path that runs per request.
-- Lazy relationship access inside a loop on an async session (one query per row).
-- Sync network or disk I/O inside an async route.
-- A timer whose job is to keep the process awake. The free host hibernates, and a ping opens a database connection billed by the hour.
-- Loading an original photograph where the caller asked for a roster. The lesson route serves the reduced copy.
+- Work in the draw loop that grows with the map size instead of the view (drawing tiles off screen, scanning every row each frame).
+- Images created or loaded inside the draw loop instead of once at start.
+- Per-frame allocation that a constant could replace, on a path that runs every frame.
+- A state update that copies a large structure on every key press without need.
 
 If none of these apply to the diff, mark this step **pass**.
 

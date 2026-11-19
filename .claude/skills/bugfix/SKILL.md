@@ -121,8 +121,7 @@ If the fix is non-obvious, explain briefly:
 Run the **full test suite** (not just the new test):
 
 ```bash
-# Try project test commands
-make test 2>/dev/null || mix test 2>/dev/null || cargo test 2>/dev/null || npm test 2>/dev/null
+node game.test.js
 ```
 
 If other tests break:

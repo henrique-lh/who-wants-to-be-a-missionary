@@ -9,15 +9,16 @@ description: >-
 
 # create-pr
 
-Open a PR against `main` after the checks that apply to the diff. Structured body, assignee `joaovictornsv`. Application checks run with `make check`.
+Open a PR against `main` after the checks that apply to the diff. Structured body, assignee `henrique-lh`. The game's checks run with `node game.test.js`.
 
 ## Before opening
 
 1. Confirm the branch is pushed and tracks `origin` (`git push -u origin HEAD` if new).
 2. Follow `git-workflow`: no force push, no rebase, no squash, PR-only to `main`.
 3. Run the checks that match the diff. Fix failures before opening. Do not open a red PR.
-   - When `src/` changed: run `make check` (lint, typecheck, and the test suite).
-   - When only skills, docs, or other non-application files changed: read the diff against the issue's acceptance criteria. Do not run the suite for a change that cannot fail it.
+   - When a `.js` file changed: run `node game.test.js`.
+   - When a verse changed: compare it with the Almeida 1911 source (CrossWire `PorAlmeida1911`), or with the author's NAA text when the reference carries "(NAA)".
+   - When only skills, docs, or other non-game files changed: read the diff against the issue's acceptance criteria. Do not run the tests for a change that cannot fail them.
 
 ## Test plan sections
 
@@ -35,7 +36,8 @@ Commands or checks an agent can run. The opening agent must execute them and mar
 ```markdown
 ## Agent test plan
 
-- [x] `make check`
+- [x] `node game.test.js`
+- [x] Versículos novos conferidos com a Almeida 1911
 ```
 
 For a skills-only or docs-only PR, list the check you actually did, still checked:
@@ -48,24 +50,24 @@ For a skills-only or docs-only PR, list the check you actually did, still checke
 
 ### Human test plan
 
-Manual steps only. No shell commands. Leave these unchecked (`- [ ]`). The agent never checks human items.
+Manual steps in the running game only. No shell commands beyond starting the game. Leave these unchecked (`- [ ]`). The agent never checks human items.
 
 ```markdown
 ## Human test plan
 
-- [ ] Pedir um código em `POST /auth/code` e ler os seis dígitos no log de `make run`
+- [ ] Rodar `python3 -m http.server`, abrir `localhost:8000`, sair da casa do ancião e entrar na trilha do Éden
 ```
 
-For a change with nothing to exercise by hand, one line is enough: `- [ ] N/A: sem chamada nova. Conferir os arquivos da skill.`
+For a change with nothing to play, one line is enough: `- [ ] N/A: nada novo no jogo. Conferir os arquivos da skill.`
 
 ## Create
 
 ```bash
 gh pr create \
-  --assignee joaovictornsv \
+  --assignee henrique-lh \
   --base main \
   --title "TITLE" \
-  --body "$(cat <<'EOF'
+  --body "$(cat <<'BODY'
 ## Summary
 - …
 
@@ -76,7 +78,7 @@ gh pr create \
 - [ ] …
 
 Closes #N
-EOF
+BODY
 )"
 ```
 
@@ -85,7 +87,7 @@ Title: short summary of the change. Body **Summary** is 1 to 3 bullets of what l
 If the PR already exists without an assignee:
 
 ```bash
-gh pr edit N --add-assignee joaovictornsv
+gh pr edit N --add-assignee henrique-lh
 ```
 
 After create, paste the PR URL onto the issue's `(PR)` execution-checklist line via `gh issue edit` (body-file), not as a status comment.
@@ -94,4 +96,4 @@ After create, paste the PR URL onto the issue's `(PR)` execution-checklist line 
 
 - Force-push to `main`.
 - Leave Agent test plan boxes unchecked for the human.
-- Ask the human to run lint, typecheck, or the test suite.
+- Ask the human to run the tests.

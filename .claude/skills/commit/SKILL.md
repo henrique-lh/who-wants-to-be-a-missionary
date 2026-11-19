@@ -78,11 +78,10 @@ Output the proposed message as plain text for review. **Do NOT run `git commit` 
 
 ## Pre-commit
 
-Before committing, run the project's test suite. Check what's available:
+Before committing, run the game's tests:
 
 ```bash
-# Try common test commands
-make test 2>/dev/null || mix test 2>/dev/null || cargo test 2>/dev/null || bundle exec rspec 2>/dev/null || npm test 2>/dev/null
+node game.test.js
 ```
 
 Check the diff before staging:
@@ -98,7 +97,7 @@ Subjects:
 
 ```
 test(auth): add token expiration edge cases
-feat(api): add webhook endpoint for events
+feat(bible): add the flood chapter verses
 fix(worker): handle nil payload on retry
 refactor(store): extract state operations into module
 docs(readme): add setup instructions for local dev

@@ -23,7 +23,7 @@ No history-rewrite loopholes. No quality-gate requirements before commits.
 | `git reset --hard`                                               | Destroys local work irreversibly.                                                       |
 | `git reset --soft` / `--mixed` to rewrite already-pushed commits | If the commit is already on the remote, do not rewrite it. Create a new commit instead. |
 | `git commit --amend` on already-pushed commits                   | Same as above: creates divergence that requires a force push.                           |
-| `git push` to `main`/`master` directly                           | Always go through a PR.                                                                 |
+| `git push` to `main`/`master` directly                           | Always go through a PR, unless the user explicitly asks to push to `main`.              |
 | Editing `.git/config` or git identity settings                   | Never touch git configuration.                                                          |
 
 ## Safe operations
@@ -60,9 +60,9 @@ Still only create commits when the user explicitly asks (or a skill the user inv
 When committing in the context of a specific GitHub issue, always include the issue ID and title from GitHub in the commit subject, followed by a blank line and bullet points describing the specific changes in that commit.
 
 ```text
-#39 automatizar versão da API
+#4 Prólogo do vale e mapa central com trilhas para as áreas
 
-- reads the version from the installed package
+- adds the valley map with a trail per area
 ```
 
 Rules:
@@ -74,9 +74,9 @@ Rules:
 
 ```bash
 git commit -m "$(cat <<'EOF'
-#39 automatizar versão da API
+#4 Prólogo do vale e mapa central com trilhas para as áreas
 
-- reads the version from the installed package
+- adds the valley map with a trail per area
 EOF
 )"
 ```
