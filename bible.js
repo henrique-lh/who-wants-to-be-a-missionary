@@ -76,7 +76,7 @@ export const CHAPTERS = {
     trails: {
       e: { map: MapId.EDEN },
       f: unbuilt('à vila de pescadores, abaixo da represa'),
-      g: unbuilt('ao mercado na boca do vale'),
+      h: unbuilt('ao mercado na boca do vale'),
       i: unbuilt('ao acampamento dos pastores, na estrada velha'),
       j: unbuilt('à fazenda de ovelhas'),
       k: unbuilt('à casa do curandeiro'),

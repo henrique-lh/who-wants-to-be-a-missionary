@@ -19,7 +19,7 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 ## The valley
 
 - The character in the white robe is you. The game starts at the door of the elder's empty house, in the middle of the valley.
-- Paths lead from the house to signposts at the edge of the valley. Each signpost is a trail to one area of the region.
+- Paths lead past the neighbours' houses to signposts at the edge of the valley. Each signpost is a trail to one area of the region.
 - Walk into a signpost to take its trail. The trail on the west side leads to the Garden of Eden. The other areas are not built yet: their signposts say where they lead and you stay in the valley.
 - When you leave an area, you come back to the valley next to the trail you took. The notebook (C) works in the valley too.
 

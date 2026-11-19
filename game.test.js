@@ -20,7 +20,10 @@ for (const { ref } of Object.values(readings)) assert(VERSES[ref], `${ref} in th
 const valley = rowsOf(MapId.VALLEY)
 const { trails } = CHAPTERS[MapId.VALLEY]
 assert(valley.every((row) => row.length === valley[0].length), 'valley rows must have equal length')
-for (const letter of Object.keys(trails)) assert(valley.join('').includes(letter), `trail ${letter} on the valley`)
+for (const letter of Object.keys(trails)) {
+  assert(valley.join('').includes(letter), `trail ${letter} on the valley`)
+  assert(!Object.values(Tile).includes(letter), `trail ${letter} is not a tile character`)
+}
 
 const press = (state, ...keys) => keys.reduce((s, key) => update(s, key), state)
 const finishDialogue = (state) => (state.mode === Mode.DIALOGUE ? finishDialogue(update(state, Key.CONFIRM)) : state)
@@ -56,9 +59,9 @@ assert.equal(home.map, MapId.VALLEY)
 assert.equal(tileAt(MapId.VALLEY, home.player.x, home.player.y - 1), Tile.HOUSE)
 
 // a trail to an area not built yet speaks and keeps the player in the valley
-const besideUnbuilt = { ...home, player: { x: findTile(MapId.VALLEY, 'g').x - 1, y: findTile(MapId.VALLEY, 'g').y } }
+const besideUnbuilt = { ...home, player: { x: findTile(MapId.VALLEY, 'h').x - 1, y: findTile(MapId.VALLEY, 'h').y } }
 const unbuilt = update(besideUnbuilt, Key.RIGHT)
-assert.deepEqual(unbuilt.dialogue.lines, trails.g.closedLines)
+assert.deepEqual(unbuilt.dialogue.lines, trails.h.closedLines)
 assert.equal(finishDialogue(unbuilt).map, MapId.VALLEY)
 assert.deepEqual(unbuilt.player, besideUnbuilt.player)
 
