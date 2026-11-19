@@ -18,7 +18,7 @@ You are a Christian in a remote mountain valley, days from the nearest road, whe
 
 **Why the pages matter.** One Bible feeds one house church. Beyond the mountain pass there is a print shop that can make many more, but only from a complete copy. The elder's last instruction was to gather every page, rebuild the book and carry it over the pass.
 
-**The ending.** You carry the whole Bible over the pass and the print shop can print it again. Printed Bibles still need someone to take them back into the valley. The game closes on Isaías 6:8 ("A quem enviarei, e quem ha e ir por nós? Então disse eu: Eis-me aqui, envia-me a mim") and Romanos 10:14 ("e como ouvirão, se não ha quem prégue?"). The working title *Who Wants to Be a Missionary* becomes the last question the game asks.
+**The ending.** You carry the whole Bible over the pass and the print shop can print it again. Printed Bibles still need someone to take them back into the valley. The game closes on Isaías 6:8 ("A quem enviarei, e quem ha de ir por nós? Então disse eu: Eis-me aqui, envia-me a mim") and Romanos 10:14 ("e como ouvirão, se não ha quem prégue?"). The working title *Who Wants to Be a Missionary* becomes the last question the game asks.
 
 ## 2. The protagonist
 
@@ -41,7 +41,7 @@ One chapter per portion of the Bible. Each portion is hidden in one area of the 
 | 7 | Quem é este? | Claims and miracles (see merge below) | Lake and fishing boats |
 | 8 | Morte e ressurreição | 1 Co 15:3-4 and the Gospels | Cemetery and a cave tomb |
 | 9 | Enviados | Rm 10:14-15, Is 6:8, At 8:26-40 | The mountain pass where the traders' mules leave the valley |
-| 10 | Esperança | Ap 5, Ap 21 a 22 | Summit at dawn, a river and one tree |
+| 10 | Esperança | Ap 5, Ap 7:9, Ap 21 a 22 | Summit at dawn, a river and one tree |
 
 **Changes from the first list (accepted):**
 
@@ -62,7 +62,7 @@ The answer runs through the chapters. The king comes "pobre, e montado sobre um 
 
 ## 4. Puzzle systems
 
-Researched from your three favourites plus the games that critics group with them as *knowledge games*: games where what the player knows is the main way to progress. The three systems below carry the game. Section 4.D adds spatial puzzles for each area.
+Researched from the author's three favourites (Outer Wilds, Chants of Sennaar and Blue Prince) plus the games that critics group with them as *knowledge games*: games where what the player knows is the main way to progress. The three systems below carry the game. Section 4.D adds spatial puzzles for each area.
 
 ### A. The margins (from Outer Wilds' ship log)
 
@@ -78,7 +78,7 @@ Threads that the 1911 text supports word for word:
 | Os pés do mensageiro | Is 52:7 "os pés do que annuncia as boas novas" → Rm 10:15 "Quão formosos são os pés" |
 | A árvore da vida | Gn 3:24 → Ap 22:2-3 |
 | Línguas | Gn 11:9 → At 2:6 → Ap 7:9 |
-| O sinal de Jonas | Mt 12:40 "tres dias e tres noites" → 1 Co 15:4 "resuscitou ao terceiro dia" |
+| O sinal de Jonas | Jn 1:17 → Mt 12:40 "tres dias e tres noites" |
 | O abandono | Sl 22:1 → Mc 15:34 |
 | Emmanuel | Is 7:14 → Mt 1:23 |
 | Belém | Mq 5:2 → Mt 2:6 |
