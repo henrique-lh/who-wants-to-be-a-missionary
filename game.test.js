@@ -100,6 +100,10 @@ const filled = update(typeText(blank, 'A LUZ'), Key.CONFIRM)
 assert.equal(filled.mode, Mode.DIALOGUE)
 assert.deepEqual(finishDialogue(filled).read, ['1'])
 assert.equal(update(typeText(update(besideStone(visitAltar(start), '2'), Key.CONFIRM), 'Céus'), Key.CONFIRM).mode, Mode.DIALOGUE)
+// day five takes any creature of its passage, day seven any form of resting
+const answers = (key, typed) => update(typeText(update(besideStone(visitAltar(start), key), Key.CONFIRM), typed), Key.CONFIRM).mode
+for (const typed of ['aves', 'animais marinhos', 'seres vivos', 'peixes']) assert.equal(answers('5', typed), Mode.DIALOGUE, typed)
+for (const typed of ['descansou', 'descansar', 'descansando', 'descansa']) assert.equal(answers('7', typed), Mode.DIALOGUE, typed)
 assert.equal(typeText(start, 'x'), start)
 
 // each filled day stone gives a gem; the pedestals take all seven and open the first crossing

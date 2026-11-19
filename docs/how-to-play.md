@@ -24,7 +24,7 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - In the first region, examine the pedestals first: the day stones stay silent until you do. Seven day stones each give a hint about one day and ask what God made on it. No passage is named: the inscription on the pedestals ("No principio...") points to where to look in your own Bible. The right word lights the stone, gives you that day's gem (shown at the top left) and puts the verse in the notebook. Bring all seven gems to the pedestals and press Z: they fly into the ring of sockets, then the bridge is built.
 - A landmark at the end of the other regions gives its puzzle: the large stone, the tree in the middle of the garden, the cracked stone. Some puzzles only start after you read the stones they need.
 - Standing next to a stone or landmark shows a small box at the bottom right with the button to press. Puzzles show their buttons the same way.
-- At the east end, cherubim and a flaming sword guard the way. They let you through once the four gem shards are fitted together in story order.
+- At the east end, angels and a flaming sword guard the way. They let you through once the four gem shards are fitted together in story order.
 
 ## Puzzles
 
