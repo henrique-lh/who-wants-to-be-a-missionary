@@ -1,7 +1,7 @@
 // Verse texts are Almeida 1911 (a 1911 reprint of the 1900 edition), public domain, copied as printed from the
 // CrossWire SWORD module PorAlmeida1911. Puzzles that quote the text must match this spelling.
 export const PuzzleType = Object.freeze({ ORDER: 'order', FIND: 'find', TYPE: 'type' })
-export const MapId = Object.freeze({ EDEN: 'eden' })
+export const MapId = Object.freeze({ VALLEY: 'valley', EDEN: 'eden' })
 
 export const VERSES = {
   'Gênesis 1:3': 'E disse Deus: Haja luz: e houve luz.',
@@ -28,7 +28,6 @@ export const VERSES = {
 export const quote = (ref) => `${ref}: "${VERSES[ref]}"`
 
 export const DONE_LINES = ['Não há mais nada aqui.']
-export const END_LINES = ['Continua...', 'Gema recuperada: Gênesis.', 'Próximo mapa: ainda não construído.']
 
 const FOUND_SHARD = 'Você encontrou um fragmento de uma gema maior. Uma ponte se ergueu sobre o rio.'
 const DEEP_RIVER = 'O rio é fundo demais para atravessar aqui.'
@@ -50,6 +49,9 @@ const dayStone = (day, ref, hint, answer, keywords) => ({
   },
 })
 
+// A trail with a `map` leads into that area; the others only say where they go.
+const unbuilt = (place) => ({ closedLines: [`Esta trilha leva ${place}. Ainda não dá para seguir por ela.`] })
+
 // Landmarks give puzzles, keyed by their lowercase letter; the uppercase letter is the door they open.
 // Readings are stones the player reads into the notebook. A puzzle only starts once its `needs` are
 // read (reading keys) or opened (door letters). A landmark without a puzzle type opens its door when visited with its needs met. ORDER items are listed in the correct order and shuffled
@@ -57,16 +59,37 @@ const dayStone = (day, ref, hint, answer, keywords) => ({
 // typing one of the item's keywords (lowercase, no accents); the slot shows the item once it is right.
 // Event labels are paraphrases, not quotes.
 export const CHAPTERS = {
-  [MapId.EDEN]: {
+  [MapId.VALLEY]: {
     introLines: [
-      'Num país onde a fé é proibida, as Bíblias são queimadas e os cristãos se reúnem escondidos.',
-      'Um irmão idoso deixou com você a capa de uma Bíblia. As folhas foram queimadas. Na capa restaram engastes vazios, à espera de gemas.',
-      'Cada gema guarda uma parte da história. Juntas, elas lembram a palavra inteira.',
-      'A primeira parte começa num jardim.',
-      quote('Gênesis 2:8'),
+      'Você mora num vale remoto entre montanhas, a dias da estrada mais próxima. Ali a fé é proibida.',
+      'Os chefes do vale queimam toda Bíblia que encontram. Os cristãos se reúnem escondidos.',
+      'A igreja que se reunia numa casa tinha uma última Bíblia. Quando os chefes expulsaram o ancião, ele teve uma noite para agir.',
+      'Ele desmontou o livro e deu cada parte a um guardião diferente, espalhados pelo vale. Cada guardião escondeu as suas páginas e deixou uma tranca no esconderijo.',
+      'Além do passo da montanha há uma gráfica que pode imprimir muitas Bíblias, mas só a partir de um exemplar inteiro.',
+      'A última instrução do ancião foi juntar todas as páginas, refazer o livro e levá-lo pelo passo.',
+      'Você creu há poucos meses, e foi ele quem ensinou você. Agora você está na casa vazia dele. Cada trilha do vale leva a uma parte da região.',
       'Setas: andar. Z: ler e confirmar. X: voltar. C: caderno.',
     ],
-    exitLines: ['Você deixou o jardim pelo oriente.'],
+    readings: {},
+    puzzles: {},
+    shards: [],
+    trails: {
+      e: { map: MapId.EDEN },
+      f: unbuilt('à vila de pescadores, abaixo da represa'),
+      g: unbuilt('ao mercado na boca do vale'),
+      i: unbuilt('ao acampamento dos pastores, na estrada velha'),
+      j: unbuilt('à fazenda de ovelhas'),
+      k: unbuilt('à casa do curandeiro'),
+      l: unbuilt('à menor aldeia da região'),
+      m: unbuilt('ao lago dos barcos de pesca'),
+      n: unbuilt('ao cemitério e à gruta'),
+      o: unbuilt('ao passo da montanha, por onde as mulas saem do vale'),
+      p: unbuilt('ao cume, onde o sol nasce'),
+    },
+  },
+  [MapId.EDEN]: {
+    introLines: ['A trilha termina num jardim.', quote('Gênesis 2:8')],
+    exitLines: ['Você deixou o jardim pelo oriente e voltou ao vale.'],
     shards: SHARDS,
     readings: {
       1: dayStone('primeiro', 'Gênesis 1:3', 'Primeiro dia. Trevas cobriam o abismo, até a primeira palavra.', 'Luz', ['luz']),

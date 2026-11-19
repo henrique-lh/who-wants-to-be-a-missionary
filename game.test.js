@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { CHAPTERS, MapId, VERSES } from './bible.js'
-import { Key, Mode, currentStep, initialState, interactable, isDoor, isNpc, isReading, shardsOf, puzzleOf, rowsOf, typeText, update, visibleItems } from './game.js'
+import {
+  Key, Mode, Tile, currentStep, findTile, initialState, interactable, isDoor, isNpc, isReading, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
+  visibleItems,
+} from './game.js'
 
 const map = MapId.EDEN
 const rows = rowsOf(map)
@@ -14,14 +17,15 @@ for (const letter of Object.keys(puzzles)) {
 assert.equal(new Set([...tiles].filter((tile) => isDoor(map, tile))).size, Object.keys(puzzles).length)
 for (const key of Object.keys(readings)) assert(tiles.includes(key), `reading ${key} on the map`)
 for (const { ref } of Object.values(readings)) assert(VERSES[ref], `${ref} in the verse file`)
+const valley = rowsOf(MapId.VALLEY)
+const { trails } = CHAPTERS[MapId.VALLEY]
+assert(valley.every((row) => row.length === valley[0].length), 'valley rows must have equal length')
+for (const letter of Object.keys(trails)) assert(valley.join('').includes(letter), `trail ${letter} on the valley`)
 
 const press = (state, ...keys) => keys.reduce((s, key) => update(s, key), state)
 const finishDialogue = (state) => (state.mode === Mode.DIALOGUE ? finishDialogue(update(state, Key.CONFIRM)) : state)
 const walkTo = (state, x) => press(state, ...Array(Math.max(0, x - state.player.x)).fill(Key.RIGHT))
-const positionOf = (tile) => {
-  const y = rows.findIndex((row) => row.includes(tile))
-  return { x: rows[y].indexOf(tile), y }
-}
+const positionOf = (tile) => findTile(map, tile)
 // Every stone has open ground below it.
 const besideStone = (state, key) => ({ ...state, player: { x: positionOf(key).x, y: positionOf(key).y + 1 } })
 const lane = positionOf('@').y
@@ -44,8 +48,26 @@ const visitAltar = (state) => settle(visitLandmark(state, 'a'))
 // Step beside a stone, read it (filling its blank if it has one), and come back.
 const readStone = (state, key) => ({ ...settle(update(besideStone(state, key), Key.CONFIRM)), player: state.player })
 
-const start = finishDialogue(initialState())
+// a new game opens on the prologue at the elder's house, in the valley
+const newGame = initialState()
+assert.deepEqual(newGame.dialogue.lines, CHAPTERS[MapId.VALLEY].introLines)
+const home = finishDialogue(newGame)
+assert.equal(home.map, MapId.VALLEY)
+assert.equal(tileAt(MapId.VALLEY, home.player.x, home.player.y - 1), Tile.HOUSE)
+
+// a trail to an area not built yet speaks and keeps the player in the valley
+const besideUnbuilt = { ...home, player: { x: findTile(MapId.VALLEY, 'g').x - 1, y: findTile(MapId.VALLEY, 'g').y } }
+const unbuilt = update(besideUnbuilt, Key.RIGHT)
+assert.deepEqual(unbuilt.dialogue.lines, trails.g.closedLines)
+assert.equal(finishDialogue(unbuilt).map, MapId.VALLEY)
+assert.deepEqual(unbuilt.player, besideUnbuilt.player)
+
+// the Eden trail leads into the garden, at its start
+const edenTrail = findTile(MapId.VALLEY, 'e')
+const besideEden = { x: edenTrail.x + 1, y: edenTrail.y }
+const start = finishDialogue(update({ ...home, player: besideEden }, Key.LEFT))
 assert.equal(start.map, map)
+assert.deepEqual(start.player, positionOf('@'))
 assert.equal(shardsOf(start), 0)
 assert.deepEqual(start.gems, [])
 
@@ -137,7 +159,15 @@ for (const [index, letter] of Object.keys(puzzles).entries()) {
 }
 assert.equal(shardsOf(state), CHAPTERS[map].shards.length)
 assert.deepEqual(state.gems, ['Gênesis'])
-state = settle(walkTo(state, rows[lane].indexOf('>')))
-assert.equal(state.mode, Mode.END)
 assert(!isNpc(map, '>') && !isReading(map, '>'))
+
+// leaving the garden comes back to the valley beside the Eden trail, and the trail leads back to a solved garden
+const left = walkTo(state, rows[lane].indexOf('>'))
+assert.deepEqual(left.dialogue.lines, CHAPTERS[map].exitLines)
+state = finishDialogue(left)
+assert.equal(state.map, MapId.VALLEY)
+assert.deepEqual(state.player, besideEden)
+const again = update(state, Key.LEFT)
+assert.equal(again.map, map)
+assert.equal(again.opened.length, Object.keys(puzzles).length)
 console.log('ok')
