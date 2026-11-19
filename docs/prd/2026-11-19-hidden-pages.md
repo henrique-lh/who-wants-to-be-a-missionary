@@ -72,8 +72,9 @@ Threads that the 1911 text supports word for word:
 
 | Thread | Cards |
 |---|---|
-| Cordeiro | Is 53:7 "como um cordeiro foi levado ao matadouro" → Jo 1:29 → 1 Co 5:7 → Ap 5:6 |
-| O Rei manso | Zc 9:9 → Mt 21:5, against Lc 24:21, At 1:6, Jo 6:15 |
+| Cordeiro | Êx 12:3 → Is 53:7 "como um cordeiro foi levado ao matadouro" → Jo 1:29 → Ap 5:6 |
+| Páscoa | Êx 12:11 → 1 Co 5:7 "Christo, nossa paschoa" |
+| O Rei manso | Zc 9:9 → Mt 21:5 |
 | A bênção às nações | Gn 12:3 "em ti serão bemditas todas as familias da terra" → Gl 3:8 "annunciou primeiro o evangelho a Abrahão" → Ap 7:9 |
 | Os pés do mensageiro | Is 52:7 "os pés do que annuncia as boas novas" → Rm 10:15 "Quão formosos são os pés" |
 | A árvore da vida | Gn 3:24 → Ap 22:2-3 |
