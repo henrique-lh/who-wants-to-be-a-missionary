@@ -16,15 +16,22 @@ Run `python3 -m http.server` in the project folder and open `localhost:8000`.
 
 The game opens on a prologue. Arrow keys do nothing there. A small box above the dialogue shows **Z: continuar**. Press Z or Enter to read through it, then you can walk.
 
+## The valley
+
+- The character in the white robe is you. The game starts at the door of the elder's empty house, in the middle of the valley.
+- Paths lead from the house to signposts at the edge of the valley. Each signpost is a trail to one area of the region.
+- Walk into a signpost to take its trail. The trail on the west side leads to the Garden of Eden. The other areas are not built yet: their signposts say where they lead and you stay in the valley.
+- When you leave an area, you come back to the valley next to the trail you took. The notebook (C) works in the valley too.
+
 ## The garden
 
-- The character in the white robe is you. The game starts at the west end of the Garden of Eden.
+- You enter the Garden of Eden at its west end.
 - A river runs along the top and splits into four branches that cut the garden into four regions. The path crosses each branch where a wooden bridge is built, plank by plank, once the region's puzzle is solved.
 - Grey stones hold verses. Stand next to one and press Z to read it. What you read goes into the notebook.
 - In the first region, examine the pedestals first: the day stones stay silent until you do. Seven day stones each give a hint about one day and ask what God made on it. No passage is named: the inscription on the pedestals ("No principio...") points to where to look in your own Bible. The right word lights the stone, gives you that day's gem (shown at the top left) and puts the verse in the notebook. Bring all seven gems to the pedestals and press Z: they fly into the ring of sockets, then the bridge is built.
 - A landmark at the end of the other regions gives its puzzle: the large stone, the tree in the middle of the garden, the cracked stone. Some puzzles only start after you read the stones they need.
 - Standing next to a stone or landmark shows a small box at the bottom right with the button to press. Puzzles show their buttons the same way.
-- At the east end, cherubim and a flaming sword guard the way. They let you through once the four gem shards are fitted together in story order.
+- At the east end, cherubim and a flaming sword guard the way. They let you through once the four gem shards are fitted together in story order. The way east takes you back to the valley.
 
 ## Puzzles
 
