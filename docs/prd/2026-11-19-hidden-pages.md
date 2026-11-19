@@ -1,0 +1,152 @@
+# PRD: the hidden pages
+
+**Date:** 2026-11-19
+**Status:** Accepted. Decisions in section 6.
+**Supersedes:** the frame story, the map and the gem system in `2026-10-26-garden-of-eden-first-map.md`. The engine, the look and the Scripture rules still apply.
+
+Every verse cited below was read from the Almeida 1911 text, the same source as `bible.js` (CrossWire `PorAlmeida1911`). Spelling is the 1911 one. Where a link needs other wording, the verse comes from the NAA (Nova Almeida Atualizada) and its reference says so (section 7).
+
+## 1. Premise
+
+You are a Christian in a remote mountain valley, days from the nearest road, where the faith is banned. The valley has no real name. Its chiefs burn every Bible they find, and believers meet in secret.
+
+**The last Bible.** The valley's house church had one Bible left. When the chiefs drove its elder out of the valley, he had one night to act. He took the book apart and gave each portion to a different keeper, scattered across the valley. Each keeper hid their pages and left a lock on the hiding place.
+
+**Why the puzzles exist.** Every lock is a question that only someone who reads Scripture can answer. Anyone can search a house, but nobody who burns Bibles can open a lock that asks what was said to the serpent. This makes the rule "the Bible is the only source of truth" part of the story: a puzzle that needs outside knowledge would be a lock the keepers could not trust.
+
+**The margins.** The elder read the same Bible for forty years and wrote cross-references in its margins in his own hand. Those notes are how the player learns that pages found far apart belong together. They become the logbook (section 4.A).
+
+**Why the pages matter.** One Bible feeds one house church. Beyond the mountain pass there is a print shop that can make many more, but only from a complete copy. The elder's last instruction was to gather every page, rebuild the book and carry it over the pass.
+
+**The ending.** You carry the whole Bible over the pass and the print shop can print it again. Printed Bibles still need someone to take them back into the valley. The game closes on Isaías 6:8 ("A quem enviarei, e quem ha de ir por nós? Então disse eu: Eis-me aqui, envia-me a mim") and Romanos 10:14 ("e como ouvirão, se não ha quem prégue?"). The working title *Who Wants to Be a Missionary* becomes the last question the game asks.
+
+## 2. The protagonist
+
+A new believer, converted a few months ago. The elder taught you before he was driven out, and you know little Scripture. The player and the character learn together, as in Outer Wilds, so every puzzle is also the character growing. The ending lands because the one who knew least is the one who is sent.
+
+## 3. Chapters
+
+One chapter per portion of the Bible. Each portion is hidden in one area of the region, and the area fits the text. Areas are places a keeper could live, not reconstructions of Bible places.
+
+| # | Chapter | Core passage | Area where the keeper hid it |
+|---|---|---|---|
+| 1 | Criação | Gn 1:1 a 2:3 | Mountain ridge, open sky at night |
+| 2 | Queda | Gn 3 | Abandoned orchard |
+| 3 | Dilúvio | Gn 6 a 9 | Fishing village below a dam |
+| 3b | Babel | Gn 11:1-9 | Traders' market at the valley mouth, many languages |
+| 4 | Aliança com Abraão | Gn 12:1-3 | Herders' camp on the old road |
+| 4b | Páscoa | Êx 12 | Sheep farm |
+| 5 | O Servo sofredor | Is 52:13 a 53:12 | The healer's house (Is 53:5: "pelas suas pisaduras fomos sarados") |
+| 6 | Nascimento | Is 7:14, Mq 5:2, Mt 1 a 2, Lc 2 | The smallest village in the region (Mq 5:2: "ainda que és pequena") |
+| 7 | Quem é este? | Claims and miracles (see merge below) | Lake and fishing boats |
+| 8 | Morte e ressurreição | 1 Co 15:3-4 and the Gospels | Cemetery and a cave tomb |
+| 9 | Enviados | Rm 10:14-15, Is 6:8, At 8:26-40 | The mountain pass where the traders' mules leave the valley |
+| 10 | Esperança | Ap 5, Ap 7:9, Ap 21 a 22 | Summit at dawn, a river and one tree |
+
+**Changes from the first list (accepted):**
+
+- **Merge "Christ's claims" and "Miracles" into "Quem é este?".** João says the signs were written for that exact purpose: "estes foram escriptos para que creiaes que Jesus é o Christo, o Filho de Deus" (Jo 20:31). Marcos frames the question the chapter asks: "Mas quem é este, que até o vento e o mar lhe obedecem?" (Mc 4:41). The claims (Mc 14:62) are the answer the miracles point to.
+- **Add Babel.** It is where languages split ("ali confundiu o Senhor a lingua de toda a terra", Gn 11:9), and it gives the language puzzles a home. Pentecost reverses it ("cada um os ouvia fallar na sua propria lingua", At 2:6), and Revelation completes it ("de todas as nações, e tribus, e povos, e linguas", Ap 7:9).
+- **Add the Passover.** Without it, the lamb thread (4.A) has no Old Testament root in the game except Is 53:7. With it, "Eis aqui o Cordeiro de Deus" (Jo 1:29) and "Christo, nossa paschoa" (1 Co 5:7) have something to point back to.
+- **Use Atos 8 in "Enviados".** The Ethiopian is reading Isaías 53 on the road. "Philippe, abrindo a sua bocca, e começando n'esta Escriptura, lhe annunciou a Jesus" (At 8:35). It joins the Servant chapter to the commission, and it is Romanos 10:14 happening on screen.
+
+**The warrior Messiah, from Scripture only.** The rule forbids claims outside the passage, so the expectation must be shown by the people in the text:
+- "E nós esperavamos que fosse elle o que remisse Israel" (Lc 24:21).
+- "Senhor, restaurarás tu n'este tempo o reino a Israel?" (At 1:6).
+- The crowd came "arrebatal-o, para o fazerem rei" and he withdrew (Jo 6:15).
+- Peter rebukes him for speaking of his death (Mc 8:32).
+
+The answer runs through the chapters. The king comes "pobre, e montado sobre um jumento" (Zc 9:9, quoted in Mt 21:5). The payoff is in Esperança: one of the elders announces "o Leão da tribu de Judah… que venceu" (Ap 5:5), and John turns and sees "um Cordeiro, como havendo sido morto" (Ap 5:6). That reversal can be the last puzzle of the game.
+
+**Hope, not the end of the world.** Esperança uses only Ap 5, 7:9 and 21 to 22. It closes the loop with chapter 2: the tree guarded after the fall (Gn 3:24) stands open by the river, and "as folhas da arvore são para a saude das nações" (Ap 22:2). "Ali nunca mais haverá maldição" (Ap 22:3) answers the curse of Gn 3.
+
+## 4. Puzzle systems
+
+Researched from the author's three favourites (Outer Wilds, Chants of Sennaar and Blue Prince) plus the games that critics group with them as *knowledge games*: games where what the player knows is the main way to progress. The three systems below carry the game. Section 4.D adds spatial puzzles for each area.
+
+### A. The margins (from Outer Wilds' ship log)
+
+The logbook is a board. Each found verse is a card. A link between two cards appears only when **the text itself makes the link**: a quotation ("como está escripto"), a fulfilment ("para que se cumprisse"), or the same image named in both. This keeps the board inside the Scripture rule, because no link is the game's own claim.
+
+Threads that the 1911 text supports word for word:
+
+| Thread | Cards |
+|---|---|
+| Cordeiro | Êx 12:3 → Is 53:7 "como um cordeiro foi levado ao matadouro" → Jo 1:29 → Ap 5:6 |
+| Páscoa | Êx 12:11 → 1 Co 5:7 "Christo, nossa paschoa" |
+| O Rei manso | Zc 9:9 → Mt 21:5 |
+| A bênção às nações | Gn 12:3 "em ti serão bemditas todas as familias da terra" → Gl 3:8 "annunciou primeiro o evangelho a Abrahão" → Ap 7:9 |
+| Os pés do mensageiro | Is 52:7 "os pés do que annuncia as boas novas" → Rm 10:15 "Quão formosos são os pés" |
+| A árvore da vida | Gn 3:24 → Ap 22:2-3 |
+| Línguas | Gn 11:9 → At 2:6 → Ap 7:9 |
+| O sinal de Jonas | Jn 1:17 → Mt 12:40 "tres dias e tres noites" |
+| O abandono | Sl 22:1 → Mc 15:34 |
+| Emmanuel | Is 7:14 → Mt 1:23 |
+| Belém | Mq 5:2 → Mt 2:6 |
+
+The player draws the links. They are confirmed in batches (three right at once, as in Return of the Obra Dinn and Chants of Sennaar), so guessing does not pay. Some locks need a link, not a verse: the healer's door asks which verse the trader at the pass is quoting.
+
+### B. The keepers' tongue (from Chants of Sennaar, Heaven's Vault and Tunic)
+
+**The Bible translates itself.** The Gospels translate their own Aramaic and Hebrew words inside the verse. That gives a Rosetta stone where every meaning comes from Scripture, not from a lexicon:
+
+| Word | Meaning, as the verse gives it |
+|---|---|
+| Emmanuel | "que traduzido é: Deus comnosco" (Mt 1:23) |
+| Messias | "que, traduzido, é o Christo" (Jo 1:41) |
+| Talitha cumi | "Filhinha, a ti te digo, levanta-te" (Mc 5:41) |
+| Eloi, Eloi, lama sabachthani | "Deus meu, Deus meu, porque me desamparaste?" (Mc 15:34) |
+| Siloé | "que significa o Enviado" (Jo 9:7) |
+| Babel | "porquanto ali confundiu o Senhor a lingua" (Gn 11:9) |
+| Eva | "porquanto ella era a mãe de todos os viventes" (Gn 3:20) |
+| Abrahão | "por pae da multidão de nações te tenho posto" (Gn 17:5) |
+| Alpha e Omega | "o principio e o fim" (Ap 22:13) |
+
+**The keepers' signs.** To hide messages from those who burn Bibles, the keepers use a small invented script. The player deduces each sign from context, as in Chants of Sennaar: a sign carved next to a fish, a sign repeated wherever a door opens. The Rosetta words above are the anchors that crack it, because a keeper writes "Emmanuel" in signs next to a page that says "Deus comnosco".
+
+Real Greek and Hebrew alphabets beyond these words would need a lexicon from outside the Bible, so they are out.
+
+### C. Story inside the locks (from Blue Prince, The Case of the Golden Idol and The Roottrees Are Dead)
+
+- **Each hiding place tells its keeper's story.** The furniture, the notes and the lock itself say who they were and what they feared. Solving a lock also tells the player what happened to that keeper after the elder left. The keepers' stories add up to the elder's.
+- **Fill the scene (Golden Idol).** A drawn scene with blanks, filled from words found on pages. The existing TYPE puzzles grow into this.
+- **The genealogy (Roottrees).** Lucas traces the line back to "Adão de Deus" (Lc 3:38). Rebuilding the line ties the birth chapter to Creation.
+- **The concordance (Her Story).** A search box over the pages already found. Type a word, see every verse that holds it. Finding "Cordeiro" in Isaías and in Apocalipse is how the player discovers a thread before the margins confirm it.
+- **Text comparison (Papers, Please).** Already built: the Eden puzzle that marks what the serpent changed.
+
+### D. Spatial puzzles in each area (from Pokémon FireRed, Zelda, The Witness and Fez)
+
+The top-down view with height fits these, and each one is picked to echo its chapter:
+
+- **Light and time of day** for Criação: some signs only show at night, under the stars.
+- **Water level** for Dilúvio: raise and lower the dam. The dove that comes back with "uma folha de oliveira no seu bico" (Gn 8:11) tells the player where dry ground is.
+- **Pushing blocks and sliding** wherever a hiding place needs a physical lock.
+- **Vantage points** (The Witness): a pattern drawn across rooftops or fields that only reads from one spot, such as the summit in Esperança.
+
+## 5. Structure
+
+**Open region, Bible rebuilt in order.** The areas can be visited in any order, and knowledge gates the way: a lock at the healer's house needs a link found at the pass. The binding is the one place where order matters. Every page goes back in its place, so the player reads the story from Genesis to Revelation as the game ends. This is the Outer Wilds shape, and it is what makes the margins worth having.
+
+## 6. Decisions
+
+1. **Protagonist:** the new believer.
+2. **Chapters:** the first list, plus Babel and Passover, with claims and miracles merged into "Quem é este?".
+3. **Language:** Scripture's own translated words plus an invented script for the keepers. No real Greek or Hebrew alphabets.
+4. **Structure:** open region, with the Bible rebuilt in order at the end.
+5. **Setting:** remote valley, no police. The threat is the valley's chiefs, and the goal is the print shop beyond the pass.
+
+## 7. Translations
+
+Almeida 1911 is the default. Two links break in its wording, so those verses come from the NAA and their reference carries "(NAA)", for example `Êxodo 3:14 (NAA)`:
+
+- **Eu sou.** Êxodo 3:14 (NAA): "Deus disse a Moisés: — Eu Sou o Que Sou". It links to "antes que Abrahão fosse feito eu sou" (Jo 8:58, 1911).
+- **O descendente.** Gálatas 3:16 (NAA): "Ora, as promessas foram feitas a Abraão e ao seu descendente. Não diz: "e aos descendentes", como falando de muitos, porém como falando de um só: "e ao seu descendente."" The 1911 Genesis says "semente", so Gn 22:18 must also come from the NAA for the link to read word for word. Its NAA text has not been checked yet.
+
+The NAA is under copyright (Sociedade Bíblica do Brasil). Each NAA verse is a quotation the author checks against their own Bible.
+
+## Sources for the puzzle research
+
+- [Against "Metroidbrania": a landscape of knowledge games](https://azhdarchid.bearblog.dev/against-metroidbrania-a-landscape-of-knowledge-games/)
+- [Thinky Games: best metroidbrainia games](https://thinkygames.com/lists/best-metroidbrainia-games/)
+- [Thinky Games: games similar to Chants of Sennaar](https://thinkygames.com/games/chants-of-sennaar/similar/)
+- [Thinky Games: what to play if you love Blue Prince](https://thinkygames.com/features/if-you-love-blue-prince-heres-what-you-should-play-next-chosen-by-puzzle-loving-experts/)
