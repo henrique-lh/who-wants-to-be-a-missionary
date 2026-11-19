@@ -1,5 +1,5 @@
-// Verse texts are moving from Almeida 1911 (public domain, CrossWire PorAlmeida1911) to the Bíblia Livre Para Todos
-// (BLT, CC BY-SA 4.0, Free Bible Ministry), as the author supplies each verse. Puzzles that quote the text must match it.
+// Verse texts are the Bíblia Livre Para Todos (BLT, CC BY-SA 4.0, Free Bible Ministry), copied as the author supplies
+// each verse. Puzzles that quote the text must match it.
 export const PuzzleType = Object.freeze({ ORDER: 'order', FIND: 'find', TYPE: 'type' })
 export const MapId = Object.freeze({ EDEN: 'eden' })
 
@@ -21,7 +21,7 @@ export const VERSES = {
   'Gênesis 3:16': 'Ele disse à Eva: “Tornarei a sua gravidez muito difícil, dar à luz será muito doloroso. No entanto, você ainda desejará o seu marido, mas ele terá controle sobre você”.',
   'Gênesis 3:19': 'Você suará muito para cultivar seu alimento até o dia que morrer e voltar à terra. Pois você foi feito do pó e ao pó voltará”.',
   'Gênesis 3:21': 'O Senhor Deus fez roupas para Adão e Eva de peles de animais, e os vestiu.',
-  'Gênesis 3:23': 'O Senhor Deus, pois, o enviou fóra do jardim do Eden, para lavrar a terra de que fôra tomado.',
+  'Gênesis 3:23': 'Então o Senhor Deus os expulsou do Jardim do Éden, e Adão passou a cultivar o solo do qual tinha sido formado.',
   'Gênesis 3:24': 'Depois que os expulsou, o Senhor Deus colocou anjos no lado leste do Jardim do Éden e uma espada flamejante que se movia em todas as direções, para impedir o acesso à árvore da vida.',
 }
 
