@@ -33,7 +33,7 @@ Skip with **pass (skipped)** when no verse or story text changed.
 
 Flag:
 
-- A verse that differs from the Almeida 1911 source (CrossWire `PorAlmeida1911`) by a single letter or mark.
+- A verse that differs by a single letter or mark from the BLT (Bíblia Livre Para Todos) text the author supplied.
 - An NAA verse without "(NAA)" in its reference, or NAA used where the PRD does not call for it.
 - A verse retyped on screen instead of shown through `quote(ref)`.
 - A puzzle whose answer depends on a claim outside its passage, or a link in the margins that the text itself does not make.

@@ -18,7 +18,7 @@ The reader is the developer who will implement it. The issue says why, what and 
 
 1. Confirm the remote with `gh repo view --json nameWithOwner`. It is `henrique-lh/who-wants-to-be-a-missionary`.
 2. Check existing issues so you do not duplicate: `gh issue list --state all --limit 50`.
-3. Read the current PRD in `docs/prd/` (the newest file that is not superseded). Issues follow its decisions. If the issue will change what the player sees, read `docs/how-to-play.md`. If it quotes Scripture, apply the PRD's Scripture rules so acceptance criteria can require them: every verse word for word from Almeida 1911 (`bible.js`), NAA only where the PRD says so, and no puzzle depends on a claim outside its passage.
+3. Read the current PRD in `docs/prd/` (the newest file that is not superseded). Issues follow its decisions. If the issue will change what the player sees, read `docs/how-to-play.md`. If it quotes Scripture, apply the PRD's Scripture rules so acceptance criteria can require them: every verse word for word from the Bíblia Livre Para Todos (BLT, `bible.js`) as the author supplies it, NAA only where the PRD says so, and no puzzle depends on a claim outside its passage.
 4. Map the change. When `po` handed over scout context, start from it and verify the paths still exist. Otherwise read the code yourself. Find: the files to change (with `path:line` where it helps), the closest existing feature to copy, helpers and components to reuse instead of rewriting, the tests to add or extend, and the verses involved (`bible.js`). Every path you write must be one you opened.
 
 ## Allowed labels (do not invent)
@@ -59,7 +59,7 @@ Leave the issue unlabeled if none of those fit. Do not create new labels.
 
 ## Scripture
 
-<the passages this issue quotes, and the translation: Almeida 1911 by default, NAA only where the PRD says so, with "(NAA)" in the reference>
+<the passages this issue quotes, and the translation: the Bíblia Livre Para Todos (BLT) by default, with verses supplied by the author, NAA only where the PRD says so, with "(NAA)" in the reference>
 <!-- If the issue quotes no new verse, write: No new verse. -->
 ```
 

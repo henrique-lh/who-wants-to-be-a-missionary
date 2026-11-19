@@ -37,7 +37,7 @@ Turn a GitHub issue into a PR with a living **Execution checklist** in the issue
 6. **Assign the caller** at the start: the GitHub login from `gh api user --jq .login`. Open the PR with `create-pr` when ready.
 7. **Agent owns the PR Agent test plan.** Run every agent test-plan command and mark those boxes `- [x]`. **Test plan** items stay unchecked until someone runs them, a person or an agent. Never ask the reviewer to run or check agent commands.
 8. **Commit through the `commit` skill, always.** Running this skill is the request to commit: commit each finished `(CODE)` item, never with a raw `git commit`. The `commit` skill's rules apply (explicit `git add <file>`, small commits, no AI mentions), with the issue-linked format from `.claude/rules/git-workflow.md` on top: subject `#<number> <issue title>` from GitHub (`gh issue view <number> --json title -q .title`), then `- ` bullets for what that commit changed and why. Do not require quality checks before the commit.
-9. **Follow the Scripture rules** from the PRD in `docs/prd/`. Every verse on screen is word for word from Almeida 1911 (NAA only where the PRD says so, marked "(NAA)"), and no puzzle depends on a claim outside its passage. Everything the player reads is Brazilian Portuguese. Identifiers stay in English. If the issue body lacks **Scripture** and the issue quotes new verses, add that section when writing the checklist.
+9. **Follow the Scripture rules** from the PRD in `docs/prd/`. Every verse on screen is word for word from the Bíblia Livre Para Todos (BLT), as the author supplies it (NAA only where the PRD says so, marked "(NAA)"). Never fetch or write a verse yourself: ask the author for any verse the work needs, and no puzzle depends on a claim outside its passage. Everything the player reads is Brazilian Portuguese. Identifiers stay in English. If the issue body lacks **Scripture** and the issue quotes new verses, add that section when writing the checklist.
 10. **Least code, same quality.** Write every `(CODE)` item under `ponytail:ponytail` (level full): the smallest change that fully meets the acceptance criteria, reusing what the codebase already has. Ponytail never cuts tests, validation at trust boundaries, error handling, security or accessibility.
 11. **Always finish with `create-pr`.** When the checklist is done, open the PR with `create-pr` without waiting to be asked.
 
@@ -52,7 +52,7 @@ Append if missing (derive items from the acceptance criteria; keep lines concret
 - [ ] (TODO) (PLAN) Confirm scope and acceptance criteria from the issue body. Start from **Where to change**; read beyond it only where it falls short. Read the PRD in `docs/prd/` it points to.
 - [ ] (TODO) (ASSIGN) Assign the issue to the caller (`gh api user --jq .login`).
 - [ ] (TODO) (CODE) Implement <specific behavior> under `dev` + `ponytail:ponytail`, commit with `commit`. Proof: <focused test or check>, commit SHA.
-- [ ] (TODO) (BIBLE) Check every new verse against Almeida 1911 (or the author's NAA), or `(SKIP)` with Reason: no new verse.
+- [ ] (TODO) (BIBLE) Check every new verse against the BLT text the author supplied (or the author's NAA), or `(SKIP)` with Reason: no new verse.
 - [ ] (TODO) (TEST) Add or update tests for <behavior>, or `(SKIP)` with Reason: no application behavior.
 - [ ] (TODO) (DOCS) Update `docs/how-to-play.md` when play changes, and `docs/prd/` when the change records a product decision.
 - [ ] (TODO) (VERIFY) `node game.test.js` when a `.js` file changed. Otherwise read the diff against the acceptance criteria.

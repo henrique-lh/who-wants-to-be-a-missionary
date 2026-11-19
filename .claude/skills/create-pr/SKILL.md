@@ -17,7 +17,7 @@ Open a PR against `main` after the checks that apply to the diff. Structured bod
 2. Follow `.claude/rules/git-workflow.md`: no force push, no rebase, no squash, PR-only to `main`.
 3. Run the checks that match the diff. Fix failures before opening. Do not open a red PR.
    - When a `.js` file changed: run `node game.test.js`.
-   - When a verse changed: compare it with the Almeida 1911 source (CrossWire `PorAlmeida1911`), or with the author's NAA text when the reference carries "(NAA)".
+   - When a verse changed: compare it with the BLT (Bíblia Livre Para Todos) text the author supplied, or with the author's NAA text when the reference carries "(NAA)".
    - When only skills, docs, or other non-game files changed: read the diff against the issue's acceptance criteria. Do not run the game suite for a change that cannot fail it.
 
 ## Test plan sections
@@ -37,7 +37,7 @@ Commands or checks an agent can run. The opening agent must execute them and mar
 ## Agent test plan
 
 - [x] `node game.test.js`
-- [x] New verses checked against Almeida 1911
+- [x] New verses checked against the BLT text the author supplied
 ```
 
 For a skills-only or docs-only PR, list the check you actually did, still checked:
