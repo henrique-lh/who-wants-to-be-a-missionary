@@ -1,7 +1,7 @@
-import { CHAPTERS, END_LINES, PuzzleType, quote } from './bible.js'
+import { CHAPTERS, PuzzleType, quote } from './bible.js'
 import {
-  Key, Mode, Tile, currentStep, initialState, interactable, isDoor, isNpc, isReading, isTyping, puzzleOf, puzzlesOf, readingsOf, shardsOf, rowsOf, tileAt, typeText,
-  update, visibleItems,
+  Key, Mode, READINGS, SHARDS, Tile, findTile, interactable, isDoor, isEaten, isNpc, isReading, isTrail, isTyping, puzzleOf, puzzlesOf,
+  readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
 const SCALE = 6
@@ -36,7 +36,13 @@ const OBJECTS = {
   [Tile.ROCK]: [rpg(55, 21), rpg(54, 22), rpg(54, 19)],
   [Tile.DEAD_TREE]: [rpg(27, 9)],
 }
-const LANDMARKS = { a: rpg(48, 16), b: rpg(50, 16), c: rpg(23, 9), d: rpg(50, 16) }
+const LANDMARKS = { a: rpg(48, 16), b: rpg(50, 16), d: rpg(50, 16) }
+// A landmark that takes a block of tiles is one image, cut into a cell per tile.
+const BIG_LANDMARKS = { c: sheet('assets/knowledge-tree.png', 4) }
+// A tall tree stands on two tiles of the same character: the upper one is its top.
+const TALL = { V: [rpg(23, 10), rpg(23, 11)] }
+const FRUIT_TREE = rpg(23, 9)
+const EATEN_TREE = rpg(13, 9)
 const WATER_SHALLOW = '#6fb8ee'
 const WATER_DEEP = '#4d97dd'
 const WATER_BANK = '#47324b'
@@ -67,6 +73,58 @@ const CRACKS = [
   '................', '..b.............', '...b.......b....', '...bb.....b.....', '.....b...b......', '......bbb.......',
   '......b.........', '.....b..........', '....b.......b...', '............b...', '...........b.b..', '..........b...b.',
 ]
+// The serpent slides out of a hollow in its tree and back in, head first. It also sits beside the prompt of its puzzle.
+const SERPENT = ['..oooo.......', '.oggggooooooo', 'rogoggggggggg', '.ogggyyyyyyyy', '..ooooooooooo']
+const HOLLOW = ['.oo', 'ooo', 'ooo', 'ooo', 'ooo', 'ooo', '.oo']
+// Where the hollow is, in pixels from the top left of the tree.
+const HOLLOW_AT = { x: 41, y: 26 }
+const SERPENT_MS = 900
+const PORTRAITS = { c: SERPENT }
+// The elder's empty house, drawn over its 2x2 tiles. Its door faces the start of the game.
+const HOUSE = [
+  '................................',
+  '................................',
+  '..............oooo..............',
+  '.............obpbpo.............',
+  '............obbbbbbo............',
+  '...........obbbbbbbbo...........',
+  '.........obpbpbpbpbpbpo.........',
+  '........obbbbbbbbbbbbbbo........',
+  '.......obbbbbbbbbbbbbbbbo.......',
+  '.....obpbpbpbpbpbpbpbpbpbpo.....',
+  '....obbbbbbbbbbbbbbbbbbbbbbo....',
+  '...obbbbbbbbbbbbbbbbbbbbbbbbo...',
+  '.obpbpbpbpbpbpbpbpbpbpbpbpbpbpo.',
+  '.obbbbbbbbbbbbbbbbbbbbbbbbbbbbo.',
+  'oooooooooooooooooooooooooooooooo',
+  '..oppppppppppppppppppppppppppo..',
+  '..oppppppppppppppppppppppppppo..',
+  '..oppppppppppppppppppppppppppo..',
+  '..oppppppppppppppppbbbbbbbbppo..',
+  '..oppbbbbbbppppppppboobboobppo..',
+  '..oppboooobppppppppboobboobppo..',
+  '..oppboooobppppppppbbbbbbbbppo..',
+  '..oppboooobppppppppboobboobppo..',
+  '..oppboooobppppppppboobboobppo..',
+  '..oppboooobppppppppbbbbbbbbppo..',
+  '..oppboooobppppppppppppppppppo..',
+  '..oppboooobppppppppppppppppppo..',
+  '..oppboooobppppppppppppppppppo..',
+  '..oppboooobppppppppppppppppppo..',
+  '..oppboooobppppppppppppppppppo..',
+  '..oooooooooooooooooooooooooooo..',
+  '................................',
+]
+// A signpost at the end of each trail out of the valley.
+const SIGNPOST = [
+  '................', '................', '..ooooooooooo...', '..oppppppppppo..', '..opbbpbpbbppoo.', '..oppppppppppppo', '..opbpbbpbbpppo.', '..oppppppppppo..',
+  '..ooooooooooo...', '......obo.......', '......obo.......', '......obo.......', '......obo.......', '......obo.......', '.....ooooo......', '................',
+]
+const houseQuarter = (map, x, y) => {
+  const column = tileAt(map, x - 1, y) === Tile.HOUSE ? TILE : 0
+  const row = tileAt(map, x, y - 1) === Tile.HOUSE ? TILE : 0
+  return HOUSE.slice(row, row + TILE).map((line) => line.slice(column, column + TILE))
+}
 // A lit mark on a day stone that was filled in.
 const LIT = [...Array(8).fill(''), '........yy......', '.......ywwy.....', '.......ywwy.....', '........yy......']
 // Planks run across the river, so a run of bridge tiles repeats seamlessly.
@@ -138,15 +196,22 @@ const isWet = (map, x, y) => {
 }
 const variantOf = (cells, x, y) => cells[mix(x, y, 0) % cells.length]
 
-function tileCells(map, tile, x, y, opened) {
+function tileCells(state, tile, x, y) {
+  const { map } = state
   if (tile === Tile.WATER) return []
   if (isDoor(map, tile)) return inRiver(map, x, y) ? [] : [PATH]
   if (SURFACES[tile]) return variantOf(SURFACES[tile], x, y)
-  if (tile === Tile.PATH || tile === Tile.SPAWN) return [PATH]
+  if (tile === Tile.PATH || tile === Tile.SPAWN || isTrail(map, tile)) return [PATH]
   if (tile === Tile.EXIT) return [EXIT]
   const ground = SURFACES[surfaceKind(map, x, y)][0]
   if (OBJECTS[tile]) return [...ground, variantOf(OBJECTS[tile], x, y)]
   if (LANDMARKS[tile]) return [...ground, LANDMARKS[tile]]
+  if (BIG_LANDMARKS[tile]) {
+    const origin = findTile(map, tile)
+    return [...ground, cell(BIG_LANDMARKS[tile], (y - origin.y) * BIG_LANDMARKS[tile].columns + x - origin.x)]
+  }
+  if (TALL[tile]) return [...ground, TALL[tile][tileAt(map, x, y + 1) === tile ? 0 : 1]]
+  if (tile === Tile.FRUIT_TREE) return [...ground, isEaten(state, { x, y }) ? EATEN_TREE : FRUIT_TREE]
   if (isReading(map, tile)) return [...ground, /\d/.test(tile) ? DAY_STONE : SLAB]
   return ground
 }
@@ -154,10 +219,6 @@ function tileCells(map, tile, x, y, opened) {
 const isLit = ({ map, read }, tile) => isReading(map, tile) && Boolean(readingsOf(map)[tile].puzzle) && read.includes(tile)
 // The landmark without a puzzle of its own: the pedestals that take the day gems.
 const altarOf = (map) => Object.entries(puzzlesOf(map)).find(([, landmark]) => !landmark.type)
-const positionOf = (map, tile) => {
-  const y = rowsOf(map).findIndex((row) => row.includes(tile))
-  return { x: rowsOf(map)[y].indexOf(tile), y }
-}
 
 function drawPixels(pattern, left, top, width = Infinity) {
   pattern.forEach((line, row) => [...line].forEach((pixel, column) => {
@@ -228,6 +289,18 @@ function drawBridge(map, tile, x, y, left, top) {
   drawPixels(BRIDGE, left, top, (sinceSeen(tile) - BRIDGE_DELAY_MS) / BUILD_MS_PER_COLUMN - runIndex(map, tile, x, y) * TILE)
 }
 
+// Drawn after the tiles, because the serpent crosses from one tile of its tree into the next.
+function drawSerpents(map, camX, camY) {
+  Object.entries(PORTRAITS).filter(([letter]) => isNpc(map, letter)).forEach(([letter, serpent]) => {
+    const tree = findTile(map, letter)
+    const left = snap((tree.x - camX) * TILE) + HOLLOW_AT.x
+    const top = snap((tree.y - camY) * TILE) + HOLLOW_AT.y
+    const reach = clamp(Math.round(Math.sin(performance.now() / SERPENT_MS) * 10 + 6), 0, serpent[0].length)
+    drawPixels(HOLLOW, left, top)
+    drawPixels(serpent, left - reach, top + 1, reach)
+  })
+}
+
 function drawSocket(x, y) {
   ctx.fillStyle = PIXEL_COLORS.o
   ctx.fillRect(x - 1, y, 3, 1)
@@ -247,8 +320,9 @@ function drawGem(color, x, y) {
 
 // The pedestals show a ring of empty sockets until the gems are placed; then each gem flies in from the player.
 function drawAltar({ map, opened }, camX, camY, from) {
+  if (!altarOf(map)) return
   const [letter, { needs }] = altarOf(map)
-  const { x, y } = positionOf(map, letter)
+  const { x, y } = findTile(map, letter)
   const centre = { x: snap((x - camX) * TILE) + 8, y: snap((y - camY) * TILE) + 8 }
   const since = opened.includes(letter.toUpperCase()) ? sinceSeen(letter) : -Infinity
   needs.forEach((_, index) => {
@@ -256,17 +330,22 @@ function drawAltar({ map, opened }, camX, camY, from) {
     const slot = { x: centre.x + Math.round(Math.cos(angle) * GEM_RING), y: centre.y + Math.round(Math.sin(angle) * GEM_RING) }
     const flight = clamp((since - index * GEM_STAGGER_MS) / GEM_FLIGHT_MS, 0, 1)
     if (!flight) return drawSocket(slot.x, slot.y)
-    drawGem(GEM_COLORS[index], Math.round(from.x + (slot.x - from.x) * flight), Math.round(from.y + (slot.y - from.y) * flight))
+    drawGem(GEM_COLORS[index], snap(from.x + (slot.x - from.x) * flight), snap(from.y + (slot.y - from.y) * flight))
   })
 }
 
 // While the pedestals wait, the gems already earned show at the top left.
 function drawCarried({ map, read, opened }) {
+  if (!altarOf(map)) return
   const [letter, { needs }] = altarOf(map)
   if (opened.includes(letter.toUpperCase()) || !needs.some((need) => read.includes(need))) return
   drawBox(4, 4, needs.length * 7 + 5, 11)
-  needs.forEach((need, index) => (read.includes(need) ? drawGem(GEM_COLORS[index], 9 + index * 7, 9) : drawSocket(9 + index * 7, 9)))
+  drawDayGems(needs, read, 9, 9)
 }
+
+// A row of day gems: the ones earned, and a socket for each one still missing.
+const drawDayGems = (needs, read, x, y) =>
+  needs.forEach((need, index) => (read.includes(need) ? drawGem(GEM_COLORS[index], x + index * 7, y) : drawSocket(x + index * 7, y)))
 
 function drawMap(state) {
   const { map, opened, player } = state
@@ -281,15 +360,18 @@ function drawMap(state) {
       const left = snap((mapX - camX) * TILE)
       const top = snap((mapY - camY) * TILE)
       if (isWet(map, mapX, mapY)) drawWater(map, mapX, mapY, left, top)
-      tileCells(map, tile, mapX, mapY, opened).forEach((layer) => drawCell(layer, left, top))
+      tileCells(state, tile, mapX, mapY).forEach((layer) => drawCell(layer, left, top))
       if (isDoor(map, tile) && inRiver(map, mapX, mapY) && opened.includes(tile)) drawBridge(map, tile, mapX, mapY, left, top)
       if (tile === Tile.CRACKED && mix(mapX, mapY, 1) % 2) drawPixels(CRACKS, left, top)
       if (tile === Tile.THORNS) drawPixels(THORNS, left, top)
+      if (tile === Tile.HOUSE) drawPixels(houseQuarter(map, mapX, mapY), left, top)
+      if (isTrail(map, tile)) drawPixels(SIGNPOST, left, top)
       if (isLit(state, tile)) drawPixels(LIT, left, top)
-      if (isNpc(map, tile) && !LANDMARKS[tile]) drawPixels(CHERUB, left, top)
+      if (isNpc(map, tile) && !LANDMARKS[tile] && !BIG_LANDMARKS[tile]) drawPixels(CHERUB, left, top)
       if (isDoor(map, tile) && !inRiver(map, mapX, mapY) && !opened.includes(tile)) drawPixels(FLAMING_SWORD, left, top)
     }
   }
+  drawSerpents(map, camX, camY)
   const playerLeft = snap((player.x - camX) * TILE)
   const playerTop = snap((player.y - camY) * TILE)
   drawPlayer(player, playerLeft, playerTop)
@@ -305,13 +387,14 @@ function drawHint(text, top) {
 
 const HINTS = {
   [PuzzleType.ORDER]: 'Z: escolher  X: sair  C: caderno',
-  [PuzzleType.FIND]: 'Z: escolher  X: sair  C: caderno',
+  [PuzzleType.SORT]: 'Z: trocar  X: sair  C: caderno',
+  [PuzzleType.CHOICE]: 'Z: escolher  X: sair  C: caderno',
   [PuzzleType.TYPE]: 'Enter: gravar  Tab: caderno  Esc: sair',
 }
 
 function drawPrompt(state) {
   const tile = interactable(state)
-  if (tile) drawHint(isReading(state.map, tile) ? 'Z: ler' : 'Z: examinar', 142)
+  if (tile) drawHint(tile === Tile.FRUIT_TREE ? 'Z: comer' : isReading(state.map, tile) ? 'Z: ler' : 'Z: examinar', 142)
 }
 
 const drawSlots = ({ slots, items }, { picked, typed }, top) =>
@@ -320,89 +403,153 @@ const drawSlots = ({ slots, items }, { picked, typed }, top) =>
     10, y + 2, 220,
   ), top)
 
-const stepLine = ({ label, answers }, picked) => `${label} Faltam ${answers.filter((answer) => !picked.includes(answer)).length}.`
+// A typed word is refused at once. The other puzzles only answer when everything is placed, and never say what was wrong.
+const WRONG = { [PuzzleType.TYPE]: 'Não é isso.' }
+const NOT_YET = 'Ainda não está certo.'
+const CHECK = 'Conferir'
+// A SORT row shows who the sentence is given to, or a question mark.
+const rowOf = ({ items, groups }, { given }, item) => (groups ? `${items[item]} [${groups[given[item]]?.name ?? '?'}]` : items[item])
 
 function drawPuzzle(state) {
   const { puzzle } = state
   const definition = puzzleOf(state)
   drawBox(4, 4, 232, 152)
-  const afterPrompt = drawText(definition.prompt, 10, 10, 220)
+  const portrait = PORTRAITS[puzzle.id]
+  const indent = portrait ? 16 : 0
+  const afterPrompt = drawText(definition.prompt, 10 + indent, 10, 220 - indent)
   if (definition.type === PuzzleType.TYPE) drawSlots(definition, puzzle, afterPrompt + 2)
   else drawChoices(definition, puzzle, afterPrompt)
-  if (puzzle.wrong) drawText('Não é isso.', 10, 140, 220)
+  if (puzzle.wrong) drawText(WRONG[definition.type] ?? NOT_YET, 10, 140, 220)
   drawHint(HINTS[definition.type], 140)
+  if (portrait) drawPixels(portrait, 10, 11)
 }
 
 function drawChoices(definition, puzzle, afterPrompt) {
-  const afterPicked = definition.type === PuzzleType.ORDER
-    ? puzzle.picked.length ? drawText(`Montado: ${puzzle.picked.map((item) => definition.items[item]).join(' ')}`, 10, afterPrompt + 2, 220) : afterPrompt
-    : drawText(stepLine(currentStep(definition, puzzle.picked), puzzle.picked), 10, afterPrompt + 2, 220)
-  visibleItems(puzzle).reduce(
-    (top, item, row) => drawText(`${row === puzzle.cursor ? '>' : ' '} ${definition.items[item]}`, 10, top + 2, 220),
-    afterPicked + 2,
-  )
+  const afterPicked = puzzle.picked.length
+    ? drawText(`Montado: ${puzzle.picked.map((item) => definition.items[item]).join(' ')}`, 10, afterPrompt + 2, 220)
+    : afterPrompt
+  const rows = [...visibleItems(puzzle).map((item) => rowOf(definition, puzzle, item)), ...(definition.groups ? [CHECK] : [])]
+  rows.reduce((top, row, index) => drawText(`${index === puzzle.cursor ? '>' : ' '} ${row}`, 10, top + 2, 220), afterPicked + 2)
 }
 
-const NOTEBOOK_ROWS = 5
+// Four titles leave room under the list for the longest verse, which takes seven rows.
+const NOTEBOOK_ROWS = 4
+const INK = '#000'
+const PAPER = '#f1e2b8'
+const SHEET = '#fffaf0'
+const SHEET_SHADE = '#c9b27c'
+// The Genesis gem is a diamond in four pieces, one per shard, drawn this many pixels from its centre to a tip.
+const GEM_REACH = 8
+const SHARD_COLORS = ['#ef7f8e', '#d84a5f', '#b83248', '#d84a5f']
+const EMPTY_SHARD = '#dcc893'
+// The pedestals, found in any chapter: the day gems are carried across maps until they are placed.
+const [ALTAR_LETTER, ALTAR] = Object.values(CHAPTERS).flatMap(({ puzzles }) => Object.entries(puzzles)).find(([, landmark]) => !landmark.type)
+const PAGE = ['ooo.', 'owoo', 'owwo', 'owwo', 'oooo']
 
+// A sheet of paper with a shadow under it and a torn bottom edge.
+function drawSheet(x, y, width, height) {
+  ctx.fillStyle = SHEET_SHADE
+  ctx.fillRect(x + 1, y + 1, width, height)
+  ctx.fillStyle = SHEET
+  ctx.fillRect(x, y, width, height)
+  ctx.fillStyle = PAPER
+  for (let notch = x; notch < x + width; notch += 5) {
+    ctx.fillRect(notch, y + height - 1, 3, 2)
+    ctx.fillRect(notch + 1, y + height - 2, 1, 1)
+  }
+}
+
+// Shards found fill their piece of the gem. With all four, the seams close and the gem shines.
+function drawShards({ opened }, centreX, centreY) {
+  const whole = SHARDS.every((door) => opened.includes(door))
+  for (let dy = -GEM_REACH; dy <= GEM_REACH; dy++) {
+    for (let dx = -GEM_REACH; dx <= GEM_REACH; dx++) {
+      const distance = Math.abs(dx) + Math.abs(dy)
+      if (distance > GEM_REACH) continue
+      const piece = dy < 0 ? (dx < 0 ? 0 : 1) : (dx < 0 ? 3 : 2)
+      const outline = distance === GEM_REACH || (!whole && (dx === 0 || dy === 0))
+      const shine = whole && dx + dy === -4 && dx < 0 && dy < 0
+      ctx.fillStyle = outline ? PIXEL_COLORS.o : shine ? PIXEL_COLORS.w : opened.includes(SHARDS[piece]) ? SHARD_COLORS[piece] : EMPTY_SHARD
+      ctx.fillRect(centreX + dx, centreY + dy, 1, 1)
+    }
+  }
+}
+
+// The notebook is a page: the day gems still carried, the Genesis gem piece by piece, and every verse read on its own sheet.
 function drawNotebook(state) {
-  const { map, read, gems, notebook } = state
-  const readings = readingsOf(map)
-  drawBox(4, 4, 232, 152)
-  const afterTitle = drawText('Caderno (C fecha)', 10, 10, 220)
-  const afterShards = drawText(`Fragmentos: ${shardsOf(state)} de ${CHAPTERS[map].shards.length}`, 10, afterTitle + 2, 220)
-  const afterGems = drawText(`Gemas: ${gems.length ? gems.join(', ') : 'nenhuma ainda'}`, 10, afterShards, 220)
-  if (!read.length) return drawText('Caderno vazio.', 10, afterGems + 6, 220)
+  const { read, opened, notebook } = state
   const first = clamp(notebook.cursor - 2, 0, Math.max(0, read.length - NOTEBOOK_ROWS))
-  const afterList = read.slice(first, first + NOTEBOOK_ROWS).reduce(
-    (top, key, row) => drawText(`${first + row === notebook.cursor ? '>' : ' '} ${readings[key].title}`, 10, top, 220),
-    afterGems + 6,
-  )
-  drawText(quote(readings[read[notebook.cursor]].ref), 10, afterList + 6, 220)
+  const listed = read.slice(first, first + NOTEBOOK_ROWS)
+  ctx.fillStyle = PIXEL_COLORS.b
+  ctx.fillRect(4, 4, 232, 152)
+  ctx.fillStyle = PAPER
+  ctx.fillRect(5, 5, 230, 150)
+  if (read.length) drawSheet(7, 78, 226, 70)
+  ctx.fillStyle = INK
+  ctx.fillText('Caderno (C fecha)', 10, 10)
+  ctx.fillText('Gênesis', 202, 30)
+  if (!read.length) ctx.fillText('Caderno vazio.', 10, 40)
+  listed.forEach((key, row) => ctx.fillText(`${first + row === notebook.cursor ? '>' : ' '}   ${READINGS[key].title}`, 10, 40 + row * LINE))
+  if (read.length) drawText(quote(READINGS[read[notebook.cursor]].ref), 10, 82, 220)
+  listed.forEach((_, row) => drawPixels(PAGE, 17, 41 + row * LINE))
+  if (!opened.includes(ALTAR_LETTER.toUpperCase()) && ALTAR.needs.some((need) => read.includes(need))) drawDayGems(ALTAR.needs, read, 14, 26)
+  drawShards(state, 217, 19)
+}
+
+// The dialogue box holds five rows. A longer line is shown a page at a time, and Z turns the page.
+const DIALOGUE_ROWS = 5
+const pagesOf = (text) => Math.ceil(wrap(text, 220).length / DIALOGUE_ROWS)
+
+function drawDialogue(text) {
+  drawBox(4, 100, 232, 56)
+  wrap(text, 220).slice(page * DIALOGUE_ROWS, (page + 1) * DIALOGUE_ROWS).forEach((row, index) => ctx.fillText(row, 10, 106 + index * LINE))
+  drawHint('Z: continuar', 86)
 }
 
 function draw(state) {
-  if (state.mode === Mode.END) {
-    ctx.fillStyle = '#000'
-    ctx.fillRect(0, 0, VIEW_W * TILE, VIEW_H * TILE)
-    ctx.fillStyle = '#fff'
-    END_LINES.reduce((top, line) => drawText(line, 10, top + 6, 220), 50)
-    return
-  }
   drawMap(state)
   if (state.mode === Mode.MAP || state.mode === Mode.DIALOGUE) drawCarried(state)
   if (state.mode === Mode.MAP) drawPrompt(state)
   if (state.mode === Mode.PUZZLE) drawPuzzle(state)
   if (state.mode === Mode.NOTEBOOK) drawNotebook(state)
-  if (state.mode === Mode.DIALOGUE) {
-    drawBox(4, 100, 232, 56)
-    drawText(state.dialogue.lines[0], 10, 106, 220)
-    drawHint('Z: continuar', 86)
-  }
+  if (state.mode === Mode.DIALOGUE) drawDialogue(state.dialogue.lines[0])
 }
 
 const DIRECTIONS = [Key.UP, Key.DOWN, Key.LEFT, Key.RIGHT]
 const MAX_FRAME_MS = 50
+// Switching maps fades the old one to black, then the new one in.
+const FADE_MS = 400
 
-let state = initialState()
+// A reload continues where the player was. A new tab starts a new game.
+const SAVE_KEY = 'state'
+let state = restore(JSON.parse(sessionStorage.getItem(SAVE_KEY)))
 let held = []
 let facing = Key.DOWN
 let lastFrame = 0
+let fade = null
+let page = 0
 
 function frame(now) {
   const elapsed = Math.min(now - lastFrame, MAX_FRAME_MS)
   lastFrame = now
   const direction = held.at(-1)
+  const before = state
   if (direction && state.mode === Mode.MAP) {
     facing = direction
     state = update(state, direction, elapsed / STEP_MS)
   }
-  draw(state)
+  if (state.map !== before.map) fade = { from: before, at: now }
+  const progress = fade ? (now - fade.at) / FADE_MS : 1
+  draw(progress < 0.5 ? fade.from : state)
+  if (progress < 1) {
+    ctx.fillStyle = `rgba(0, 0, 0, ${1 - Math.abs(1 - 2 * progress)})`
+    ctx.fillRect(0, 0, VIEW_W * TILE, VIEW_H * TILE)
+  }
   requestAnimationFrame(frame)
 }
 
 addEventListener('keydown', (event) => {
-  if (isTyping(state) && event.key.length === 1) {
+  if (isTyping(state) && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
     event.preventDefault()
     state = typeText(state, event.key)
     return
@@ -413,6 +560,10 @@ addEventListener('keydown', (event) => {
   if (event.repeat && key !== Key.ERASE) return
   const isDirection = DIRECTIONS.includes(key)
   if (isDirection) held = [...held.filter((heldKey) => heldKey !== key), key]
+  if (state.mode === Mode.DIALOGUE && key === Key.CONFIRM) {
+    page = page + 1 < pagesOf(state.dialogue.lines[0]) ? page + 1 : 0
+    if (page) return
+  }
   if (!isDirection || state.mode !== Mode.MAP) state = update(state, key)
 })
 addEventListener('keyup', (event) => {
@@ -421,4 +572,5 @@ addEventListener('keyup', (event) => {
 addEventListener('blur', () => {
   held = []
 })
+addEventListener('pagehide', () => sessionStorage.setItem(SAVE_KEY, JSON.stringify(state)))
 requestAnimationFrame(frame)

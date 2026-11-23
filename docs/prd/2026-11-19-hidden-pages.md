@@ -4,7 +4,7 @@
 **Status:** Accepted. Decisions in section 6.
 **Supersedes:** the frame story, the map and the gem system in `2026-10-26-garden-of-eden-first-map.md`. The engine, the look and the Scripture rules still apply.
 
-Every verse cited below was read from the Almeida 1911 text, the same source as `bible.js` (CrossWire `PorAlmeida1911`). Spelling is the 1911 one. Where a link needs other wording, the verse comes from the NAA (Nova Almeida Atualizada) and its reference says so (section 7).
+The game's Bible text is the Bíblia Livre Para Todos (BLT), and the author supplies every verse (section 7). The verses cited below were read from the Almeida 1911 text (CrossWire `PorAlmeida1911`) when this PRD was written, so they keep the 1911 spelling. Each one is replaced with the author's BLT text when its chapter is built.
 
 ## 1. Premise
 
@@ -68,7 +68,7 @@ Researched from the author's three favourites (Outer Wilds, Chants of Sennaar an
 
 The logbook is a board. Each found verse is a card. A link between two cards appears only when **the text itself makes the link**: a quotation ("como está escripto"), a fulfilment ("para que se cumprisse"), or the same image named in both. This keeps the board inside the Scripture rule, because no link is the game's own claim.
 
-Threads that the 1911 text supports word for word:
+Threads that the 1911 text supports word for word. Each thread is checked again against the author's BLT verses when its chapters are built:
 
 | Thread | Cards |
 |---|---|
@@ -112,7 +112,7 @@ Real Greek and Hebrew alphabets beyond these words would need a lexicon from out
 - **Fill the scene (Golden Idol).** A drawn scene with blanks, filled from words found on pages. The existing TYPE puzzles grow into this.
 - **The genealogy (Roottrees).** Lucas traces the line back to "Adão de Deus" (Lc 3:38). Rebuilding the line ties the birth chapter to Creation.
 - **The concordance (Her Story).** A search box over the pages already found. Type a word, see every verse that holds it. Finding "Cordeiro" in Isaías and in Apocalipse is how the player discovers a thread before the margins confirm it.
-- **Text comparison (Papers, Please).** Already built: the Eden puzzle that marks what the serpent changed.
+- **Text comparison (Papers, Please).** Tried twice at the Eden tree and dropped: the author wants the player to act on the passage, not to compare its words (issue #25).
 
 ### D. Spatial puzzles in each area (from Pokémon FireRed, Zelda, The Witness and Fez)
 
@@ -134,10 +134,17 @@ The top-down view with height fits these, and each one is picked to echo its cha
 3. **Language:** Scripture's own translated words plus an invented script for the keepers. No real Greek or Hebrew alphabets.
 4. **Structure:** open region, with the Bible rebuilt in order at the end.
 5. **Setting:** remote valley, no police. The threat is the valley's chiefs, and the goal is the print shop beyond the pass.
+6. **Translation:** the Bíblia Livre Para Todos (BLT), supplied verse by verse by the author (section 7). Decided 2026-11-19, after this PRD was written.
 
 ## 7. Translations
 
-Almeida 1911 is the default. Two links break in its wording, so those verses come from the NAA and their reference carries "(NAA)", for example `Êxodo 3:14 (NAA)`:
+The **Bíblia Livre Para Todos (BLT)** is the default ([bible.com version 3254](https://www.bible.com/pt/versions/3254-blt-biblia-livre-para-todos)). The author supplies every verse, and the game copies it word for word. Nobody fetches or writes a verse on the author's behalf.
+
+- **License.** CC BY-SA 4.0, © 2022 Free Bible Ministry, Inc. The game credits it in `assets/credits.txt`. Verse text the game changes, such as a verse with a blank to fill, is shared under the same license.
+- **Built so far.** The Garden of Eden shows only BLT text. Chapters not built yet are built from BLT verses.
+- **Quotes in this PRD.** They are still the 1911 text and get replaced as each chapter is built. A link in the margins (4.A) stays only if the BLT wording makes it.
+
+The two links below were chosen because they break in the 1911 wording, so they come from the NAA and their reference carries "(NAA)", for example `Êxodo 3:14 (NAA)`. When the author supplies these verses in BLT, check whether BLT already makes the link. The NAA stays only where it does not:
 
 - **Eu sou.** Êxodo 3:14 (NAA): "Deus disse a Moisés: — Eu Sou o Que Sou". It links to "antes que Abrahão fosse feito eu sou" (Jo 8:58, 1911).
 - **O descendente.** Gálatas 3:16 (NAA): "Ora, as promessas foram feitas a Abraão e ao seu descendente. Não diz: "e aos descendentes", como falando de muitos, porém como falando de um só: "e ao seu descendente."" The 1911 Genesis says "semente", so Gn 22:18 must also come from the NAA for the link to read word for word. Its NAA text has not been checked yet.

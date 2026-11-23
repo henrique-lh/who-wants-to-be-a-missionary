@@ -31,7 +31,7 @@ Launch the `scout` agent to map the relevant parts of the codebase:
 
 > Map the codebase areas relevant to this feature: "{user_prompt}". Focus on: current user-facing behavior, existing flows, data model, integration points, and gaps. Return compressed context.
 
-Read the current PRD in `docs/prd/` (the newest one that is not superseded), `docs/how-to-play.md` and `bible.js` for the story, the chapters and the Scripture rules. Every PRD keeps those rules: game text in Brazilian Portuguese, every verse word for word from Almeida 1911 (NAA only where marked), and no puzzle that depends on a claim outside its passage.
+Read the current PRD in `docs/prd/` (the newest one that is not superseded), `docs/how-to-play.md` and `bible.js` for the story, the chapters and the Scripture rules. Every PRD keeps those rules: game text in Brazilian Portuguese, every verse word for word from the Bíblia Livre Para Todos (BLT) as the author supplies it (NAA only where marked), and no puzzle that depends on a claim outside its passage.
 
 ### Phase 3: Write the PRD
 

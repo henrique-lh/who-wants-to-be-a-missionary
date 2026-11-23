@@ -64,7 +64,7 @@ Output checklist:
 ## During coding
 
 - Identifiers are English. Everything the player reads is Brazilian Portuguese, addressed as "você".
-- Every verse is word for word from Almeida 1911, the source of `bible.js`. NAA only where the PRD says so, with "(NAA)" in the reference. Show verses through `quote(ref)`, never retyped.
+- Every verse is word for word from the Bíblia Livre Para Todos (BLT), the source of `bible.js`, as the author supplies it. Never fetch or write a verse yourself: ask the author. NAA only where the PRD says so, with "(NAA)" in the reference. Show verses through `quote(ref)`, never retyped.
 - No puzzle depends on a claim outside its passage. Event labels are paraphrases, not quotes.
 - Rules stay pure in `game.js`. Drawing and input stay in `main.js`.
 - If the work grows past the current checklist item, stop. Add a checklist line or propose a follow-up issue.

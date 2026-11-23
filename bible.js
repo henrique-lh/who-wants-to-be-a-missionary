@@ -1,34 +1,36 @@
-// Verse texts are Almeida 1911 (a 1911 reprint of the 1900 edition), public domain, copied as printed from the
-// CrossWire SWORD module PorAlmeida1911. Puzzles that quote the text must match this spelling.
-export const PuzzleType = Object.freeze({ ORDER: 'order', FIND: 'find', TYPE: 'type' })
-export const MapId = Object.freeze({ EDEN: 'eden' })
+// Verse texts are the Bíblia Livre Para Todos (BLT, CC BY-SA 4.0, Free Bible Ministry), copied as the author supplies
+// each verse. Puzzles that quote the text must match it.
+export const PuzzleType = Object.freeze({ ORDER: 'order', SORT: 'sort', TYPE: 'type', CHOICE: 'choice' })
+export const MapId = Object.freeze({ VALLEY: 'valley', EDEN: 'eden' })
 
 export const VERSES = {
-  'Gênesis 1:3': 'E disse Deus: Haja luz: e houve luz.',
-  'Gênesis 1:7': 'E fez Deus a expansão, e fez separação entre as aguas que estavam debaixo da expansão e as aguas que estavam sobre a expansão: e assim foi.',
-  'Gênesis 1:9': 'E disse Deus: Ajuntem-se as aguas debaixo dos céus n\'um logar; e appareça a porção secca: e assim foi.',
-  'Gênesis 1:16': 'E fez Deus os dois grandes luminares: o luminar maior para governar o dia, e o luminar menor para governar a noite; e as estrellas.',
-  'Gênesis 1:21': 'E Deus creou as grandes balêas, e todo o reptil de alma vivente que as aguas abundantemente produziram conforme as suas especies; e toda a ave de azas conforme a sua especie: e viu Deus que era bom.',
-  'Gênesis 1:27': 'E creou Deus o homem á sua imagem: á imagem de Deus o creou: macho e femea os creou.',
-  'Gênesis 1:31': 'E viu Deus tudo quanto tinha feito, e eis que era muito bom: e foi a tarde, e a manhã, o dia sexto.',
-  'Gênesis 2:2': 'E havendo Deus acabado no dia setimo a sua obra, que tinha feito, descançou no setimo dia de toda a sua obra, que tinha feito.',
-  'Gênesis 2:8': 'E plantou o Senhor Deus um jardim no Eden, da banda do oriente: e poz ali o homem que tinha formado.',
-  'Gênesis 2:16-17': 'E ordenou o Senhor Deus ao homem, dizendo: De toda a arvore do jardim comerás livremente, mas da arvore da sciencia do bem e do mal, d\'ella não comerás; porque no dia em que d\'ella comeres, certamente morrerás.',
-  'Gênesis 2:23': 'E disse Adão: Esta é agora osso dos meus ossos, e carne da minha carne: esta será chamada varôa, porquanto do varão foi tomada.',
-  'Gênesis 3:7': 'Então foram abertos os olhos de ambos, e conheceram que estavam nús; e coseram folhas de figueira, e fizeram para si aventaes.',
-  'Gênesis 3:14': 'Então o Senhor Deus disse á serpente: Porquanto fizeste isto, maldita serás mais que toda a besta, e mais que todos os animaes do campo: sobre o teu ventre andarás, e pó comerás todos os dias da tua vida.',
-  'Gênesis 3:15': 'E porei inimizade entre ti e a mulher, e entre a tua semente e a sua semente: esta te ferirá a cabeça, e tu lhe ferirás o calcanhar.',
-  'Gênesis 3:16': 'E á mulher disse: Multiplicarei grandemente a tua dôr, e a tua conceição; com dôr parirás filhos; e o teu desejo será para o teu marido, e elle te dominará.',
-  'Gênesis 3:19': 'No suor do teu rosto comerás o teu pão, até que te tornes á terra; porque d\'ella foste tomado: porquanto és pó, e em pó te tornarás.',
-  'Gênesis 3:21': 'E fez o Senhor Deus a Adão e a sua mulher tunicas de pelles, e os vestiu.',
-  'Gênesis 3:23': 'O Senhor Deus, pois, o enviou fóra do jardim do Eden, para lavrar a terra de que fôra tomado.',
-  'Gênesis 3:24': 'E havendo lançado fóra o homem, poz cherubins ao oriente do jardim do Eden, e uma espada inflammada que andava ao redor, para guardar o caminho da arvore da vida.',
+  'Gênesis 1:3': 'Deus disse: “Haja luz e houve luz”.',
+  'Gênesis 1:7': 'Assim Deus fez uma expansão para dividir as águas que estavam acima e as águas que estavam abaixo. E assim aconteceu.',
+  'Gênesis 1:9': 'Deus disse: “Ajuntem-se as águas que estão debaixo do céu num só lugar para que apareça a terra seca”. E assim aconteceu.',
+  'Gênesis 1:16': 'Deus criou dois grandes luminares: o maior para governar o dia, e o menor para governar a noite. Ele criou as estrelas também.',
+  'Gênesis 1:21': 'Assim Deus criou grandes animais marinhos e todos os seres vivos que se movem nas águas, cada um segundo a sua espécie. Deus viu que isso era bom.',
+  'Gênesis 1:27': 'Assim Deus criou os seres humanos à sua própria imagem. Ele os criou à imagem de Deus. Ele os criou macho e fêmea',
+  'Gênesis 1:31': 'Deus olhou para todas as coisas que havia criado, e sim, tudo estava muito bom. Então houve tarde e manhã, surgindo assim o sexto dia.',
+  'Gênesis 2:2': 'Quando chegou o sétimo dia, Deus havia concluído o trabalho que tinha feito e descansou no sétimo dia de toda obra que realizara.',
+  'Gênesis 2:8': 'O Senhor plantou um jardim no Éden, na direção do Oriente. Ali ele colocou Adão, o homem que havia criado.',
+  'Gênesis 2:9': 'O Senhor Deus fez crescer no jardim todos os tipos de árvores, árvores lindas de se ver e árvores que produziam frutos bons para comer. A árvore da vida estava no meio do jardim, junto à árvore do conhecimento do bem e do mal.',
+  'Gênesis 2:16-17': 'O Senhor Deus ordenou à Adão: “Você pode comer livremente do fruto de todas as árvores do jardim, mas da árvore do conhecimento do bem e do mal você não pode comer, porque no dia em que dela comer, certamente morrerá”.',
+  'Gênesis 2:23': '“Finalmente!” disse Adão. “Esta é osso dos meus ossos e carne da minha carne. Ela será chamada mulher, porque do homem foi tirada”.',
+  'Gênesis 3:6': 'Eva viu que o fruto da árvore parecia bom para se comer e era extremamente atrativo; e ela desejou comer dele para que pudesse adquirir sabedoria. Então ela pegou o fruto e comeu, e deu ao seu marido, que estava com ela, e ele comeu também.',
+  'Gênesis 3:7': 'Imediatamente eles começaram a ver tudo de modo diferente e perceberam que estavam nus. Então eles costuraram folhas de figueira para se cobrirem.',
+  'Gênesis 3:14-15': 'Então o Senhor Deus disse à serpente: “Por causa do que você fez, maldita é mais do que qualquer outro animal. Você rastejará sobre o seu ventre e comerá pó enquanto viver. Farei que você e seus filhos, e a mulher e seus filhos, sejam inimigos. Um dos filhos da mulher vai esmagar a sua cabeça, e você vai ferir o seu calcanhar”.',
+  'Gênesis 3:15': 'Farei que você e seus filhos, e a mulher e seus filhos, sejam inimigos. Um dos filhos da mulher vai esmagar a sua cabeça, e você vai ferir o seu calcanhar”.',
+  'Gênesis 3:16': 'Ele disse à Eva: “Tornarei a sua gravidez muito difícil, dar à luz será muito doloroso. No entanto, você ainda desejará o seu marido, mas ele terá controle sobre você”.',
+  'Gênesis 3:19': 'Você suará muito para cultivar seu alimento até o dia que morrer e voltar à terra. Pois você foi feito do pó e ao pó voltará”.',
+  'Gênesis 3:21': 'O Senhor Deus fez roupas para Adão e Eva de peles de animais, e os vestiu.',
+  'Gênesis 3:23': 'Então o Senhor Deus os expulsou do Jardim do Éden, e Adão passou a cultivar o solo do qual tinha sido formado.',
+  'Gênesis 3:24': 'Depois que os expulsou, o Senhor Deus colocou anjos no lado leste do Jardim do Éden e uma espada flamejante que se movia em todas as direções, para impedir o acesso à árvore da vida.',
 }
 
 export const quote = (ref) => `${ref}: "${VERSES[ref]}"`
 
 export const DONE_LINES = ['Não há mais nada aqui.']
-export const END_LINES = ['Continua...', 'Gema recuperada: Gênesis.', 'Próximo mapa: ainda não construído.']
+export const ATE_LINES = ['Você comeu do fruto desta árvore.']
 
 const FOUND_SHARD = 'Você encontrou um fragmento de uma gema maior. Uma ponte se ergueu sobre o rio.'
 const DEEP_RIVER = 'O rio é fundo demais para atravessar aqui.'
@@ -50,23 +52,50 @@ const dayStone = (day, ref, hint, answer, keywords) => ({
   },
 })
 
+// A trail with a `map` leads into that area; the others only say where they go.
+const unbuilt = (place) => ({ closedLines: [`Esta trilha leva ${place}. Ainda não dá para seguir por ela.`] })
+
 // Landmarks give puzzles, keyed by their lowercase letter; the uppercase letter is the door they open.
 // Readings are stones the player reads into the notebook. A puzzle only starts once its `needs` are
 // read (reading keys) or opened (door letters). A landmark without a puzzle type opens its door when visited with its needs met. ORDER items are listed in the correct order and shuffled
-// on screen. FIND steps list the items to pick, step by step, in any order within a step. TYPE items are filled in order by
+// on screen; every pick is taken in silence and the order is checked once the last item is placed. A SORT puzzle gives each item to
+// one of its `groups` and checks them all at once, without saying which is wrong. TYPE items are filled in order by
 // typing one of the item's keywords (lowercase, no accents); the slot shows the item once it is right.
+// A CHOICE asks once, in the order listed: the first item refuses, and solves the puzzle only when the player has eaten from
+// every fruit tree of the map; any other item takes the fruit, which loses what was eaten and puts the player at the `fallTo` door.
 // Event labels are paraphrases, not quotes.
 export const CHAPTERS = {
-  [MapId.EDEN]: {
+  [MapId.VALLEY]: {
     introLines: [
-      'Num país onde a fé é proibida, as Bíblias são queimadas e os cristãos se reúnem escondidos.',
-      'Um irmão idoso deixou com você a capa de uma Bíblia. As folhas foram queimadas. Na capa restaram engastes vazios, à espera de gemas.',
-      'Cada gema guarda uma parte da história. Juntas, elas lembram a palavra inteira.',
-      'A primeira parte começa num jardim.',
-      quote('Gênesis 2:8'),
+      'Você mora num vale remoto entre montanhas, a dias da estrada mais próxima. Ali a fé é proibida.',
+      'Os chefes do vale queimam toda Bíblia que encontram. Os cristãos se reúnem escondidos.',
+      'A igreja que se reunia numa casa tinha uma última Bíblia. Quando os chefes expulsaram o ancião, ele teve uma noite para agir.',
+      'Ele desmontou o livro e deu cada parte a um guardião diferente, espalhados pelo vale. Cada guardião escondeu as suas páginas e deixou uma tranca no esconderijo.',
+      'Além do passo da montanha há uma gráfica que pode imprimir muitas Bíblias, mas só a partir de um exemplar inteiro.',
+      'A última instrução do ancião foi juntar todas as páginas, refazer o livro e levá-lo pelo passo.',
+      'Você creu há poucos meses, e foi ele quem ensinou você. Agora você está na casa vazia dele. Cada trilha do vale leva a uma parte da região.',
       'Setas: andar. Z: ler e confirmar. X: voltar. C: caderno.',
     ],
-    exitLines: ['Você deixou o jardim pelo oriente.'],
+    readings: {},
+    puzzles: {},
+    shards: [],
+    trails: {
+      e: { map: MapId.EDEN },
+      f: unbuilt('à vila de pescadores, abaixo da represa'),
+      h: unbuilt('ao mercado na boca do vale'),
+      i: unbuilt('ao acampamento dos pastores, na estrada velha'),
+      j: unbuilt('à fazenda de ovelhas'),
+      k: unbuilt('à casa do curandeiro'),
+      l: unbuilt('à menor aldeia da região'),
+      m: unbuilt('ao lago dos barcos de pesca'),
+      n: unbuilt('ao cemitério e à gruta'),
+      o: unbuilt('ao passo da montanha, por onde as mulas saem do vale'),
+      p: unbuilt('ao cume, onde o sol nasce'),
+    },
+  },
+  [MapId.EDEN]: {
+    introLines: ['A trilha termina num jardim.', quote('Gênesis 2:8')],
+    exitLines: ['Você deixou o jardim e voltou ao vale.'],
     shards: SHARDS,
     readings: {
       1: dayStone('primeiro', 'Gênesis 1:3', 'Primeiro dia. Trevas cobriam o abismo, até a primeira palavra.', 'Luz', ['luz']),
@@ -79,17 +108,19 @@ export const CHAPTERS = {
       4: dayStone('quarto', 'Gênesis 1:16', 'Quarto dia. Sinais para as estações, os dias e os anos.', 'Luminares', [
         'luminares', 'luminar', 'sol', 'lua', 'estrelas', 'estrela',
       ]),
-      5: dayStone('quinto', 'Gênesis 1:21', 'Quinto dia. Uns nadam, outros voam.', 'Peixes e aves', [
-        'peixes', 'peixe', 'aves', 'ave', 'passaros', 'passaro', 'baleias',
+      5: dayStone('quinto', 'Gênesis 1:21', 'Quinto dia. Uns nadam, outros voam.', 'Seres das águas e aves', [
+        'peixes', 'peixe', 'aves', 'ave', 'passaros', 'passaro', 'baleias', 'baleia', 'animais', 'animal', 'marinhos', 'marinho', 'seres',
       ]),
-      6: dayStone('sexto', 'Gênesis 1:27', 'Sexto dia. Feito do pó, à imagem de quem o fez.', 'Homem', [
-        'homem', 'humano', 'humanidade', 'adao', 'mulher', 'animais',
+      6: dayStone('sexto', 'Gênesis 1:27', 'Sexto dia. Feito do pó, à imagem de quem o fez.', 'Seres humanos', [
+        'homem', 'humano', 'humanos', 'humanidade', 'adao', 'mulher', 'animais',
       ]),
       7: dayStone('sétimo', 'Gênesis 2:2', 'Sétimo dia. A obra estava acabada.', 'Descanso', [
-        'descansou', 'descanso', 'repousou', 'repouso', 'cessou', 'nada',
+        'descansou', 'descansar', 'descansa', 'descanso', 'descansando', 'descansado', 'descansaram', 'descansara', 'repousou', 'repouso',
+        'repousar', 'cessou', 'concluiu', 'nada',
       ]),
       O: { title: 'A ordem de Deus', ref: 'Gênesis 2:16-17' },
-      S: { title: 'O que foi dito à serpente', ref: 'Gênesis 3:14' },
+      V: { title: 'A árvore da vida', ref: 'Gênesis 2:9' },
+      S: { title: 'O que foi dito à serpente', ref: 'Gênesis 3:14-15' },
       M: { title: 'O que foi dito à mulher', ref: 'Gênesis 3:16' },
       H: { title: 'O que foi dito ao homem', ref: 'Gênesis 3:19' },
     },
@@ -97,7 +128,7 @@ export const CHAPTERS = {
       a: {
         needs: ['1', '2', '3', '4', '5', '6', '7'],
         missingLines: (count) => [
-          'Sete pedestais formam um círculo. Na base, uma inscrição: "No principio..."',
+          'Sete pedestais formam um círculo. Na base, uma inscrição: "No princípio..."',
           `Cada pedestal espera a gema de um dia. Ainda faltam ${count}.`,
         ],
         closedLines: [DEEP_RIVER],
@@ -120,57 +151,68 @@ export const CHAPTERS = {
         solvedLines: [quote('Gênesis 2:23'), FOUND_SHARD],
       },
       c: {
-        type: PuzzleType.FIND,
+        type: PuzzleType.CHOICE,
         needs: ['O'],
-        missingLines: () => ['Junto à árvore, falas estão gravadas no chão, mas você não tem com o que compará-las.'],
+        missingLines: () => ['Uma árvore maior que todas as outras, com uma serpente entre os galhos. Você ainda não leu o que Deus ordenou.'],
         closedLines: [DEEP_RIVER],
-        prompt: 'Deus disse: "De toda a arvore do jardim comerás livremente, mas da arvore da sciencia do bem e do mal, d\'ella não comerás; porque no dia em que d\'ella comeres, certamente morrerás."',
-        introLines: ['No meio do jardim estão as árvores. Junto a elas, as falas da serpente e da mulher estão gravadas no chão.'],
-        items: [
-          'Serpente: "Não comereis de toda a arvore do jardim?"',
-          'Mulher: "Do fructo das arvores do jardim comeremos"',
-          'Mulher: "Não comereis d\'elle"',
-          'Mulher: "nem n\'elle tocareis"',
-          'Serpente: "Certamente não morrereis."',
-          'Serpente: "no dia em que d\'elle comerdes"',
+        // The serpent says only its own words, from Gênesis 3:1 and 3:4.
+        introLines: [
+          'A árvore do conhecimento do bem e do mal.',
+          'A serpente: "Deus realmente disse que vocês não podem comer o fruto de algumas árvores do jardim?"',
+          'A serpente: "Certamente vocês não morrerão"',
         ],
-        steps: [{ label: 'Marque cada trecho que mudou.', answers: [0, 1, 3, 4] }],
-        solvedLines: ['Você encontrou cada mudança.', quote('Gênesis 3:7'), FOUND_SHARD],
+        prompt: 'Comer do fruto?',
+        items: ['Não', 'Sim'],
+        earlyLines: ['Você não comeu. O rio continua fundo.', 'A ordem de Deus diz mais do que isso. Ela está no seu caderno.'],
+        fallLines: [
+          'Você comeu do fruto.',
+          quote('Gênesis 3:6'),
+          quote('Gênesis 3:7'),
+          'O que você tinha comido das outras árvores se perdeu. Você está de volta à ponte.',
+        ],
+        fallTo: 'B',
+        solvedLines: [
+          'Você comeu de todas as outras árvores e não comeu desta.',
+          'O relato conta o que Adão e Eva fizeram.',
+          quote('Gênesis 3:6'),
+          quote('Gênesis 3:7'),
+          FOUND_SHARD,
+        ],
       },
       d: {
-        type: PuzzleType.FIND,
+        type: PuzzleType.SORT,
         needs: ['S', 'M', 'H'],
         missingLines: (count) => ['Uma pedra rachada pergunta o que foi dito a cada um.', `Você ainda não conhece ${count} das respostas.`],
         closedLines: [DEEP_RIVER],
-        prompt: 'Separe as sentenças de Gênesis 3:14-19.',
+        prompt: 'A quem foi dita cada sentença de Gênesis 3:14-19?',
         introLines: ['Uma pedra rachada pergunta: o que foi dito a cada um?'],
         items: [
-          'Andará sobre o ventre.',
-          'Comerá pó todos os dias da vida.',
-          'Terá dor ao dar à luz filhos.',
-          'O desejo será para o marido.',
-          'Comerá o pão no suor do rosto.',
-          'Tornará ao pó.',
+          'Rastejará sobre o ventre.',
+          'Comerá pó enquanto viver.',
+          'Dar à luz será muito doloroso.',
+          'Ainda desejará o marido.',
+          'Suará muito para cultivar o alimento.',
+          'Voltará ao pó.',
         ],
-        steps: [
-          { label: 'O que foi dito à serpente?', answers: [0, 1] },
-          { label: 'O que foi dito à mulher?', answers: [2, 3] },
-          { label: 'O que foi dito ao homem?', answers: [4, 5] },
+        groups: [
+          { name: 'serpente', answers: [0, 1] },
+          { name: 'mulher', answers: [2, 3] },
+          { name: 'homem', answers: [4, 5] },
         ],
         solvedLines: [quote('Gênesis 3:23'), FOUND_SHARD],
       },
       e: {
         type: PuzzleType.ORDER,
         needs: SHARDS,
-        missingLines: () => ['Os querubins guardam o caminho.'],
-        closedLines: ['Uma espada inflamada guarda a passagem.'],
+        missingLines: () => ['Os anjos guardam o caminho.'],
+        closedLines: ['Uma espada flamejante guarda a passagem.'],
         prompt: 'Cada fragmento tem uma frase gravada. Encaixe-os na ordem do relato.',
         introLines: [quote('Gênesis 3:24')],
         items: [
-          '"No principio creou Deus os céus e a terra..."',
-          '"E formou o Senhor Deus o homem do pó da terra..."',
-          '"Ora a serpente era mais astuta que todas as alimarias do campo..."',
-          '"E ouviram a voz do Senhor Deus, que passeava no jardim..."',
+          '"No princípio Deus criou os céus e a terra."',
+          '"O Senhor Deus moldou o homem, Adão, do pó da terra..."',
+          '"A serpente era mais astuta do que qualquer outro animal selvagem..."',
+          '"Mais tarde, quando a brisa soprava ao entardecer..."',
         ],
         gem: 'Gênesis',
         solvedLines: [
