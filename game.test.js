@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { ATE_LINES, CHAPTERS, MapId, VERSES } from './bible.js'
 import {
-  Key, Mode, Tile, currentStep, findTile, initialState, interactable, isDoor, isNpc, isReading, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, currentStep, findTile, foundPagesOf, initialState, interactable, isDoor, isNpc, isReading, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -220,6 +220,10 @@ assert.deepEqual(days.opened, [])
 const placed = visitLandmark(days, 'a')
 assert.deepEqual(placed.dialogue.lines, puzzles.a.solvedLines)
 assert.deepEqual(placed.opened, ['A'])
+// opening a region lock says which portion its keeper hid there, and those pages join the area's book
+const foundRefs = (state) => foundPagesOf(state, map).map(({ ref }) => ref)
+assert(placed.dialogue.lines.some((line) => line.includes(puzzles.a.pages.portion)), 'the altar names its portion')
+assert(puzzles.a.pages.refs.every((ref) => foundRefs(placed).includes(ref)), 'the altar pages are in the book')
 
 // an order puzzle takes every pick in silence: a wrong order is refused only once every item is placed, and then all come back
 let puzzle = finishDialogue(visitLandmark(days, 'b'))
@@ -257,6 +261,36 @@ assert.equal(update(reading, Key.DOWN).notebook.cursor, 1)
 const back = update(update(reading, Key.DOWN), Key.NOTEBOOK)
 assert.equal(back.mode, Mode.PUZZLE)
 assert.deepEqual(back.puzzle, puzzle.puzzle)
+
+// the notebook is a shelf with one book per map that has stones; in such a map it opens on that map's book
+assert.deepEqual(BOOKS, [map])
+assert.equal(reading.notebook.book, map)
+const shelf = update(home, Key.NOTEBOOK)
+assert.equal(shelf.notebook.book, null)
+// Z opens the book under the cursor, X goes back to the shelf and then out, C closes from anywhere
+const opened = update(shelf, Key.CONFIRM)
+assert.equal(opened.notebook.book, map)
+assert.equal(update(opened, Key.CANCEL).notebook.book, null)
+assert.equal(update(update(opened, Key.CANCEL), Key.CANCEL).mode, Mode.MAP)
+assert.equal(update(opened, Key.NOTEBOOK).mode, Mode.MAP)
+assert.equal(update(shelf, Key.DOWN).notebook.cursor, 0)
+// a book holds the pages found in its map, in Bible order whatever the order they were read in
+assert.deepEqual(foundRefs({ ...home, read: ['7', 'S', '1', 'O'] }), ['Gênesis 1:3', 'Gênesis 2:2', 'Gênesis 2:16-17', 'Gênesis 3:14-15'])
+assert.deepEqual(foundRefs(home), [])
+// the pages a lock hands over sit among the stones in Bible order
+assert.deepEqual(foundRefs({ ...home, read: ['7', 'S'], opened: ['B'] }), ['Gênesis 2:2', 'Gênesis 2:23', 'Gênesis 3:14-15'])
+// the book knows every page it can hold, found or not: its stones and the pages of its region locks
+const lockPages = Object.values(puzzles).flatMap(({ pages }) => pages?.refs ?? [])
+assert.equal(pagesOf(home, map).length, Object.keys(readings).length + lockPages.length)
+assert.equal(lockPages.length, 5)
+for (const ref of lockPages) assert(VERSES[ref], `${ref} in the verse file`)
+assert.equal(update({ ...opened, read: ['7', '1'] }, Key.DOWN).notebook.cursor, 1)
+assert.equal(update(opened, Key.DOWN).notebook.cursor, 0)
+// there is a gem slot for every area the valley leads to, built or not
+assert.equal(GEM_SLOTS.length, Object.keys(trails).length)
+assert.deepEqual(GEM_SLOTS.filter(Boolean), [map])
+// an open notebook is not resumed after a reload
+assert.equal(restore(JSON.parse(JSON.stringify(opened))).mode, Mode.MAP)
 
 // a reload keeps the game: the state survives being stored as text
 for (const saved of [newGame, early, puzzle, reading, unchecked]) assert.deepEqual(JSON.parse(JSON.stringify(saved)), saved)

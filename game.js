@@ -44,9 +44,23 @@ const touching = (mapId, { x, y }) =>
   [-HITBOX, HITBOX].flatMap((dy) => [-HITBOX, HITBOX].map((dx) => tileAt(mapId, Math.floor(x + 0.5 + dx), Math.floor(y + 0.5 + dy))))
 export const visibleItems = (puzzle) => puzzle.order.filter((item) => !puzzle.picked.includes(item))
 
-// Readings and shards are carried between maps, so the notebook finds them in every chapter.
+// The notebook keeps one book per map that has stones. A book holds every page of its map in Bible order: the stones, found
+// once read, and the pages each region lock hides, found once it opens. Nothing new is stored, so older saves get their pages.
+export const BOOKS = Object.keys(CHAPTERS).filter((mapId) => Object.keys(readingsOf(mapId)).length)
+// shortcut: compares chapter and verse only, so a map's pages must come from one Bible book; rank the books once one does not.
+const placeOf = (ref) => ref.match(/\d+/g).slice(0, 2).map(Number)
+const inBibleOrder = (a, b) => placeOf(a.ref)[0] - placeOf(b.ref)[0] || placeOf(a.ref)[1] - placeOf(b.ref)[1]
+export const pagesOf = ({ read, opened }, book) => [
+  ...Object.entries(readingsOf(book)).map(([key, { title, ref }]) => ({ title, ref, found: read.includes(key) })),
+  ...Object.entries(puzzlesOf(book)).flatMap(([letter, { pages }]) =>
+    (pages?.refs ?? []).map((ref) => ({ title: ref, ref, found: opened.includes(letter.toUpperCase()) }))),
+].sort(inBibleOrder)
+export const foundPagesOf = (state, book) => pagesOf(state, book).filter(({ found }) => found)
+// One gem per area the valley leads to: the map of an area that is built, or nothing for one that is not.
+export const GEM_SLOTS = Object.values(CHAPTERS[MapId.VALLEY].trails).map(({ map }) => map ?? null)
+
+// Shards are carried between maps, so the notebook finds them in every chapter.
 // shortcut: reading keys must be unique across maps; key `read` by map once a second area has readings.
-export const READINGS = Object.assign({}, ...Object.values(CHAPTERS).map(({ readings }) => readings))
 export const SHARDS = Object.values(CHAPTERS).flatMap(({ shards }) => shards)
 export const shardsOf = (state) => SHARDS.filter((door) => state.opened.includes(door)).length
 
@@ -91,18 +105,18 @@ export const initialState = () => say(
 )
 
 // A stored game from before a change may lack a field, stand where the map now has something solid, or be inside a puzzle
-// whose shape changed. A puzzle is never resumed: the player is back on the map, at the start of it when blocked.
+// or a notebook whose shape changed. Neither is resumed: the player is back on the map, at the start of it when blocked.
 export function restore(stored) {
   const state = { ...initialState(), ...stored }
   const blocked = touching(state.map, state.player).some((tile) => blocks(state.map, tile))
-  if (!blocked && !state.puzzle && !state.dialogue?.then.puzzle) return state
+  if (!blocked && !state.puzzle && !state.notebook && !state.dialogue?.then.puzzle) return state
   const player = blocked ? findTile(state.map, Tile.SPAWN) : state.player
   return { ...state, mode: Mode.MAP, dialogue: null, puzzle: null, notebook: null, player }
 }
 
 export function update(state, key, distance = 1) {
   if (key === Key.NOTEBOOK && (state.mode === Mode.MAP || state.mode === Mode.PUZZLE)) {
-    return { ...state, mode: Mode.NOTEBOOK, notebook: { cursor: 0, back: state.mode } }
+    return { ...state, mode: Mode.NOTEBOOK, notebook: { book: BOOKS.includes(state.map) ? state.map : null, cursor: 0, back: state.mode } }
   }
   switch (state.mode) {
     case Mode.NOTEBOOK: return browse(state, key)
@@ -186,10 +200,13 @@ function visit(before, letter) {
 
 function browse(state, key) {
   const { notebook } = state
-  if (key === Key.NOTEBOOK || key === Key.CANCEL) return { ...state, mode: notebook.back, notebook: null }
-  if ((key !== Key.UP && key !== Key.DOWN) || !state.read.length) return state
-  const cursor = (notebook.cursor + (key === Key.UP ? -1 : 1) + state.read.length) % state.read.length
-  return { ...state, notebook: { ...notebook, cursor } }
+  const { book } = notebook
+  if (key === Key.NOTEBOOK || (key === Key.CANCEL && !book)) return { ...state, mode: notebook.back, notebook: null }
+  if (key === Key.CANCEL) return { ...state, notebook: { ...notebook, book: null, cursor: BOOKS.indexOf(book) } }
+  if (key === Key.CONFIRM && !book) return { ...state, notebook: { ...notebook, book: BOOKS[notebook.cursor], cursor: 0 } }
+  const rows = book ? foundPagesOf(state, book).length : BOOKS.length
+  if ((key !== Key.UP && key !== Key.DOWN) || !rows) return state
+  return { ...state, notebook: { ...notebook, cursor: (notebook.cursor + (key === Key.UP ? -1 : 1) + rows) % rows } }
 }
 
 function choose(state, key) {

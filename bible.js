@@ -32,7 +32,17 @@ export const quote = (ref) => `${ref}: "${VERSES[ref]}"`
 export const DONE_LINES = ['Não há mais nada aqui.']
 export const ATE_LINES = ['Você comeu do fruto desta árvore.']
 
-const FOUND_SHARD = 'Você encontrou um fragmento de uma gema maior. Uma ponte se ergueu sobre o rio.'
+// A region lock hides the pages of one portion and a shard of the area's gem. Its pages are the verses it quotes when it
+// opens, and they go into the area's book.
+const hiding = (portion, refs, lines = []) => ({
+  pages: { portion, refs },
+  solvedLines: [
+    ...lines,
+    ...refs.map(quote),
+    `O guardião escondeu aqui as páginas de ${portion}, junto com um fragmento de uma gema maior. As páginas foram para o seu caderno.`,
+    'Uma ponte se ergueu sobre o rio.',
+  ],
+})
 const DEEP_RIVER = 'O rio é fundo demais para atravessar aqui.'
 // Doors of the region puzzles. Each one opens with a shard of the Genesis gem, and the gate needs all of them.
 const SHARDS = ['A', 'B', 'C', 'D']
@@ -94,6 +104,7 @@ export const CHAPTERS = {
     },
   },
   [MapId.EDEN]: {
+    title: 'Jardim do Éden',
     introLines: ['A trilha termina num jardim.', quote('Gênesis 2:8')],
     exitLines: ['Você deixou o jardim e voltou ao vale.'],
     shards: SHARDS,
@@ -118,8 +129,8 @@ export const CHAPTERS = {
         'descansou', 'descansar', 'descansa', 'descanso', 'descansando', 'descansado', 'descansaram', 'descansara', 'repousou', 'repouso',
         'repousar', 'cessou', 'concluiu', 'nada',
       ]),
-      O: { title: 'A ordem de Deus', ref: 'Gênesis 2:16-17' },
       V: { title: 'A árvore da vida', ref: 'Gênesis 2:9' },
+      O: { title: 'A ordem de Deus', ref: 'Gênesis 2:16-17' },
       S: { title: 'O que foi dito à serpente', ref: 'Gênesis 3:14-15' },
       M: { title: 'O que foi dito à mulher', ref: 'Gênesis 3:16' },
       H: { title: 'O que foi dito ao homem', ref: 'Gênesis 3:19' },
@@ -132,7 +143,7 @@ export const CHAPTERS = {
           `Cada pedestal espera a gema de um dia. Ainda faltam ${count}.`,
         ],
         closedLines: [DEEP_RIVER],
-        solvedLines: ['As sete gemas encontraram seus lugares.', quote('Gênesis 1:31'), FOUND_SHARD],
+        ...hiding('Gênesis 1', ['Gênesis 1:31'], ['As sete gemas encontraram seus lugares.']),
       },
       b: {
         type: PuzzleType.ORDER,
@@ -148,7 +159,7 @@ export const CHAPTERS = {
           'Fez cair um sono pesado sobre o homem.',
           'Da costela, formou a mulher.',
         ],
-        solvedLines: [quote('Gênesis 2:23'), FOUND_SHARD],
+        ...hiding('Gênesis 2', ['Gênesis 2:23']),
       },
       c: {
         type: PuzzleType.CHOICE,
@@ -171,13 +182,10 @@ export const CHAPTERS = {
           'O que você tinha comido das outras árvores se perdeu. Você está de volta à ponte.',
         ],
         fallTo: 'B',
-        solvedLines: [
+        ...hiding('Gênesis 3:1-13', ['Gênesis 3:6', 'Gênesis 3:7'], [
           'Você comeu de todas as outras árvores e não comeu desta.',
           'O relato conta o que Adão e Eva fizeram.',
-          quote('Gênesis 3:6'),
-          quote('Gênesis 3:7'),
-          FOUND_SHARD,
-        ],
+        ]),
       },
       d: {
         type: PuzzleType.SORT,
@@ -199,7 +207,7 @@ export const CHAPTERS = {
           { name: 'mulher', answers: [2, 3] },
           { name: 'homem', answers: [4, 5] },
         ],
-        solvedLines: [quote('Gênesis 3:23'), FOUND_SHARD],
+        ...hiding('Gênesis 3:14-24', ['Gênesis 3:23']),
       },
       e: {
         type: PuzzleType.ORDER,
@@ -216,7 +224,7 @@ export const CHAPTERS = {
         ],
         gem: 'Gênesis',
         solvedLines: [
-          'Os quatro fragmentos se uniram na gema do Gênesis. Ela brilha num engaste da capa.',
+          'Os quatro fragmentos se uniram na gema do Gênesis. Ela tem o seu lugar na estante do caderno.',
           quote('Gênesis 3:21'),
           quote('Gênesis 3:15'),
           'O caminho para o oriente está aberto.',

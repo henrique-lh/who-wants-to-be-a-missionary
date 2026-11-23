@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-19
 **Status:** Accepted. Decisions in section 6.
-**Supersedes:** the frame story, the map and the gem system in `2026-10-26-garden-of-eden-first-map.md`. The engine, the look and the Scripture rules still apply.
+**Supersedes:** the frame story and the map in `2026-10-26-garden-of-eden-first-map.md`. The engine, the look, the gems (decision 7) and the Scripture rules still apply.
 
 The game's Bible text is the Bíblia Livre Para Todos (BLT), and the author supplies every verse (section 7). The verses cited below were read from the Almeida 1911 text (CrossWire `PorAlmeida1911`) when this PRD was written, so they keep the 1911 spelling. Each one is replaced with the author's BLT text when its chapter is built.
 
@@ -135,6 +135,7 @@ The top-down view with height fits these, and each one is picked to echo its cha
 4. **Structure:** open region, with the Bible rebuilt in order at the end.
 5. **Setting:** remote valley, no police. The threat is the valley's chiefs, and the goal is the print shop beyond the pass.
 6. **Translation:** the Bíblia Livre Para Todos (BLT), supplied verse by verse by the author (section 7). Decided 2026-11-19, after this PRD was written.
+7. **Gems and pages:** the gems stay. Each area the valley reaches gives one gem, and the notebook's shelf shows a slot for every area, even one not built yet, so the empty slots show what is left to explore. The day stones still give their gems. Each region lock hands over the pages of a named portion together with its shard, and the pages are the verses that lock quotes. The notebook keeps one book per area, with its pages in Bible order. Decided 2026-11-23 (issue #5).
 
 ## 7. Translations
 
