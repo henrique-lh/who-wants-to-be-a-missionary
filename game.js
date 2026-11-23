@@ -1,5 +1,6 @@
 import { ATE_LINES, CHAPTERS, DONE_LINES, MapId, PuzzleType, quote } from './bible.js'
-import { ROWS as EDEN } from './eden.js'
+import { ROWS as CREATION } from './creation.js'
+import { ROWS as FALL } from './fall.js'
 import { ROWS as VALLEY } from './valley.js'
 
 export const Mode = Object.freeze({ DIALOGUE: 'dialogue', MAP: 'map', PUZZLE: 'puzzle', NOTEBOOK: 'notebook' })
@@ -15,7 +16,7 @@ export const Tile = Object.freeze({
 const HITBOX = 0.15
 const SOLID = new Set([Tile.WALL, Tile.TREE, Tile.WATER, Tile.ROCK, Tile.DEAD_TREE, Tile.THORNS, Tile.HOUSE, Tile.FRUIT_TREE])
 const STEP = { [Key.UP]: [0, -1], [Key.DOWN]: [0, 1], [Key.LEFT]: [-1, 0], [Key.RIGHT]: [1, 0] }
-const ROWS = { [MapId.VALLEY]: VALLEY, [MapId.EDEN]: EDEN }
+const ROWS = { [MapId.VALLEY]: VALLEY, [MapId.CREATION]: CREATION, [MapId.FALL]: FALL }
 
 export const rowsOf = (mapId) => ROWS[mapId]
 export const readingsOf = (mapId) => CHAPTERS[mapId].readings
@@ -26,6 +27,9 @@ export const findTile = (mapId, tile) => {
   const y = rowsOf(mapId).findIndex((row) => row.includes(tile))
   return { x: rowsOf(mapId)[y].indexOf(tile), y }
 }
+// The altar is the landmark that takes the day gems: it needs the stones that have a blank to fill.
+export const altarOf = (mapId) =>
+  Object.keys(puzzlesOf(mapId)).find((letter) => puzzlesOf(mapId)[letter].needs.some((need) => readingsOf(mapId)[need]?.puzzle))
 const trailsOf = (mapId) => CHAPTERS[mapId].trails ?? {}
 export const isTrail = (mapId, tile) => Object.hasOwn(trailsOf(mapId), tile)
 // The path tile next to the trail into an area: where the player comes back to the valley.
@@ -60,7 +64,8 @@ export const foundPagesOf = (state, book) => pagesOf(state, book).filter(({ foun
 export const GEM_SLOTS = Object.values(CHAPTERS[MapId.VALLEY].trails).map(({ map }) => map ?? null)
 
 // Shards are carried between maps, so the notebook finds them in every chapter.
-// shortcut: reading keys must be unique across maps; key `read` by map once a second area has readings.
+// shortcut: `read` and `opened` are not kept per map, so reading keys and landmark letters must be unique across maps; key them by
+// map once two areas would share one.
 export const SHARDS = Object.values(CHAPTERS).flatMap(({ shards }) => shards)
 export const shardsOf = (state) => SHARDS.filter((door) => state.opened.includes(door)).length
 
@@ -104,12 +109,14 @@ export const initialState = () => say(
   CHAPTERS[MapId.VALLEY].introLines,
 )
 
-// A stored game from before a change may lack a field, stand where the map now has something solid, or be inside a puzzle
-// or a notebook whose shape changed. Neither is resumed: the player is back on the map, at the start of it when blocked.
+// A stored game from before a change may lack a field, stand where the map now has something solid, be on a map that is gone,
+// or be inside a puzzle or a notebook whose shape changed. Neither is resumed: the player is back on the map, at the start of it
+// when blocked, and at the elder's house when the map is gone.
 export function restore(stored) {
-  const state = { ...initialState(), ...stored }
+  const saved = { ...initialState(), ...stored }
+  const state = rowsOf(saved.map) ? saved : { ...saved, map: MapId.VALLEY, player: findTile(MapId.VALLEY, Tile.SPAWN) }
   const blocked = touching(state.map, state.player).some((tile) => blocks(state.map, tile))
-  if (!blocked && !state.puzzle && !state.notebook && !state.dialogue?.then.puzzle) return state
+  if (state === saved && !blocked && !state.puzzle && !state.notebook && !state.dialogue?.then.puzzle) return state
   const player = blocked ? findTile(state.map, Tile.SPAWN) : state.player
   return { ...state, mode: Mode.MAP, dialogue: null, puzzle: null, notebook: null, player }
 }
@@ -164,8 +171,7 @@ export function interactable(state) {
   const around = besides(state).map(({ x, y }) => tileAt(state.map, x, y))
   const npc = around.find((tile) => isNpc(state.map, tile))
   if (npc) return npc
-  // The altar is the landmark without a puzzle of its own: it only collects gems.
-  const altar = Object.keys(puzzlesOf(state.map)).find((letter) => !puzzlesOf(state.map)[letter].type)
+  const altar = altarOf(state.map)
   const unlocked = !altar || state.visited.includes(altar)
   const stone = around.find((tile) => isReading(state.map, tile) && (unlocked || !readingsOf(state.map)[tile].puzzle))
   return stone ?? (fruitBeside(state) && Tile.FRUIT_TREE)
@@ -194,7 +200,7 @@ function visit(before, letter) {
   if (state.opened.includes(letter.toUpperCase())) return say(state, DONE_LINES)
   const missing = missingOf(state, puzzle)
   if (missing.length) return say(state, puzzle.missingLines(missing.length))
-  if (!puzzle.type) return say({ ...state, opened: [...state.opened, letter.toUpperCase()] }, puzzle.solvedLines)
+  if (!puzzle.type) return solve({ ...state, puzzle: { id: letter } }, puzzle)
   return say(state, puzzle.introLines, { mode: Mode.PUZZLE, puzzle: opening(letter, puzzle) })
 }
 
@@ -263,11 +269,11 @@ const check = (state, definition) =>
 
 // The first item refuses the fruit, which only solves the puzzle once every fruit tree was eaten from. Any other item takes it.
 function decide(state, definition, item) {
-  if (item) return say({ ...state, puzzle: null, eaten: [], player: findTile(state.map, definition.fallTo) }, definition.fallLines)
+  if (item) return say({ ...state, puzzle: null, eaten: [], player: findTile(state.map, Tile.SPAWN) }, definition.fallLines)
   return fruitLeft(state) ? say({ ...state, puzzle: null }, definition.earlyLines) : solve(state, definition)
 }
 
-// A solved stone is read, a solved landmark opens its door and may give a gem.
+// A solved stone is read, a solved landmark is opened and may give a gem.
 function solve(state, definition) {
   const { id } = state.puzzle
   const done = isReading(state.map, id)

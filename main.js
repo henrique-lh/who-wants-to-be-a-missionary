@@ -1,6 +1,6 @@
-import { CHAPTERS, PuzzleType, quote } from './bible.js'
+import { CHAPTERS, MapId, PuzzleType, quote } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, Key, Mode, Tile, findTile, foundPagesOf, interactable, isDoor, isEaten, isNpc, isReading, isTrail, isTyping, pagesOf, puzzleOf, puzzlesOf,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, interactable, isDoor, isEaten, isNpc, isReading, isTrail, isTyping, pagesOf, puzzleOf, puzzlesOf,
   readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
@@ -49,6 +49,8 @@ const WATER_BANK = '#47324b'
 const WATER_FOAM = '#a8dcf7'
 const WATER_RIPPLE = '#8cc9f0'
 const RIPPLE_MS = 700
+// The summit is seen at night.
+const NIGHT = 'rgba(20, 24, 70, 0.45)'
 const NEIGHBORS = [[0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]]
 // Hand-drawn pixels, one character per pixel. '.' is transparent.
 const PIXEL_COLORS = {
@@ -59,6 +61,13 @@ const CHERUB = [
   '..yyyowwwwoyyy..', '..yyowwwwwwoyy..', '...yowwwwwwoy...', '....owwwwwwo....', '....owwwwwwo....', '...owwwwwwwwo...',
   '...owwwwwwwwo...', '...oooooooooo...', '....oo....oo....',
 ]
+const PADLOCK = [
+  '................', '................', '......oooo......', '.....ollllo.....', '....olo..olo....', '....olo..olo....',
+  '....olo..olo....', '...oooooooooo...', '...oyyyyyyyyo...', '...oyyyyyyyyo...', '...oyyyooyyyo...', '...oyyyooyyyo...',
+  '...oyyyyyyyyo...', '...oooooooooo...',
+]
+// Landmarks drawn by hand: the cherub that guards the orchard's keeper, and the lock on the summit keeper's door.
+const DRAWN_LANDMARKS = { e: CHERUB, k: PADLOCK }
 const FLAMING_SWORD = [
   '.......rr.......', '......ryyr......', '.....ryllyr.....', '......rllr......', '.....ryllyr.....', '......rllr......',
   '.....ryllyr.....', '......rllr......', '.......ll.......', '.......ll.......', '....oooooooo....', '.......oo.......',
@@ -80,7 +89,7 @@ const HOLLOW = ['.oo', 'ooo', 'ooo', 'ooo', 'ooo', 'ooo', '.oo']
 const HOLLOW_AT = { x: 41, y: 26 }
 const SERPENT_MS = 900
 const PORTRAITS = { c: SERPENT }
-// The elder's empty house, drawn over its 2x2 tiles. Its door faces the start of the game.
+// A house, drawn over its 2x2 tiles: the elder's, where the game starts at its door, and each keeper's.
 const HOUSE = [
   '................................',
   '................................',
@@ -127,20 +136,11 @@ const houseQuarter = (map, x, y) => {
 }
 // A lit mark on a day stone that was filled in.
 const LIT = [...Array(8).fill(''), '........yy......', '.......ywwy.....', '.......ywwy.....', '........yy......']
-// Planks run across the river, so a run of bridge tiles repeats seamlessly.
-const BRIDGE = [
-  'oooooooooooooooo', 'bbbbbbbbbbbbbbbb', 'oooooooooooooooo', ...Array(9).fill('pppopppopppopppo'), 'bbbobbbobbbobbbo',
-  'oooooooooooooooo', 'bbbbbbbbbbbbbbbb', 'oooooooooooooooo',
-]
 // One color per gem, in the order of the pedestals' needs. Placed gems fly one by one into a ring of sockets.
 const GEM_COLORS = ['#fff59d', '#81d4fa', '#9ccc65', '#ffb74d', '#4db6ac', '#e57373', '#ce93d8']
 const GEM_RING = 6
 const GEM_STAGGER_MS = 160
 const GEM_FLIGHT_MS = 450
-// A bridge lays its planks one pixel column at a time, west to east, the first time it comes into view,
-// after any gems have landed.
-const BUILD_MS_PER_COLUMN = 30
-const BRIDGE_DELAY_MS = GEM_STAGGER_MS * 6 + GEM_FLIGHT_MS + 200
 const CROSS = [[0, -1], [1, 0], [0, 1], [-1, 0]]
 const FACING_COLUMN = { [Key.DOWN]: 0, [Key.UP]: 1, [Key.LEFT]: 2, [Key.RIGHT]: 2 }
 const WALK_FRAMES = [0, 1, 0, 2]
@@ -188,20 +188,14 @@ function surfaceKind(map, x, y) {
   return kinds.find((tile) => tile === Tile.GRASS || tile === Tile.CRACKED) ?? Tile.GRASS
 }
 
-// A door with water above or below is a river crossing; the other one is the gate.
-const inRiver = (map, x, y) => tileAt(map, x, y - 1) === Tile.WATER || tileAt(map, x, y + 1) === Tile.WATER
-const isWet = (map, x, y) => {
-  const tile = tileAt(map, x, y)
-  return tile === Tile.WATER || (isDoor(map, tile) && inRiver(map, x, y))
-}
+const isWet = (map, x, y) => tileAt(map, x, y) === Tile.WATER
 const variantOf = (cells, x, y) => cells[mix(x, y, 0) % cells.length]
 
 function tileCells(state, tile, x, y) {
   const { map } = state
   if (tile === Tile.WATER) return []
-  if (isDoor(map, tile)) return inRiver(map, x, y) ? [] : [PATH]
   if (SURFACES[tile]) return variantOf(SURFACES[tile], x, y)
-  if (tile === Tile.PATH || tile === Tile.SPAWN || isTrail(map, tile)) return [PATH]
+  if (tile === Tile.PATH || tile === Tile.SPAWN || isTrail(map, tile) || isDoor(map, tile)) return [PATH]
   if (tile === Tile.EXIT) return [EXIT]
   const ground = SURFACES[surfaceKind(map, x, y)][0]
   if (OBJECTS[tile]) return [...ground, variantOf(OBJECTS[tile], x, y)]
@@ -217,8 +211,6 @@ function tileCells(state, tile, x, y) {
 }
 
 const isLit = ({ map, read }, tile) => isReading(map, tile) && Boolean(readingsOf(map)[tile].puzzle) && read.includes(tile)
-// The landmark without a puzzle of its own: the pedestals that take the day gems.
-const altarOf = (map) => Object.entries(puzzlesOf(map)).find(([, landmark]) => !landmark.type)
 
 function drawPixels(pattern, left, top, width = Infinity) {
   pattern.forEach((line, row) => [...line].forEach((pixel, column) => {
@@ -275,7 +267,6 @@ function drawPlayer(player, x, y) {
   ctx.restore()
 }
 
-const runIndex = (map, tile, x, y) => (tileAt(map, x - 1, y) === tile ? 1 + runIndex(map, tile, x - 1, y) : 0)
 let seenAt = {}
 
 // Time since an opened tile was first drawn, so its animation plays when the player can see it.
@@ -283,10 +274,6 @@ function sinceSeen(tile) {
   const now = performance.now()
   if (!seenAt[tile]) seenAt = { ...seenAt, [tile]: now }
   return now - seenAt[tile]
-}
-
-function drawBridge(map, tile, x, y, left, top) {
-  drawPixels(BRIDGE, left, top, (sinceSeen(tile) - BRIDGE_DELAY_MS) / BUILD_MS_PER_COLUMN - runIndex(map, tile, x, y) * TILE)
 }
 
 // Drawn after the tiles, because the serpent crosses from one tile of its tree into the next.
@@ -320,8 +307,9 @@ function drawGem(color, x, y) {
 
 // The pedestals show a ring of empty sockets until the gems are placed; then each gem flies in from the player.
 function drawAltar({ map, opened }, camX, camY, from) {
-  if (!altarOf(map)) return
-  const [letter, { needs }] = altarOf(map)
+  const letter = altarOf(map)
+  if (!letter) return
+  const { needs } = puzzlesOf(map)[letter]
   const { x, y } = findTile(map, letter)
   const centre = { x: snap((x - camX) * TILE) + 8, y: snap((y - camY) * TILE) + 8 }
   const since = opened.includes(letter.toUpperCase()) ? sinceSeen(letter) : -Infinity
@@ -336,8 +324,9 @@ function drawAltar({ map, opened }, camX, camY, from) {
 
 // While the pedestals wait, the gems already earned show at the top left.
 function drawCarried({ map, read, opened }) {
-  if (!altarOf(map)) return
-  const [letter, { needs }] = altarOf(map)
+  const letter = altarOf(map)
+  if (!letter) return
+  const { needs } = puzzlesOf(map)[letter]
   if (opened.includes(letter.toUpperCase()) || !needs.some((need) => read.includes(need))) return
   drawBox(4, 4, needs.length * 7 + 5, 11)
   drawDayGems(needs, read, 9, 9)
@@ -361,14 +350,13 @@ function drawMap(state) {
       const top = snap((mapY - camY) * TILE)
       if (isWet(map, mapX, mapY)) drawWater(map, mapX, mapY, left, top)
       tileCells(state, tile, mapX, mapY).forEach((layer) => drawCell(layer, left, top))
-      if (isDoor(map, tile) && inRiver(map, mapX, mapY) && opened.includes(tile)) drawBridge(map, tile, mapX, mapY, left, top)
       if (tile === Tile.CRACKED && mix(mapX, mapY, 1) % 2) drawPixels(CRACKS, left, top)
       if (tile === Tile.THORNS) drawPixels(THORNS, left, top)
       if (tile === Tile.HOUSE) drawPixels(houseQuarter(map, mapX, mapY), left, top)
       if (isTrail(map, tile)) drawPixels(SIGNPOST, left, top)
       if (isLit(state, tile)) drawPixels(LIT, left, top)
-      if (isNpc(map, tile) && !LANDMARKS[tile] && !BIG_LANDMARKS[tile]) drawPixels(CHERUB, left, top)
-      if (isDoor(map, tile) && !inRiver(map, mapX, mapY) && !opened.includes(tile)) drawPixels(FLAMING_SWORD, left, top)
+      if (isNpc(map, tile) && DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
+      if (isDoor(map, tile) && !opened.includes(tile)) drawPixels(FLAMING_SWORD, left, top)
     }
   }
   drawSerpents(map, camX, camY)
@@ -376,6 +364,10 @@ function drawMap(state) {
   const playerTop = snap((player.y - camY) * TILE)
   drawPlayer(player, playerLeft, playerTop)
   drawAltar(state, camX, camY, { x: playerLeft + 8, y: playerTop + 6 })
+  if (map === MapId.CREATION) {
+    ctx.fillStyle = NIGHT
+    ctx.fillRect(0, 0, VIEW_W * TILE, VIEW_H * TILE)
+  }
 }
 
 // A small box at the right edge names the buttons for what the player can do now.
@@ -438,7 +430,7 @@ const INK = '#000'
 const PAPER = '#f1e2b8'
 const SHEET = '#fffaf0'
 const SHEET_SHADE = '#c9b27c'
-// A gem is a diamond in four pieces, one per shard of its area.
+// A gem is a diamond cut into a piece per shard of its area: halves for two shards, quarters for four.
 const SHARD_COLORS = ['#ef7f8e', '#d84a5f', '#b83248', '#d84a5f']
 const EMPTY_SHARD = '#dcc893'
 const PAGE = ['ooo.', 'owoo', 'owwo', 'owwo', 'oooo']
@@ -458,7 +450,7 @@ function drawSheet(x, y, width, height) {
   }
 }
 
-// The gem of an area, `reach` pixels from its centre to a tip. Shards found fill their piece; with all four the seams close and
+// The gem of an area, `reach` pixels from its centre to a tip. Shards found fill their piece; with all of them the seams close and
 // the gem shines. An area that is not built yet has no map: its slot is an empty diamond with no seams.
 function drawAreaGem({ opened }, map, centreX, centreY, reach) {
   const found = map ? CHAPTERS[map].shards.map((door) => opened.includes(door)) : []
@@ -468,9 +460,11 @@ function drawAreaGem({ opened }, map, centreX, centreY, reach) {
       const distance = Math.abs(dx) + Math.abs(dy)
       if (distance > reach) continue
       const piece = dy < 0 ? (dx < 0 ? 0 : 1) : (dx < 0 ? 3 : 2)
-      const outline = distance === reach || (map && !whole && (dx === 0 || dy === 0))
+      const seam = dy === 0 || (dx === 0 && found.length > 2)
+      const outline = distance === reach || (map && !whole && seam)
       const shine = whole && dx + dy === -Math.floor(reach / 2) && dx < 0 && dy < 0
-      ctx.fillStyle = outline ? PIXEL_COLORS.o : shine ? PIXEL_COLORS.w : found[piece] ? SHARD_COLORS[piece] : EMPTY_SHARD
+      const shard = found[Math.floor((piece * found.length) / 4)]
+      ctx.fillStyle = outline ? PIXEL_COLORS.o : shine ? PIXEL_COLORS.w : shard ? SHARD_COLORS[piece] : EMPTY_SHARD
       ctx.fillRect(centreX + dx, centreY + dy, 1, 1)
     }
   }
@@ -517,7 +511,8 @@ function drawBook(state) {
   if (pages.length) drawText(quote(pages[cursor].ref), 10, 82, 220)
   listed.forEach((_, row) => drawPixels(PAGE, 17, 41 + row * LINE))
   const altar = altarOf(book)
-  if (altar && !opened.includes(altar[0].toUpperCase()) && altar[1].needs.some((need) => read.includes(need))) drawDayGems(altar[1].needs, read, 14, 26)
+  const needs = altar ? puzzlesOf(book)[altar].needs : []
+  if (altar && !opened.includes(altar.toUpperCase()) && needs.some((need) => read.includes(need))) drawDayGems(needs, read, 14, 26)
   if (gem) drawAreaGem(state, book, 217, 19, 8)
 }
 

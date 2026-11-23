@@ -9,7 +9,7 @@ export const ROWS = [
   'Rgggg.ggggTg.gggggg.gTgggg.....i',
   'RggRg.ggRggg.gTgRgT.TgRggg.gRggR',
   'Rgggg.RRggTg.gggggg.gggggg.ggggR',
-  'RgTTg.gggggg.gg^^gg.gggggg.ggggR',
+  'RgTTg.gggggg.gg^^gg.gggggg.....q',
   'TggTT.ggTggg.gg^^gg.Tggggg.gTggR',
   'RggTg.gggggg.gg@ggg.RggTgg.ggggR',
   'h..............................e',
