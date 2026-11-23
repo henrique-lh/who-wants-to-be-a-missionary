@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { ATE_LINES, CHAPTERS, MapId, VERSES } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, Key, Mode, Tile, currentStep, findTile, foundPagesOf, initialState, interactable, isDoor, isNpc, isReading, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, isDoor, isNpc, isReading, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -76,6 +76,14 @@ const settle = (state) =>
 const readStone = (state, key) => ({ ...settle(update(besideStone(state, key), Key.CONFIRM)), player: state.player })
 const foundRefs = (state, book) => foundPagesOf(state, book).map(({ ref }) => ref)
 const lockRefs = (area) => Object.values(CHAPTERS[area].puzzles).flatMap(({ pages }) => pages?.refs ?? [])
+// A house's door is its bottom-left tile; the player walks up into it from the tile below.
+const doorsOf = (map) =>
+  rowsOf(map).flatMap((row, y) => [...row].flatMap((_, x) => (tileAt(map, x, y - 1) === Tile.HOUSE && tileAt(map, x + 1, y) === Tile.HOUSE ? [{ x, y }] : [])))
+const goInside = (state, door = doorsOf(state.map)[0]) => update({ ...state, player: { x: door.x, y: door.y + 1 } }, Key.UP)
+const leaveHouse = (state) => update({ ...state, player: houseEntry() }, Key.DOWN)
+const table = findTile(MapId.HOUSE, Tile.TABLE)
+const atTable = (state) => ({ ...state, player: { x: table.x, y: table.y + 1 } })
+const takeGem = (state) => leaveHouse(settle(update(atTable(goInside(state)), Key.CONFIRM)))
 
 // a new game opens on the prologue at the elder's house, in the valley
 const newGame = initialState()
@@ -184,8 +192,23 @@ assert.equal(visibleItems(misplaced.puzzle).length, summitPuzzles.b.items.length
 
 // the keeper's house lock waits for the summit's two shards, then gives the Criação gem
 assert.equal(visitLandmark(finishDialogue(placed), 'k').dialogue.lines.at(-1), 'Ainda falta 1 fragmento.')
-const climb = (state) => ['a', 'b', 'k'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), Object.keys(dayStones).reduce(readStone, visitAltar(state)))
+const unlocked = ['a', 'b', 'k'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), Object.keys(dayStones).reduce(readStone, visitAltar(summit)))
+assert.deepEqual(unlocked.opened, ['A', 'B', 'K'])
+assert.deepEqual(unlocked.gems, [])
+// the keeper's door is the lock: shut until it opens, then the house holds the Criação gem on its table, taken once
+assert.equal(goInside(finishDialogue(placed)).map, MapId.CREATION)
+const keeperInside = goInside(unlocked)
+assert.equal(keeperInside.map, MapId.HOUSE)
+assert.equal(interactable(atTable(keeperInside)), Tile.TABLE)
+const gemTaken = update(atTable(keeperInside), Key.CONFIRM)
+assert.deepEqual(gemTaken.dialogue.lines, summitPuzzles.k.takenLines)
+assert.deepEqual(gemTaken.gems, ['Criação'])
+assert.equal(interactable(finishDialogue(gemTaken)), undefined)
+const climb = (state) =>
+  takeGem(['a', 'b', 'k'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), Object.keys(dayStones).reduce(readStone, visitAltar(state))))
 const summitDone = climb(summit)
+assert.equal(summitDone.map, MapId.CREATION)
+assert.deepEqual(summitDone.player, { x: findTile(MapId.CREATION, 'k').x, y: findTile(MapId.CREATION, 'k').y + 1 })
 assert.deepEqual(summitDone.opened, ['A', 'B', 'K'])
 assert.deepEqual(summitDone.gems, ['Criação'])
 assert.equal(shardsOf(summitDone), 2)
@@ -273,7 +296,8 @@ assert.deepEqual(bumped.dialogue.lines, orchardPuzzles.e.closedLines)
 assert.equal(visitLandmark(orchard, 'e').dialogue.lines.at(-1), 'Ainda faltam 2 fragmentos.')
 const harvest = (state) =>
   ['c', 'd', 'e'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), eatAll(Object.keys(orchardStones).reduce(readStone, state)))
-const orchardDone = harvest(orchard)
+assert.equal(goInside(orchard).map, MapId.FALL)
+const orchardDone = takeGem(harvest(orchard))
 assert.deepEqual(orchardDone.opened, ['C', 'D', 'E'])
 assert.deepEqual(orchardDone.gems, ['Queda'])
 assert.equal(shardsOf(orchardDone), 2)
@@ -289,8 +313,8 @@ assert.deepEqual(finishDialogue(left).player, besideTrail(MapId.FALL))
 assert.deepEqual(update(finishDialogue(left), Key.RIGHT).opened, orchardDone.opened)
 
 // --- both areas, in either order ---
-const summitFirst = harvest(enter(climb(summit), MapId.FALL))
-const orchardFirst = climb(enter(harvest(orchard), MapId.CREATION))
+const summitFirst = takeGem(harvest(enter(climb(summit), MapId.FALL)))
+const orchardFirst = climb(enter(takeGem(harvest(orchard)), MapId.CREATION))
 assert.deepEqual(summitFirst.gems, ['Criação', 'Queda'])
 assert.deepEqual(orchardFirst.gems, ['Queda', 'Criação'])
 for (const done of [summitFirst, orchardFirst]) {
@@ -338,6 +362,22 @@ assert.equal(update(opened, Key.DOWN).notebook.cursor, 0)
 // there is a gem slot for every area the valley leads to, built or not
 assert.equal(GEM_SLOTS.length, Object.keys(trails).length)
 assert.deepEqual(GEM_SLOTS.filter(Boolean), AREAS)
+
+// --- houses ---
+// walking up into the door of any house goes into the one room every house shares; its way out leads back below the door
+const inside = update(home, Key.UP)
+assert.equal(inside.map, MapId.HOUSE)
+assert.deepEqual(inside.player, houseEntry())
+const backOut = leaveHouse(inside)
+assert.equal(backOut.map, MapId.VALLEY)
+assert.deepEqual(backOut.player, home.player)
+assert.equal(backOut.outside, null)
+// a house with no keeper has nothing on its table
+assert.equal(interactable(atTable(inside)), undefined)
+// every door has open ground below it, so the player can reach it and come back out
+for (const map of [MapId.VALLEY, ...AREAS]) {
+  for (const door of doorsOf(map)) assert([Tile.PATH, Tile.GRASS, Tile.SPAWN].includes(tileAt(map, door.x, door.y + 1)), `door ${door.x},${door.y} on ${map}`)
+}
 
 // --- reloads ---
 // a stored game from before a change gets the fields it lacks, and a player the map now blocks goes back to the start

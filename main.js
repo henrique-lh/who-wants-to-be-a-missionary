@@ -1,6 +1,7 @@
 import { CHAPTERS, MapId, PuzzleType, quote } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, interactable, isDoor, isEaten, isNpc, isReading, isTrail, isTyping, pagesOf, puzzleOf, puzzlesOf,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
+  pagesOf, puzzleOf, puzzlesOf,
   readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
@@ -29,12 +30,15 @@ const SURFACES = {
     [GRASS, rpg(28, 9)], [GRASS, rpg(43, 23)], [GRASS, rpg(22, 10)],
   ],
   [Tile.CRACKED]: [[rpg(6, 0)]],
+  [Tile.FLOOR]: [[rpg(8, 2)]],
+  [Tile.WALL]: [[rpg(34, 16)]],
 }
 // Objects stand on the ground around them, in variants picked by position.
 const OBJECTS = {
   [Tile.TREE]: [rpg(13, 9), rpg(15, 9), rpg(16, 9), rpg(18, 9), rpg(13, 9), rpg(14, 9), rpg(19, 9), rpg(24, 9)],
   [Tile.ROCK]: [rpg(55, 21), rpg(54, 22), rpg(54, 19)],
   [Tile.DEAD_TREE]: [rpg(27, 9)],
+  [Tile.TABLE]: [rpg(20, 6)],
 }
 const LANDMARKS = { a: rpg(48, 16), b: rpg(50, 16), d: rpg(50, 16) }
 // A landmark that takes a block of tiles is one image, cut into a cell per tile.
@@ -66,7 +70,7 @@ const DRAWN_LANDMARKS = { e: CHERUB }
 // A lock that is the door tile of a house: the house is drawn over it, with a padlock that glows on the door until it opens.
 const PADLOCK = ['..ll..', '.l..l.', '.l..l.', 'yyyyyy', 'yyooyy', 'yyooyy', 'yyyyyy']
 const DOOR_LOCKS = { k: PADLOCK }
-// Wooden planks over the doorway of the house's bottom-left quarter, while its lock is shut.
+// Wooden planks over the doorway of the house's bottom-left quarter, while the keeper's house is shut.
 const CLOSED_DOOR = ['bbbb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bbbb']
 const CLOSED_DOOR_AT = { x: 6, y: 4 }
 const PADLOCK_AT = { x: 5, y: 7 }
@@ -189,7 +193,7 @@ const mix = (x, y, salt) => Math.imul(Math.imul(x, 73856093) ^ Math.imul(y, 1934
 
 function surfaceKind(map, x, y) {
   const kinds = [1, 2, 3].flatMap((reach) => CROSS.map(([dx, dy]) => tileAt(map, x + dx * reach, y + dy * reach)))
-  return kinds.find((tile) => tile === Tile.GRASS || tile === Tile.CRACKED) ?? Tile.GRASS
+  return kinds.find((tile) => tile === Tile.GRASS || tile === Tile.CRACKED || tile === Tile.FLOOR) ?? Tile.GRASS
 }
 
 const isWet = (map, x, y) => tileAt(map, x, y) === Tile.WATER
@@ -357,7 +361,7 @@ function drawMap(state) {
       if (tile === Tile.CRACKED && mix(mapX, mapY, 1) % 2) drawPixels(CRACKS, left, top)
       if (tile === Tile.THORNS) drawPixels(THORNS, left, top)
       if (isHouse(tile)) drawPixels(houseQuarter(map, mapX, mapY), left, top)
-      if (DOOR_LOCKS[tile] && !opened.includes(tile.toUpperCase())) drawPixels(CLOSED_DOOR, left + CLOSED_DOOR_AT.x, top + CLOSED_DOOR_AT.y)
+      if (isHouseDoor(map, { x: mapX, y: mapY }) && isShut(state, map)) drawPixels(CLOSED_DOOR, left + CLOSED_DOOR_AT.x, top + CLOSED_DOOR_AT.y)
       if (isTrail(map, tile)) drawPixels(SIGNPOST, left, top)
       if (isLit(state, tile)) drawPixels(LIT, left, top)
       if (isNpc(map, tile) && DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
@@ -369,6 +373,10 @@ function drawMap(state) {
   const playerTop = snap((player.y - camY) * TILE)
   drawPlayer(player, playerLeft, playerTop)
   drawAltar(state, camX, camY, { x: playerLeft + 8, y: playerTop + 6 })
+  if (gemOnTable(state)) {
+    const table = findTile(map, Tile.TABLE)
+    drawGem(SHARD_COLORS[1], snap((table.x - camX) * TILE) + 8, snap((table.y - camY) * TILE) + 5)
+  }
   if (map === MapId.CREATION) {
     ctx.fillStyle = NIGHT
     ctx.fillRect(0, 0, VIEW_W * TILE, VIEW_H * TILE)
@@ -395,6 +403,8 @@ function drawHint(text, top) {
   ctx.fillText(text, 242 - width, top + 4)
 }
 
+// What Z does beside a fruit tree or the keeper's table; any other stone reads and any landmark is examined.
+const ACTION_HINTS = { [Tile.FRUIT_TREE]: 'Z: comer', [Tile.TABLE]: 'Z: pegar' }
 const HINTS = {
   [PuzzleType.ORDER]: 'Z: escolher  X: sair  C: caderno',
   [PuzzleType.SORT]: 'Z: trocar  X: sair  C: caderno',
@@ -404,7 +414,7 @@ const HINTS = {
 
 function drawPrompt(state) {
   const tile = interactable(state)
-  if (tile) drawHint(tile === Tile.FRUIT_TREE ? 'Z: comer' : isReading(state.map, tile) ? 'Z: ler' : 'Z: examinar', 142)
+  if (tile) drawHint(ACTION_HINTS[tile] ?? (isReading(state.map, tile) ? 'Z: ler' : 'Z: examinar'), 142)
 }
 
 const drawSlots = ({ slots, items }, { picked, typed }, top) =>

@@ -1,7 +1,7 @@
 // Verse texts are the Bíblia Livre Para Todos (BLT, CC BY-SA 4.0, Free Bible Ministry), copied as the author supplies
 // each verse. Puzzles that quote the text must match it.
 export const PuzzleType = Object.freeze({ ORDER: 'order', SORT: 'sort', TYPE: 'type', CHOICE: 'choice' })
-export const MapId = Object.freeze({ VALLEY: 'valley', CREATION: 'creation', FALL: 'fall' })
+export const MapId = Object.freeze({ VALLEY: 'valley', CREATION: 'creation', FALL: 'fall', HOUSE: 'house' })
 
 export const VERSES = {
   'Gênesis 1:3': 'Deus disse: “Haja luz e houve luz”.',
@@ -42,12 +42,14 @@ const hiding = (portion, refs, lines = []) => ({
     `O guardião escondeu aqui as páginas de ${portion}, junto com um fragmento de uma gema maior. As páginas foram para o seu caderno.`,
   ],
 })
-// The lock at the keeper's house takes the shards of the area's region locks and gives the area's gem.
+// The lock at the keeper's house takes the shards of the area's region locks and opens the house, where the area's gem waits on
+// the table.
 const keeperLock = ({ shards, gem, missing, solved = [] }) => ({
   needs: shards,
   missingLines: (count) => [...missing, count === 1 ? 'Ainda falta 1 fragmento.' : `Ainda faltam ${count} fragmentos.`],
   gem,
-  solvedLines: [`Os fragmentos se uniram na gema da ${gem}. Ela tem o seu lugar na estante do caderno.`, ...solved],
+  solvedLines: ['Os fragmentos se encaixaram na tranca, e a porta da casa do guardião se abriu.', ...solved],
+  takenLines: [`Na mesa do guardião, os fragmentos se uniram na gema da ${gem}. Ela tem o seu lugar na estante do caderno.`],
 })
 
 // A day stone asks what happened on its day, with a hint and no passage named. The right word lights the stone,
@@ -235,4 +237,6 @@ export const CHAPTERS = {
       },
     },
   },
+  // The room inside every house. It has no stones and no gem slot of its own.
+  [MapId.HOUSE]: { title: 'Casa', readings: {}, puzzles: {}, shards: [] },
 }

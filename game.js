@@ -1,6 +1,7 @@
 import { ATE_LINES, CHAPTERS, DONE_LINES, MapId, PuzzleType, quote } from './bible.js'
 import { ROWS as CREATION } from './creation.js'
 import { ROWS as FALL } from './fall.js'
+import { ROWS as HOUSE } from './house.js'
 import { ROWS as VALLEY } from './valley.js'
 
 export const Mode = Object.freeze({ DIALOGUE: 'dialogue', MAP: 'map', PUZZLE: 'puzzle', NOTEBOOK: 'notebook' })
@@ -9,14 +10,14 @@ export const Key = Object.freeze({
 })
 export const Tile = Object.freeze({
   WALL: '#', TREE: 'T', WATER: '~', GRASS: 'g', ROCK: 'R', PATH: '.', EXIT: '>', SPAWN: '@',
-  CRACKED: ':', DEAD_TREE: 'Y', THORNS: '%', HOUSE: '^', FRUIT_TREE: 'F',
+  CRACKED: ':', DEAD_TREE: 'Y', THORNS: '%', HOUSE: '^', FRUIT_TREE: 'F', FLOOR: '_', TABLE: '=',
 })
 
 // Player position is the tile's top-left corner, in tiles. The hitbox is a small square around the tile centre, so a few pixels of drift never snag on a neighbour.
 const HITBOX = 0.15
-const SOLID = new Set([Tile.WALL, Tile.TREE, Tile.WATER, Tile.ROCK, Tile.DEAD_TREE, Tile.THORNS, Tile.HOUSE, Tile.FRUIT_TREE])
+const SOLID = new Set([Tile.WALL, Tile.TREE, Tile.WATER, Tile.ROCK, Tile.DEAD_TREE, Tile.THORNS, Tile.HOUSE, Tile.FRUIT_TREE, Tile.TABLE])
 const STEP = { [Key.UP]: [0, -1], [Key.DOWN]: [0, 1], [Key.LEFT]: [-1, 0], [Key.RIGHT]: [1, 0] }
-const ROWS = { [MapId.VALLEY]: VALLEY, [MapId.CREATION]: CREATION, [MapId.FALL]: FALL }
+const ROWS = { [MapId.VALLEY]: VALLEY, [MapId.CREATION]: CREATION, [MapId.FALL]: FALL, [MapId.HOUSE]: HOUSE }
 
 export const rowsOf = (mapId) => ROWS[mapId]
 export const readingsOf = (mapId) => CHAPTERS[mapId].readings
@@ -44,8 +45,20 @@ export const isDoor = (mapId, tile) => tile === tile.toUpperCase() && isNpc(mapI
 export const isReading = (mapId, tile) => Object.hasOwn(readingsOf(mapId), tile)
 export const tileAt = (mapId, x, y) => rowsOf(mapId)[y]?.[x] ?? Tile.WALL
 const blocks = (mapId, tile) => SOLID.has(tile) || isNpc(mapId, tile) || isReading(mapId, tile)
-const touching = (mapId, { x, y }) =>
-  [-HITBOX, HITBOX].flatMap((dy) => [-HITBOX, HITBOX].map((dx) => tileAt(mapId, Math.floor(x + 0.5 + dx), Math.floor(y + 0.5 + dy))))
+const spotsTouching = ({ x, y }) =>
+  [-HITBOX, HITBOX].flatMap((dy) => [-HITBOX, HITBOX].map((dx) => ({ x: Math.floor(x + 0.5 + dx), y: Math.floor(y + 0.5 + dy) })))
+const touching = (mapId, at) => spotsTouching(at).map(({ x, y }) => tileAt(mapId, x, y))
+// A house's door is its bottom-left tile. Every house opens into the same room.
+export const isHouseDoor = (mapId, { x, y }) => tileAt(mapId, x, y - 1) === Tile.HOUSE && tileAt(mapId, x + 1, y) === Tile.HOUSE
+export const houseEntry = () => ({ ...findTile(MapId.HOUSE, Tile.EXIT), y: findTile(MapId.HOUSE, Tile.EXIT).y - 1 })
+const keeperOf = (mapId) => Object.keys(puzzlesOf(mapId)).find((letter) => puzzlesOf(mapId)[letter].gem)
+// shortcut: every house of an area with a keeper lock is the keeper's; tie a lock to its house once such an area has two houses.
+export const isShut = ({ opened }, mapId) => Boolean(keeperOf(mapId)) && !opened.includes(keeperOf(mapId).toUpperCase())
+// In the keeper's house, the area's gem waits on the table until the player takes it.
+export function gemOnTable({ map, outside, gems }) {
+  const keeper = map === MapId.HOUSE ? puzzlesOf(outside.map)[keeperOf(outside.map)] : undefined
+  return keeper && !gems.includes(keeper.gem) ? keeper : undefined
+}
 export const visibleItems = (puzzle) => puzzle.order.filter((item) => !puzzle.picked.includes(item))
 
 // The notebook keeps one book per map that has stones. A book holds every page of its map in Bible order: the stones, found
@@ -104,7 +117,7 @@ const say = (state, lines, then = { mode: Mode.MAP }) => ({ ...state, mode: Mode
 export const initialState = () => say(
   {
     map: MapId.VALLEY, player: findTile(MapId.VALLEY, Tile.SPAWN), opened: [], read: [], gems: [], eaten: [], puzzle: null, notebook: null,
-    visited: [],
+    visited: [], outside: null,
   },
   CHAPTERS[MapId.VALLEY].introLines,
 )
@@ -117,7 +130,8 @@ export function restore(stored) {
   const state = rowsOf(saved.map) ? saved : { ...saved, map: MapId.VALLEY, player: findTile(MapId.VALLEY, Tile.SPAWN) }
   const blocked = touching(state.map, state.player).some((tile) => blocks(state.map, tile))
   if (state === saved && !blocked && !state.puzzle && !state.notebook && !state.dialogue?.then.puzzle) return state
-  const player = blocked ? findTile(state.map, Tile.SPAWN) : state.player
+  const start = state.map === MapId.HOUSE ? houseEntry() : findTile(state.map, Tile.SPAWN)
+  const player = blocked ? start : state.player
   return { ...state, mode: Mode.MAP, dialogue: null, puzzle: null, notebook: null, player }
 }
 
@@ -150,7 +164,13 @@ function move(state, key, distance) {
   if (closed) return say(state, puzzlesOf(state.map)[closed.toLowerCase()].closedLines)
   const trail = touched.find((tile) => isTrail(state.map, tile))
   if (trail) return enter(state, trailsOf(state.map)[trail])
+  const door = key === Key.UP && spotsTouching(next).find((spot) => isHouseDoor(state.map, spot))
+  if (door && !isShut(state, state.map)) {
+    const outside = { map: state.map, player: { x: door.x, y: door.y + 1 } }
+    return { ...state, map: MapId.HOUSE, player: houseEntry(), outside }
+  }
   if (touched.some((tile) => blocks(state.map, tile))) return state
+  if (touched.includes(Tile.EXIT) && state.outside) return { ...state, ...state.outside, outside: null }
   if (touched.includes(Tile.EXIT)) return say({ ...state, map: MapId.VALLEY, player: besideTrail(state.map) }, CHAPTERS[state.map].exitLines)
   return { ...state, player: next }
 }
@@ -165,7 +185,7 @@ export const isEaten = (state, spot) => state.eaten.includes(fruitKey(spot))
 const fruitBeside = (state) => besides(state).find((spot) => tileAt(state.map, spot.x, spot.y) === Tile.FRUIT_TREE && !isEaten(state, spot))
 const fruitLeft = ({ map, eaten }) => rowsOf(map).join('').split(Tile.FRUIT_TREE).length - 1 > eaten.length
 
-// The landmark, stone or fruit tree next to the player, in that order.
+// The landmark, stone, fruit tree or keeper's table next to the player, in that order.
 // Day stones (readings with a puzzle) only answer once the player has examined the altar that holds the gems.
 export function interactable(state) {
   const around = besides(state).map(({ x, y }) => tileAt(state.map, x, y))
@@ -174,13 +194,14 @@ export function interactable(state) {
   const altar = altarOf(state.map)
   const unlocked = !altar || state.visited.includes(altar)
   const stone = around.find((tile) => isReading(state.map, tile) && (unlocked || !readingsOf(state.map)[tile].puzzle))
-  return stone ?? (fruitBeside(state) && Tile.FRUIT_TREE)
+  return stone ?? (fruitBeside(state) && Tile.FRUIT_TREE) ?? (gemOnTable(state) && around.includes(Tile.TABLE) ? Tile.TABLE : undefined)
 }
 
 function talk(state) {
   const tile = interactable(state)
   if (!tile) return state
   if (tile === Tile.FRUIT_TREE) return say({ ...state, eaten: [...state.eaten, fruitKey(fruitBeside(state))] }, ATE_LINES)
+  if (tile === Tile.TABLE) return say({ ...state, gems: [...state.gems, gemOnTable(state).gem] }, gemOnTable(state).takenLines)
   return isNpc(state.map, tile) ? visit(state, tile) : read(state, tile)
 }
 
@@ -273,11 +294,11 @@ function decide(state, definition, item) {
   return fruitLeft(state) ? say({ ...state, puzzle: null }, definition.earlyLines) : solve(state, definition)
 }
 
-// A solved stone is read, a solved landmark is opened and may give a gem.
+// A solved stone is read, a solved landmark is opened.
 function solve(state, definition) {
   const { id } = state.puzzle
   const done = isReading(state.map, id)
     ? { ...state, read: [...state.read, id] }
-    : { ...state, opened: [...state.opened, id.toUpperCase()], gems: definition.gem ? [...state.gems, definition.gem] : state.gems }
+    : { ...state, opened: [...state.opened, id.toUpperCase()] }
   return say({ ...done, puzzle: null }, definition.solvedLines)
 }
