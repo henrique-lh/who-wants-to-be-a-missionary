@@ -67,6 +67,12 @@ const CRACKS = [
   '................', '..b.............', '...b.......b....', '...bb.....b.....', '.....b...b......', '......bbb.......',
   '......b.........', '.....b..........', '....b.......b...', '............b...', '...........b.b..', '..........b...b.',
 ]
+// The serpent slides out of a hollow in its tree and back in, head first. It also sits beside the prompt of its puzzle.
+const SERPENT = ['.ggg...', 'rgogggg', '.yyyyyy']
+const HOLLOW = ['.o', 'oo', 'oo', 'oo', '.o']
+const HOLLOW_AT = { x: 10, y: 6 }
+const SERPENT_MS = 900
+const PORTRAITS = { c: SERPENT }
 // The elder's empty house, drawn over its 2x2 tiles. Its door faces the start of the game.
 const HOUSE = [
   '................................',
@@ -269,6 +275,12 @@ function drawBridge(map, tile, x, y, left, top) {
   drawPixels(BRIDGE, left, top, (sinceSeen(tile) - BRIDGE_DELAY_MS) / BUILD_MS_PER_COLUMN - runIndex(map, tile, x, y) * TILE)
 }
 
+function drawEmerging(serpent, left, top) {
+  const reach = clamp(Math.round(Math.sin(performance.now() / SERPENT_MS) * 6 + 3), 0, serpent[0].length)
+  drawPixels(HOLLOW, left + HOLLOW_AT.x, top + HOLLOW_AT.y)
+  drawPixels(serpent, left + HOLLOW_AT.x - reach, top + HOLLOW_AT.y + 1, reach)
+}
+
 function drawSocket(x, y) {
   ctx.fillStyle = PIXEL_COLORS.o
   ctx.fillRect(x - 1, y, 3, 1)
@@ -332,6 +344,7 @@ function drawMap(state) {
       if (isTrail(map, tile)) drawPixels(SIGNPOST, left, top)
       if (isLit(state, tile)) drawPixels(LIT, left, top)
       if (isNpc(map, tile) && !LANDMARKS[tile]) drawPixels(CHERUB, left, top)
+      if (isNpc(map, tile) && PORTRAITS[tile]) drawEmerging(PORTRAITS[tile], left, top)
       if (isDoor(map, tile) && !inRiver(map, mapX, mapY) && !opened.includes(tile)) drawPixels(FLAMING_SWORD, left, top)
     }
   }
@@ -373,11 +386,14 @@ function drawPuzzle(state) {
   const { puzzle } = state
   const definition = puzzleOf(state)
   drawBox(4, 4, 232, 152)
-  const afterPrompt = drawText(definition.prompt, 10, 10, 220)
+  const portrait = PORTRAITS[puzzle.id]
+  const indent = portrait ? 10 : 0
+  const afterPrompt = drawText(definition.prompt, 10 + indent, 10, 220 - indent)
   if (definition.type === PuzzleType.TYPE) drawSlots(definition, puzzle, afterPrompt + 2)
   else drawChoices(definition, puzzle, afterPrompt)
   if (puzzle.wrong) drawText('Não é isso.', 10, 140, 220)
   drawHint(HINTS[definition.type], 140)
+  if (portrait) drawPixels(portrait, 10, 12)
 }
 
 function drawChoices(definition, puzzle, afterPrompt) {

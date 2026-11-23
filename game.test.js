@@ -117,6 +117,10 @@ assert.deepEqual(twice.read, ['1'])
 // the tree puzzle needs God's command from the region before
 const command = { ...start, opened: ['A', 'B'], player: { x: positionOf('c').x - 3, y: lane } }
 assert.deepEqual(visitLandmark(command, 'c').dialogue.lines, puzzles.c.missingLines(1))
+// it sets God's words beside the speeches, and every quote of God in it comes from the command
+const quotesOfGod = puzzles.c.steps.flatMap(({ label }) => [...label.matchAll(/Deus: "([^"]+)"/g)].map(([, words]) => words))
+assert(quotesOfGod.length > 0, 'the tree puzzle quotes the command')
+for (const words of quotesOfGod) assert(VERSES['Gênesis 2:16-17'].includes(words), words)
 
 // a day stone hides its verse behind a blank to fill from the Bible: a wrong word keeps the text to fix,
 // accents and case do not matter, and only the right word reads the stone into the notebook

@@ -146,19 +146,25 @@ export const CHAPTERS = {
       c: {
         type: PuzzleType.FIND,
         needs: ['O'],
-        missingLines: () => ['Junto à árvore, falas estão gravadas no chão, mas você não tem com o que compará-las.'],
+        missingLines: () => ['Uma serpente está junto à árvore. Há falas gravadas no chão, mas você não tem com o que compará-las.'],
         closedLines: [DEEP_RIVER],
-        prompt: quote('Gênesis 2:16-17'),
-        introLines: ['No meio do jardim estão as árvores. Junto a elas, as falas da serpente e de Eva estão gravadas no chão.'],
-        // Gênesis 3:1-4 against 2:16-17. The tree "no meio do jardim" is left out: whether it is the same tree needs Gênesis 2:9.
-        items: [
-          'Serpente: "Deus realmente disse que vocês não podem comer o fruto de algumas árvores do jardim?"',
-          'Eva: "Podemos comer das árvores do jardim"',
-          'Eva: "Vocês não devem comer dele"',
-          'Eva: "nem mesmo tocá-lo"',
-          'Serpente: "Certamente vocês não morrerão"',
+        prompt: 'O que mudou na ordem de Deus?',
+        introLines: ['No meio do jardim estão as árvores. Uma serpente está junto a elas, e as falas dela e de Eva estão gravadas no chão.'],
+        // Gênesis 3:1-4 against 2:16-17, one speech per step. The player picks the word that changed; the last two items are in both texts.
+        // The tree "no meio do jardim" is left out: whether it is the same tree needs Gênesis 2:9.
+        items: ['"algumas"', '"livremente"', '"todas"', '"nem mesmo tocá-lo"', '"não"', '"do jardim"', '"comer"'],
+        steps: [
+          {
+            label: 'Deus proibiu uma só árvore. Serpente: "Deus realmente disse que vocês não podem comer o fruto de algumas árvores do jardim?" Que palavra da serpente muda isso?',
+            answers: [0],
+          },
+          {
+            label: 'Deus: "Você pode comer livremente do fruto de todas as árvores do jardim". Eva: "Podemos comer das árvores do jardim". Quais destas palavras sumiram?',
+            answers: [1, 2],
+          },
+          { label: 'Eva: "Vocês não devem comer dele", "nem mesmo tocá-lo". Que parte não está na ordem de Deus?', answers: [3] },
+          { label: 'Deus: "certamente morrerá". Serpente: "Certamente vocês não morrerão". Que palavra a serpente acrescentou?', answers: [4] },
         ],
-        steps: [{ label: 'Marque cada trecho que mudou.', answers: [0, 1, 3, 4] }],
         solvedLines: ['Você encontrou cada mudança.', quote('Gênesis 3:7'), FOUND_SHARD],
       },
       d: {

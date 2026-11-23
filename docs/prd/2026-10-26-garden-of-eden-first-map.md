@@ -92,7 +92,7 @@ The garden is empty because the man and the woman have already been sent out (G�
 - Puzzles 1b (block pushing), 2b, 3b, 4b.
 - **Visible consequence.** After puzzle 3, thorns spread into region 4 and the garden loses some colour.
 - **River side puzzle (Gn 2:10-14).** Match each river to its land. In Havilá, collect gold, bdélio and pedra sardônica (2:11-12).
-- **The serpent as a text presence** in region 3, speaking only its words from Gn 3:1 and 3:4-5.
+- **The serpent at the tree** in region 3, drawn on the map and in its puzzle, speaking only its words from Gn 3:1 and 3:4.
 - A hiding-place scene between maps showing the Bible growing.
 
 ### Out of Scope
