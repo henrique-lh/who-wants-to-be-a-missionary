@@ -1,6 +1,6 @@
 import { CHAPTERS, PuzzleType, quote } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, Key, Mode, READINGS, Tile, findTile, interactable, isDoor, isEaten, isNpc, isReading, isTrail, isTyping, pagesOf, puzzleOf, puzzlesOf,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, findTile, foundPagesOf, interactable, isDoor, isEaten, isNpc, isReading, isTrail, isTyping, pagesOf, puzzleOf, puzzlesOf,
   readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
@@ -484,7 +484,7 @@ function drawPage() {
   ctx.fillStyle = INK
 }
 
-// The shelf: a slot for the gem of every area, found or not, and a book per map with a small page for each of its stones.
+// The shelf: a slot for the gem of every area, found or not, and a book per map with a small page for each page it can hold.
 function drawShelf(state) {
   drawPage()
   ctx.fillText('Caderno (C fecha)', 10, 10)
@@ -495,7 +495,7 @@ function drawShelf(state) {
   GEM_SLOTS.forEach((map, slot) => drawAreaGem(state, map, 16 + slot * 14, 41, 5))
   BOOKS.forEach((book, row) => {
     drawPixels(BOOK, 17, 69 + row * 20)
-    Object.keys(readingsOf(book)).forEach((key, page) => drawPixels(state.read.includes(key) ? PAGE : MISSING_PAGE, 27 + page * 6, 78 + row * 20))
+    pagesOf(state, book).forEach(({ found }, page) => drawPixels(found ? PAGE : MISSING_PAGE, 27 + page * 6, 78 + row * 20))
   })
 }
 
@@ -503,7 +503,7 @@ function drawShelf(state) {
 function drawBook(state) {
   const { read, opened, notebook } = state
   const { book, cursor } = notebook
-  const pages = pagesOf(state, book)
+  const pages = foundPagesOf(state, book)
   const first = clamp(cursor - 2, 0, Math.max(0, pages.length - NOTEBOOK_ROWS))
   const listed = pages.slice(first, first + NOTEBOOK_ROWS)
   const gem = Object.values(puzzlesOf(book)).find((landmark) => landmark.gem)?.gem
@@ -513,8 +513,8 @@ function drawBook(state) {
   ctx.fillText(`${CHAPTERS[book].title} (X: livros)`, 10, 10)
   if (gem) ctx.fillText(gem, 202, 30)
   if (!pages.length) ctx.fillText('Nenhuma página ainda.', 10, 40)
-  listed.forEach((key, row) => ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${READINGS[key].title}`, 10, 40 + row * LINE))
-  if (pages.length) drawText(quote(READINGS[pages[cursor]].ref), 10, 82, 220)
+  listed.forEach(({ title }, row) => ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${title}`, 10, 40 + row * LINE))
+  if (pages.length) drawText(quote(pages[cursor].ref), 10, 82, 220)
   listed.forEach((_, row) => drawPixels(PAGE, 17, 41 + row * LINE))
   const altar = altarOf(book)
   if (altar && !opened.includes(altar[0].toUpperCase()) && altar[1].needs.some((need) => read.includes(need))) drawDayGems(altar[1].needs, read, 14, 26)
