@@ -469,7 +469,7 @@ function drawAreaGem({ opened }, map, centreX, centreY, reach) {
       if (distance > reach) continue
       const piece = dy < 0 ? (dx < 0 ? 0 : 1) : (dx < 0 ? 3 : 2)
       const outline = distance === reach || (map && !whole && (dx === 0 || dy === 0))
-      const shine = whole && dx + dy === -reach / 2 && dx < 0 && dy < 0
+      const shine = whole && dx + dy === -Math.floor(reach / 2) && dx < 0 && dy < 0
       ctx.fillStyle = outline ? PIXEL_COLORS.o : shine ? PIXEL_COLORS.w : found[piece] ? SHARD_COLORS[piece] : EMPTY_SHARD
       ctx.fillRect(centreX + dx, centreY + dy, 1, 1)
     }
