@@ -163,6 +163,9 @@ const back = update(update(reading, Key.DOWN), Key.NOTEBOOK)
 assert.equal(back.mode, Mode.PUZZLE)
 assert.deepEqual(back.puzzle, puzzle.puzzle)
 
+// a reload keeps the game: the state survives being stored as text
+for (const saved of [newGame, early, puzzle, reading]) assert.deepEqual(JSON.parse(JSON.stringify(saved)), saved)
+
 // full run: read every stone, solve every puzzle along the path, leave through the gate
 let state = Object.keys(readings).reduce(readStone, visitAltar(start))
 for (const [index, letter] of Object.keys(puzzles).entries()) {

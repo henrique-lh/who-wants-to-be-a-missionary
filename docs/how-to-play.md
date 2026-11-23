@@ -2,7 +2,9 @@
 
 ## Start
 
-Run `python3 -m http.server` in the project folder and open `localhost:8000`.
+Run `python3 serve.py` in the project folder and open `localhost:8000`.
+
+Reloading the page picks up any change to the game and keeps your place. A new tab starts a new game.
 
 ## Controls
 

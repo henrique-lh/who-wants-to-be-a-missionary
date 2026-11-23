@@ -425,7 +425,9 @@ const MAX_FRAME_MS = 50
 // Switching maps fades the old one to black, then the new one in.
 const FADE_MS = 400
 
-let state = initialState()
+// A reload continues where the player was. A new tab starts a new game.
+const SAVE_KEY = 'state'
+let state = JSON.parse(sessionStorage.getItem(SAVE_KEY)) ?? initialState()
 let held = []
 let facing = Key.DOWN
 let lastFrame = 0
@@ -451,7 +453,7 @@ function frame(now) {
 }
 
 addEventListener('keydown', (event) => {
-  if (isTyping(state) && event.key.length === 1) {
+  if (isTyping(state) && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
     event.preventDefault()
     state = typeText(state, event.key)
     return
@@ -470,4 +472,5 @@ addEventListener('keyup', (event) => {
 addEventListener('blur', () => {
   held = []
 })
+addEventListener('pagehide', () => sessionStorage.setItem(SAVE_KEY, JSON.stringify(state)))
 requestAnimationFrame(frame)
