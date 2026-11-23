@@ -31,7 +31,7 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - You enter at the west end. Walk back out west to return to the valley at any time.
 - Grey stones hold verses. Stand next to one and press Z to read it. What you read goes into the notebook.
 - A landmark gives a puzzle. Some puzzles only start after you read the stones they need. Each one gives what its keeper hid there: the pages of a portion of Genesis and a shard of the area's gem.
-- The keeper's house has the main lock. It opens once you bring it the area's two shards, and gives you the area's gem.
+- The keeper's house has the main lock. It opens once you bring it the area's two shards, and gives you the area's gem. Before that it says how many shards are still missing.
 - Standing next to a stone or landmark shows a small box at the bottom right with the button to press. Puzzles show their buttons the same way.
 
 ## The summit (Criação)
@@ -40,7 +40,7 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - Seven day stones each give a hint about one day and ask what God made on it. No passage is named: the inscription on the pedestals ("No princípio...") points to where to look in your own Bible. The right word lights the stone, gives you that day's gem (shown at the top left) and puts the verse in the notebook.
 - Bring all seven gems to the pedestals and press Z: they fly into the ring of sockets, and you get the pages of Gênesis 1.
 - The large stone asks for the account of Gênesis 2 in order, and gives the pages of Gênesis 2.
-- The lock on the keeper's house door takes the two shards.
+- The lock on the keeper's house door takes the two shards, and hangs open once it has them.
 
 ## The orchard (Queda)
 
@@ -62,6 +62,6 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 The notebook (C) has two pages.
 
 - **The shelf.** A row of gem slots, one for every area the valley leads to. A slot stays empty until its area gives a gem, so the row shows how much is left to explore. Below it is one book per area you can read stones in, with a small page for each page it can hold: filled once found, hollow until then. Z opens the book under the cursor.
-- **A book.** The pages you found in that area, from stones you read and from region puzzles you solved, in Bible order whatever order you found them in, with the verse of the page under the cursor on a sheet of paper. Its top shows the area's gem in two halves, one per shard, and the day gems you still carry. X goes back to the shelf.
+- **A book.** The pages you found in that area, from stones you read and from region puzzles you solved, in Bible order whatever order you found them in, with the verse of the page under the cursor on a sheet of paper. Its top shows the area's gem in two halves, one per shard, that join and shine once the keeper's lock gives the gem, and the day gems you still carry. X goes back to the shelf.
 
 Inside an area, C opens that area's book directly. In the valley it opens the shelf. C closes the notebook from either page.

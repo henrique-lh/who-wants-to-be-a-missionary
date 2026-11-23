@@ -66,8 +66,13 @@ const PADLOCK = [
   '....olo..olo....', '...oooooooooo...', '...oyyyyyyyyo...', '...oyyyyyyyyo...', '...oyyyooyyyo...', '...oyyyooyyyo...',
   '...oyyyyyyyyo...', '...oooooooooo...',
 ]
-// Landmarks drawn by hand: the cherub that guards the orchard's keeper, and the lock on the summit keeper's door.
+const OPEN_PADLOCK = [
+  '......oooo......', '.....ollllo.....', '....olo..olo....', '....olo..olo....', '....olo.........', '....olo.........',
+  '....olo.........', ...PADLOCK.slice(7),
+]
+// Landmarks drawn by hand: the cherub that guards the orchard's keeper, and the lock on the summit keeper's door, open once solved.
 const DRAWN_LANDMARKS = { e: CHERUB, k: PADLOCK }
+const OPENED_LANDMARKS = { k: OPEN_PADLOCK }
 const FLAMING_SWORD = [
   '.......rr.......', '......ryyr......', '.....ryllyr.....', '......rllr......', '.....ryllyr.....', '......rllr......',
   '.....ryllyr.....', '......rllr......', '.......ll.......', '.......ll.......', '....oooooooo....', '.......oo.......',
@@ -355,7 +360,9 @@ function drawMap(state) {
       if (tile === Tile.HOUSE) drawPixels(houseQuarter(map, mapX, mapY), left, top)
       if (isTrail(map, tile)) drawPixels(SIGNPOST, left, top)
       if (isLit(state, tile)) drawPixels(LIT, left, top)
-      if (isNpc(map, tile) && DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
+      if (isNpc(map, tile) && DRAWN_LANDMARKS[tile]) {
+        drawPixels((opened.includes(tile.toUpperCase()) && OPENED_LANDMARKS[tile]) || DRAWN_LANDMARKS[tile], left, top)
+      }
       if (isDoor(map, tile) && !opened.includes(tile)) drawPixels(FLAMING_SWORD, left, top)
     }
   }
@@ -450,11 +457,11 @@ function drawSheet(x, y, width, height) {
   }
 }
 
-// The gem of an area, `reach` pixels from its centre to a tip. Shards found fill their piece; with all of them the seams close and
-// the gem shines. An area that is not built yet has no map: its slot is an empty diamond with no seams.
-function drawAreaGem({ opened }, map, centreX, centreY, reach) {
+// The gem of an area, `reach` pixels from its centre to a tip. Shards found fill their piece; once the keeper's lock gives the gem
+// the seams close and it shines. An area that is not built yet has no map: its slot is an empty diamond with no seams.
+function drawAreaGem({ opened, gems }, map, centreX, centreY, reach) {
   const found = map ? CHAPTERS[map].shards.map((door) => opened.includes(door)) : []
-  const whole = found.length > 0 && found.every(Boolean)
+  const whole = Boolean(map) && gems.includes(gemOf(map))
   for (let dy = -reach; dy <= reach; dy++) {
     for (let dx = -reach; dx <= reach; dx++) {
       const distance = Math.abs(dx) + Math.abs(dy)
@@ -500,7 +507,7 @@ function drawBook(state) {
   const pages = foundPagesOf(state, book)
   const first = clamp(cursor - 2, 0, Math.max(0, pages.length - NOTEBOOK_ROWS))
   const listed = pages.slice(first, first + NOTEBOOK_ROWS)
-  const gem = Object.values(puzzlesOf(book)).find((landmark) => landmark.gem)?.gem
+  const gem = gemOf(book)
   drawPage()
   if (pages.length) drawSheet(7, 78, 226, 70)
   ctx.fillStyle = INK
@@ -515,6 +522,8 @@ function drawBook(state) {
   if (altar && !opened.includes(altar.toUpperCase()) && needs.some((need) => read.includes(need))) drawDayGems(needs, read, 14, 26)
   if (gem) drawAreaGem(state, book, 217, 19, 8)
 }
+
+const gemOf = (map) => Object.values(puzzlesOf(map)).find((landmark) => landmark.gem)?.gem
 
 const drawNotebook = (state) => (state.notebook.book ? drawBook(state) : drawShelf(state))
 
