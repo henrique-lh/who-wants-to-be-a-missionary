@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-26
 **Status:** Draft
-**Superseded by:** `2026-11-19-hidden-pages.md`, which replaces the frame story, the map and the gem system described here.
+**Superseded by:** `2026-11-19-hidden-pages.md`, which replaces the frame story and the map described here.
 **Supersedes:** the missionary route in `2026-10-15-who-wants-to-be-a-missionary.md`. Its engine, look and Scripture rules still apply.
 
 ## Problem
