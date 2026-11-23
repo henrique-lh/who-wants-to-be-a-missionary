@@ -61,18 +61,13 @@ const CHERUB = [
   '..yyyowwwwoyyy..', '..yyowwwwwwoyy..', '...yowwwwwwoy...', '....owwwwwwo....', '....owwwwwwo....', '...owwwwwwwwo...',
   '...owwwwwwwwo...', '...oooooooooo...', '....oo....oo....',
 ]
-const PADLOCK = [
-  '................', '................', '......oooo......', '.....ollllo.....', '....olo..olo....', '....olo..olo....',
-  '....olo..olo....', '...oooooooooo...', '...oyyyyyyyyo...', '...oyyyyyyyyo...', '...oyyyooyyyo...', '...oyyyooyyyo...',
-  '...oyyyyyyyyo...', '...oooooooooo...',
-]
-const OPEN_PADLOCK = [
-  '......oooo......', '.....ollllo.....', '....olo..olo....', '....olo..olo....', '....olo.........', '....olo.........',
-  '....olo.........', ...PADLOCK.slice(7),
-]
-// Landmarks drawn by hand: the cherub that guards the orchard's keeper, and the lock on the summit keeper's door, open once solved.
-const DRAWN_LANDMARKS = { e: CHERUB, k: PADLOCK }
-const OPENED_LANDMARKS = { k: OPEN_PADLOCK }
+// Landmarks drawn by hand: the cherub that guards the orchard's keeper.
+const DRAWN_LANDMARKS = { e: CHERUB }
+// A lock that is the door tile of a house: the house is drawn over it, with a padlock that glows on the door until it opens.
+const PADLOCK = ['..ll..', '.l..l.', '.l..l.', 'yyyyyy', 'yyooyy', 'yyooyy', 'yyyyyy']
+const DOOR_LOCKS = { k: PADLOCK }
+const PADLOCK_AT = { x: 5, y: 6 }
+const GLOW_MS = 500
 const FLAMING_SWORD = [
   '.......rr.......', '......ryyr......', '.....ryllyr.....', '......rllr......', '.....ryllyr.....', '......rllr......',
   '.....ryllyr.....', '......rllr......', '.......ll.......', '.......ll.......', '....oooooooo....', '.......oo.......',
@@ -134,9 +129,10 @@ const SIGNPOST = [
   '................', '................', '..ooooooooooo...', '..oppppppppppo..', '..opbbpbpbbppoo.', '..oppppppppppppo', '..opbpbbpbbpppo.', '..oppppppppppo..',
   '..ooooooooooo...', '......obo.......', '......obo.......', '......obo.......', '......obo.......', '......obo.......', '.....ooooo......', '................',
 ]
+const isHouse = (tile) => tile === Tile.HOUSE || Boolean(DOOR_LOCKS[tile])
 const houseQuarter = (map, x, y) => {
-  const column = tileAt(map, x - 1, y) === Tile.HOUSE ? TILE : 0
-  const row = tileAt(map, x, y - 1) === Tile.HOUSE ? TILE : 0
+  const column = isHouse(tileAt(map, x - 1, y)) ? TILE : 0
+  const row = isHouse(tileAt(map, x, y - 1)) ? TILE : 0
   return HOUSE.slice(row, row + TILE).map((line) => line.slice(column, column + TILE))
 }
 // A lit mark on a day stone that was filled in.
@@ -357,12 +353,10 @@ function drawMap(state) {
       tileCells(state, tile, mapX, mapY).forEach((layer) => drawCell(layer, left, top))
       if (tile === Tile.CRACKED && mix(mapX, mapY, 1) % 2) drawPixels(CRACKS, left, top)
       if (tile === Tile.THORNS) drawPixels(THORNS, left, top)
-      if (tile === Tile.HOUSE) drawPixels(houseQuarter(map, mapX, mapY), left, top)
+      if (isHouse(tile)) drawPixels(houseQuarter(map, mapX, mapY), left, top)
       if (isTrail(map, tile)) drawPixels(SIGNPOST, left, top)
       if (isLit(state, tile)) drawPixels(LIT, left, top)
-      if (isNpc(map, tile) && DRAWN_LANDMARKS[tile]) {
-        drawPixels((opened.includes(tile.toUpperCase()) && OPENED_LANDMARKS[tile]) || DRAWN_LANDMARKS[tile], left, top)
-      }
+      if (isNpc(map, tile) && DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
       if (isDoor(map, tile) && !opened.includes(tile)) drawPixels(FLAMING_SWORD, left, top)
     }
   }
@@ -375,6 +369,19 @@ function drawMap(state) {
     ctx.fillStyle = NIGHT
     ctx.fillRect(0, 0, VIEW_W * TILE, VIEW_H * TILE)
   }
+  drawDoorLocks(state, camX, camY)
+}
+
+// Drawn after the night, so a locked door glows in the dark.
+function drawDoorLocks({ map, opened }, camX, camY) {
+  Object.entries(DOOR_LOCKS).filter(([letter]) => isNpc(map, letter) && !opened.includes(letter.toUpperCase())).forEach(([letter, lock]) => {
+    const door = findTile(map, letter)
+    const left = snap((door.x - camX) * TILE) + PADLOCK_AT.x
+    const top = snap((door.y - camY) * TILE) + PADLOCK_AT.y
+    ctx.fillStyle = `rgba(255, 213, 79, ${0.2 + 0.2 * Math.sin(performance.now() / GLOW_MS)})`
+    ctx.fillRect(left - 2, top - 2, lock[0].length + 4, lock.length + 4)
+    drawPixels(lock, left, top)
+  })
 }
 
 // A small box at the right edge names the buttons for what the player can do now.
