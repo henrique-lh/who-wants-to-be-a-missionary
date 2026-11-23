@@ -44,11 +44,11 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 4. Blanks: type a word (accents and case do not matter) and press Enter. Letters go into the answer, so use Tab for the notebook and Esc to leave.
 5. A wrong word shows "Não é isso.". There is no game over, try again.
 6. The big tree asks "Comer do fruto?" once. "Sim" loses the fruit you ate in the region and puts you back at the bridge.
-7. Each region puzzle gives a shard of the Genesis gem and opens the next crossing. Press X to leave a puzzle without solving it.
+7. Each region puzzle opens the next crossing and gives what its keeper hid there: the pages of one portion of Genesis, named in the dialogue (for example "Gênesis 2"), and a shard of the Genesis gem. The pages are the verses quoted when the puzzle opens, and they go into the area's book. Press X to leave a puzzle without solving it.
 
 The notebook (C) has two pages.
 
-- **The shelf.** A row of gem slots, one for every area the valley leads to. A slot stays empty until its area gives a gem, so the row shows how much is left to explore. Below it is one book per area you can read stones in, with a small page for each of its stones: filled when you read it, hollow when you have not. Z opens the book under the cursor.
-- **A book.** The pages you found in that area, in Bible order whatever order you read them in, with the verse of the page under the cursor on a sheet of paper. Its top shows the area's gem in four pieces, one per shard, and the day gems you still carry. X goes back to the shelf.
+- **The shelf.** A row of gem slots, one for every area the valley leads to. A slot stays empty until its area gives a gem, so the row shows how much is left to explore. Below it is one book per area you can read stones in, with a small page for each page it can hold: filled once found, hollow until then. Z opens the book under the cursor.
+- **A book.** The pages you found in that area, from stones you read and from region puzzles you solved, in Bible order whatever order you found them in, with the verse of the page under the cursor on a sheet of paper. Its top shows the area's gem in four pieces, one per shard, and the day gems you still carry. X goes back to the shelf.
 
 Inside an area, C opens that area's book directly. In the valley it opens the shelf. C closes the notebook from either page.
