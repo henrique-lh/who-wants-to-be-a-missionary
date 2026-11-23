@@ -136,10 +136,11 @@ const SIGNPOST = [
   '................', '................', '..ooooooooooo...', '..oppppppppppo..', '..opbbpbpbbppoo.', '..oppppppppppppo', '..opbpbbpbbpppo.', '..oppppppppppo..',
   '..ooooooooooo...', '......obo.......', '......obo.......', '......obo.......', '......obo.......', '......obo.......', '.....ooooo......', '................',
 ]
-const isHouse = (tile) => tile === Tile.HOUSE || Boolean(DOOR_LOCKS[tile])
+// A door lock is a landmark letter, so it only counts on a map where that letter is a landmark (the valley's k is a trail).
+const isHouse = (map, tile) => tile === Tile.HOUSE || (Boolean(DOOR_LOCKS[tile]) && isNpc(map, tile))
 const houseQuarter = (map, x, y) => {
-  const column = isHouse(tileAt(map, x - 1, y)) ? TILE : 0
-  const row = isHouse(tileAt(map, x, y - 1)) ? TILE : 0
+  const column = isHouse(map, tileAt(map, x - 1, y)) ? TILE : 0
+  const row = isHouse(map, tileAt(map, x, y - 1)) ? TILE : 0
   return HOUSE.slice(row, row + TILE).map((line) => line.slice(column, column + TILE))
 }
 // A lit mark on a day stone that was filled in.
@@ -360,7 +361,7 @@ function drawMap(state) {
       tileCells(state, tile, mapX, mapY).forEach((layer) => drawCell(layer, left, top))
       if (tile === Tile.CRACKED && mix(mapX, mapY, 1) % 2) drawPixels(CRACKS, left, top)
       if (tile === Tile.THORNS) drawPixels(THORNS, left, top)
-      if (isHouse(tile)) drawPixels(houseQuarter(map, mapX, mapY), left, top)
+      if (isHouse(map, tile)) drawPixels(houseQuarter(map, mapX, mapY), left, top)
       if (isHouseDoor(map, { x: mapX, y: mapY }) && isShut(state, map)) drawPixels(CLOSED_DOOR, left + CLOSED_DOOR_AT.x, top + CLOSED_DOOR_AT.y)
       if (isTrail(map, tile)) drawPixels(SIGNPOST, left, top)
       if (isLit(state, tile)) drawPixels(LIT, left, top)
