@@ -136,13 +136,14 @@ The top-down view with height fits these, and each one is picked to echo its cha
 5. **Setting:** remote valley, no police. The threat is the valley's chiefs, and the goal is the print shop beyond the pass.
 6. **Translation:** the Bíblia Livre Para Todos (BLT), supplied verse by verse by the author (section 7). Decided 2026-11-19, after this PRD was written.
 7. **Gems and pages:** the gems stay. Each area the valley reaches gives one gem, and the notebook's shelf shows a slot for every area, even one not built yet, so the empty slots show what is left to explore. The day stones still give their gems. Each region lock hands over the pages of a named portion together with its shard, and the pages are the verses that lock quotes. The notebook keeps one book per area, with its pages in Bible order. Decided 2026-11-23 (issue #5).
+8. **The keeper's house:** each area has a keeper's house with the main lock. It takes the shards of the area's region locks and gives the area's gem, with no question of its own: the region locks ask the questions. Region locks no longer open a path, so the rivers and bridges are gone. Criação and Queda are separate areas, and the command (Gn 2:16-17) and the tree of life (Gn 2:9) sit in the orchard so that Queda never needs the summit. Decided 2026-11-23 (issue #6).
 
 ## 7. Translations
 
 The **Bíblia Livre Para Todos (BLT)** is the default ([bible.com version 3254](https://www.bible.com/pt/versions/3254-blt-biblia-livre-para-todos)). The author supplies every verse, and the game copies it word for word. Nobody fetches or writes a verse on the author's behalf.
 
 - **License.** CC BY-SA 4.0, © 2022 Free Bible Ministry, Inc. The game credits it in `assets/credits.txt`. Verse text the game changes, such as a verse with a blank to fill, is shared under the same license.
-- **Built so far.** The Garden of Eden shows only BLT text. Chapters not built yet are built from BLT verses.
+- **Built so far.** Criação and Queda show only BLT text. Chapters not built yet are built from BLT verses.
 - **Quotes in this PRD.** They are still the 1911 text and get replaced as each chapter is built. A link in the margins (4.A) stays only if the BLT wording makes it.
 
 The two links below were chosen because they break in the 1911 wording, so they come from the NAA and their reference carries "(NAA)", for example `Êxodo 3:14 (NAA)`. When the author supplies these verses in BLT, check whether BLT already makes the link. The NAA stays only where it does not:
