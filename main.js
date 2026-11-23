@@ -427,7 +427,8 @@ function drawChoices(definition, puzzle, afterPrompt) {
   )
 }
 
-const NOTEBOOK_ROWS = 5
+// Four titles leave room under the list for the longest verse, which takes seven rows.
+const NOTEBOOK_ROWS = 4
 
 function drawNotebook(state) {
   const { read, gems, notebook } = state
@@ -444,17 +445,23 @@ function drawNotebook(state) {
   drawText(quote(READINGS[read[notebook.cursor]].ref), 10, afterList + 6, 220)
 }
 
+// The dialogue box holds five rows. A longer line is shown a page at a time, and Z turns the page.
+const DIALOGUE_ROWS = 5
+const pagesOf = (text) => Math.ceil(wrap(text, 220).length / DIALOGUE_ROWS)
+
+function drawDialogue(text) {
+  drawBox(4, 100, 232, 56)
+  wrap(text, 220).slice(page * DIALOGUE_ROWS, (page + 1) * DIALOGUE_ROWS).forEach((row, index) => ctx.fillText(row, 10, 106 + index * LINE))
+  drawHint('Z: continuar', 86)
+}
+
 function draw(state) {
   drawMap(state)
   if (state.mode === Mode.MAP || state.mode === Mode.DIALOGUE) drawCarried(state)
   if (state.mode === Mode.MAP) drawPrompt(state)
   if (state.mode === Mode.PUZZLE) drawPuzzle(state)
   if (state.mode === Mode.NOTEBOOK) drawNotebook(state)
-  if (state.mode === Mode.DIALOGUE) {
-    drawBox(4, 100, 232, 56)
-    drawText(state.dialogue.lines[0], 10, 106, 220)
-    drawHint('Z: continuar', 86)
-  }
+  if (state.mode === Mode.DIALOGUE) drawDialogue(state.dialogue.lines[0])
 }
 
 const DIRECTIONS = [Key.UP, Key.DOWN, Key.LEFT, Key.RIGHT]
@@ -469,6 +476,7 @@ let held = []
 let facing = Key.DOWN
 let lastFrame = 0
 let fade = null
+let page = 0
 
 function frame(now) {
   const elapsed = Math.min(now - lastFrame, MAX_FRAME_MS)
@@ -501,6 +509,10 @@ addEventListener('keydown', (event) => {
   if (event.repeat && key !== Key.ERASE) return
   const isDirection = DIRECTIONS.includes(key)
   if (isDirection) held = [...held.filter((heldKey) => heldKey !== key), key]
+  if (state.mode === Mode.DIALOGUE && key === Key.CONFIRM) {
+    page = page + 1 < pagesOf(state.dialogue.lines[0]) ? page + 1 : 0
+    if (page) return
+  }
   if (!isDirection || state.mode !== Mode.MAP) state = update(state, key)
 })
 addEventListener('keyup', (event) => {
