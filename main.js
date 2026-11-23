@@ -66,7 +66,10 @@ const DRAWN_LANDMARKS = { e: CHERUB }
 // A lock that is the door tile of a house: the house is drawn over it, with a padlock that glows on the door until it opens.
 const PADLOCK = ['..ll..', '.l..l.', '.l..l.', 'yyyyyy', 'yyooyy', 'yyooyy', 'yyyyyy']
 const DOOR_LOCKS = { k: PADLOCK }
-const PADLOCK_AT = { x: 5, y: 6 }
+// Wooden planks over the doorway of the house's bottom-left quarter, while its lock is shut.
+const CLOSED_DOOR = ['bbbb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bbbb']
+const CLOSED_DOOR_AT = { x: 6, y: 4 }
+const PADLOCK_AT = { x: 5, y: 7 }
 const GLOW_MS = 500
 const FLAMING_SWORD = [
   '.......rr.......', '......ryyr......', '.....ryllyr.....', '......rllr......', '.....ryllyr.....', '......rllr......',
@@ -354,6 +357,7 @@ function drawMap(state) {
       if (tile === Tile.CRACKED && mix(mapX, mapY, 1) % 2) drawPixels(CRACKS, left, top)
       if (tile === Tile.THORNS) drawPixels(THORNS, left, top)
       if (isHouse(tile)) drawPixels(houseQuarter(map, mapX, mapY), left, top)
+      if (DOOR_LOCKS[tile] && !opened.includes(tile.toUpperCase())) drawPixels(CLOSED_DOOR, left + CLOSED_DOOR_AT.x, top + CLOSED_DOOR_AT.y)
       if (isTrail(map, tile)) drawPixels(SIGNPOST, left, top)
       if (isLit(state, tile)) drawPixels(LIT, left, top)
       if (isNpc(map, tile) && DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
@@ -378,8 +382,8 @@ function drawDoorLocks({ map, opened }, camX, camY) {
     const door = findTile(map, letter)
     const left = snap((door.x - camX) * TILE) + PADLOCK_AT.x
     const top = snap((door.y - camY) * TILE) + PADLOCK_AT.y
-    ctx.fillStyle = `rgba(255, 213, 79, ${0.2 + 0.2 * Math.sin(performance.now() / GLOW_MS)})`
-    ctx.fillRect(left - 2, top - 2, lock[0].length + 4, lock.length + 4)
+    ctx.fillStyle = `rgba(255, 213, 79, ${0.3 + 0.25 * Math.sin(performance.now() / GLOW_MS)})`
+    ctx.fillRect(left - 1, top - 1, lock[0].length + 2, lock.length + 2)
     drawPixels(lock, left, top)
   })
 }
