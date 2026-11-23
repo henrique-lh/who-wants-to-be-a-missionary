@@ -25,13 +25,14 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - Walk into a signpost to take its trail. The two trails on the east side lead to the summit (Criação) and to the abandoned orchard (Queda). The other areas are not built yet: their signposts say where they lead and you stay in the valley.
 - When you leave an area, you come back to the valley next to the trail you took. The notebook (C) works in the valley too.
 - The two areas can be done in any order.
+- Walk up into the door of any house to go inside. Every house has the same room. Walk out through its doorway to come back out in front of the door.
 
 ## Every area
 
 - You enter at the west end. Walk back out west to return to the valley at any time.
 - Grey stones hold verses. Stand next to one and press Z to read it. What you read goes into the notebook.
 - A landmark gives a puzzle. Some puzzles only start after you read the stones they need. Each one gives what its keeper hid there: the pages of a portion of Genesis and a shard of the area's gem.
-- The keeper's house has the main lock. It opens once you bring it the area's two shards, and gives you the area's gem. Before that it says how many shards are still missing.
+- The keeper's house has the main lock, and its door stays shut until the lock opens. The lock opens once you bring it the area's two shards; before that it says how many shards are still missing. Inside, the area's gem waits on the table: stand next to it and press Z (the box shows **Z: pegar**).
 - Standing next to a stone or landmark shows a small box at the bottom right with the button to press. Puzzles show their buttons the same way.
 
 ## The summit (Criação)
@@ -40,14 +41,14 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - Seven day stones each give a hint about one day and ask what God made on it. No passage is named: the inscription on the pedestals ("No princípio...") points to where to look in your own Bible. The right word lights the stone, gives you that day's gem (shown at the top left) and puts the verse in the notebook.
 - Bring all seven gems to the pedestals and press Z: they fly into the ring of sockets, and you get the pages of Gênesis 1.
 - The large stone asks for the account of Gênesis 2 in order, and gives the pages of Gênesis 2.
-- A padlock glows on the keeper's house door. It takes the two shards, and comes off once it has them.
+- A padlock glows on the keeper's house door. It takes the two shards, comes off, and the door opens.
 
 ## The orchard (Queda)
 
 - The path goes around the tree of the knowledge of good and evil. Fruit trees stand around the orchard: stand next to one and press Z to eat (the box shows **Z: comer**). The tall tree beside the big one is the tree of life, read like a stone from its east side.
 - Read God's command near the entrance. The big tree asks one question, and the command in your notebook tells you what to do.
 - Among the thorns, the cracked stone asks what was said to each one in Gênesis 3:14-19, once you read the three stones around it.
-- At the east end, an angel guards the keeper's house and a flaming sword closes the way out. The angel takes the two shards. The way east then takes you back to the valley.
+- At the east end, an angel stands beside the keeper's house and a flaming sword closes the way out. The angel takes the two shards, which opens the house and the way east. The way east takes you back to the valley.
 
 ## Puzzles
 
