@@ -1,6 +1,6 @@
 import { PuzzleType, quote } from './bible.js'
 import {
-  Key, Mode, READINGS, SHARDS, Tile, currentStep, findTile, interactable, isDoor, isEaten, isNpc, isReading, isTrail, isTyping, puzzleOf, puzzlesOf,
+  Key, Mode, READINGS, SHARDS, Tile, findTile, interactable, isDoor, isEaten, isNpc, isReading, isTrail, isTyping, puzzleOf, puzzlesOf,
   readingsOf, restore, shardsOf, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
@@ -383,7 +383,7 @@ function drawHint(text, top) {
 
 const HINTS = {
   [PuzzleType.ORDER]: 'Z: escolher  X: sair  C: caderno',
-  [PuzzleType.FIND]: 'Z: escolher  X: sair  C: caderno',
+  [PuzzleType.SORT]: 'Z: trocar  X: sair  C: caderno',
   [PuzzleType.CHOICE]: 'Z: escolher  X: sair  C: caderno',
   [PuzzleType.TYPE]: 'Enter: gravar  Tab: caderno  Esc: sair',
 }
@@ -399,9 +399,12 @@ const drawSlots = ({ slots, items }, { picked, typed }, top) =>
     10, y + 2, 220,
   ), top)
 
-// Counts every right pick of the puzzle, so the number only goes up as the steps change.
-const stepLine = (definition, picked) =>
-  `${currentStep(definition, picked).label} Acertos: ${picked.length} de ${definition.steps.flatMap(({ answers }) => answers).length}.`
+// A typed word is refused at once. The other puzzles only answer when everything is placed, and never say what was wrong.
+const WRONG = { [PuzzleType.TYPE]: 'Não é isso.' }
+const NOT_YET = 'Ainda não está certo.'
+const CHECK = 'Conferir'
+// A SORT row shows who the sentence is given to, or a question mark.
+const rowOf = ({ items, groups }, { given }, item) => (groups ? `${items[item]} [${groups[given[item]]?.name ?? '?'}]` : items[item])
 
 function drawPuzzle(state) {
   const { puzzle } = state
@@ -412,19 +415,17 @@ function drawPuzzle(state) {
   const afterPrompt = drawText(definition.prompt, 10 + indent, 10, 220 - indent)
   if (definition.type === PuzzleType.TYPE) drawSlots(definition, puzzle, afterPrompt + 2)
   else drawChoices(definition, puzzle, afterPrompt)
-  if (puzzle.wrong) drawText('Não é isso.', 10, 140, 220)
+  if (puzzle.wrong) drawText(WRONG[definition.type] ?? NOT_YET, 10, 140, 220)
   drawHint(HINTS[definition.type], 140)
   if (portrait) drawPixels(portrait, 10, 11)
 }
 
 function drawChoices(definition, puzzle, afterPrompt) {
-  const afterPicked = definition.type === PuzzleType.ORDER
-    ? puzzle.picked.length ? drawText(`Montado: ${puzzle.picked.map((item) => definition.items[item]).join(' ')}`, 10, afterPrompt + 2, 220) : afterPrompt
-    : definition.steps ? drawText(stepLine(definition, puzzle.picked), 10, afterPrompt + 2, 220) : afterPrompt
-  visibleItems(puzzle).reduce(
-    (top, item, row) => drawText(`${row === puzzle.cursor ? '>' : ' '} ${definition.items[item]}`, 10, top + 2, 220),
-    afterPicked + 2,
-  )
+  const afterPicked = puzzle.picked.length
+    ? drawText(`Montado: ${puzzle.picked.map((item) => definition.items[item]).join(' ')}`, 10, afterPrompt + 2, 220)
+    : afterPrompt
+  const rows = [...visibleItems(puzzle).map((item) => rowOf(definition, puzzle, item)), ...(definition.groups ? [CHECK] : [])]
+  rows.reduce((top, row, index) => drawText(`${index === puzzle.cursor ? '>' : ' '} ${row}`, 10, top + 2, 220), afterPicked + 2)
 }
 
 // Four titles leave room under the list for the longest verse, which takes seven rows.

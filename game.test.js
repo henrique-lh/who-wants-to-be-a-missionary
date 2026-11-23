@@ -45,9 +45,24 @@ const correctPick = (state) => pickAt(state, (visible) => visible.find((item) =>
 const wrongPick = (state) => pickAt(state, (visible) => visible.find((item) => !currentStep(puzzleOf(state), state.puzzle.picked).answers.includes(item)))
 const typeAnswer = (state) =>
   update(typeText(state, puzzleOf(state).keywords[currentStep(puzzleOf(state), state.puzzle.picked).answers[0]][0]), Key.CONFIRM)
+// A sort puzzle has a row per item and a last row that checks.
+const moveTo = (state, row) => {
+  const count = puzzleOf(state).items.length + 1
+  return press(state, ...Array((row - state.puzzle.cursor + count) % count).fill(Key.DOWN))
+}
+// Each press of Z hands the item to the next group, starting from none.
+const give = (state, item, group) => {
+  const count = puzzleOf(state).groups.length
+  const turns = ((group - (state.puzzle.given[item] ?? -1) - 1 + count) % count) + 1
+  return press(moveTo(state, state.puzzle.order.indexOf(item)), ...Array(turns).fill(Key.CONFIRM))
+}
+const check = (state) => update(moveTo(state, puzzleOf(state).items.length), Key.CONFIRM)
+const sortAll = (state) =>
+  check(puzzleOf(state).items.reduce((sorting, _, item) => give(sorting, item, puzzleOf(state).groups.findIndex(({ answers }) => answers.includes(item))), state))
+const solvePuzzle = (state) => (puzzleOf(state).keywords ? typeAnswer(state) : puzzleOf(state).groups ? sortAll(state) : correctPick(state))
 const settle = (state) =>
   state.mode === Mode.DIALOGUE ? settle(update(state, Key.CONFIRM))
-  : state.mode === Mode.PUZZLE ? settle(puzzleOf(state).keywords ? typeAnswer(state) : correctPick(state))
+  : state.mode === Mode.PUZZLE ? settle(solvePuzzle(state))
   : state
 // The first puzzle is the pedestals: the day stones only speak after the player examines them.
 const visitAltar = (state) => settle(visitLandmark(state, 'a'))
@@ -169,7 +184,13 @@ assert.deepEqual(serpentLines, [
 const { eaten: _, ...stored } = reader
 assert.deepEqual(restore(stored).eaten, [])
 assert.deepEqual(restore({ ...reader, player: positionOf('c') }).player, positionOf('@'))
-assert.deepEqual(restore(JSON.parse(JSON.stringify(atTree))), atTree)
+assert.deepEqual(restore(JSON.parse(JSON.stringify(reader))), reader)
+// a puzzle in progress is not resumed, because its shape may have changed: the player is back on the map beside it
+const resumed = restore(JSON.parse(JSON.stringify(atTree)))
+assert.equal(resumed.mode, Mode.MAP)
+assert.equal(resumed.puzzle, null)
+assert.deepEqual(resumed.player, atTree.player)
+assert.equal(restore(JSON.parse(JSON.stringify(asked))).mode, Mode.MAP)
 assert.deepEqual(restore(null), initialState())
 
 // a day stone hides its verse behind a blank to fill from the Bible: a wrong word keeps the text to fix,
@@ -200,14 +221,34 @@ const placed = visitLandmark(days, 'a')
 assert.deepEqual(placed.dialogue.lines, puzzles.a.solvedLines)
 assert.deepEqual(placed.opened, ['A'])
 
-// wrong answer keeps progress and flags a hint
+// an order puzzle takes every pick in silence: a wrong order is refused only once every item is placed, and then all come back
 let puzzle = finishDialogue(visitLandmark(days, 'b'))
 assert.equal(puzzle.mode, Mode.PUZZLE)
-puzzle = correctPick(puzzle)
 puzzle = wrongPick(puzzle)
-assert.equal(puzzle.mode, Mode.PUZZLE)
-assert.equal(puzzle.puzzle.wrong, true)
+assert.equal(puzzle.puzzle.wrong, false)
 assert.equal(puzzle.puzzle.picked.length, 1)
+const misplaced = puzzles.b.items.slice(1).reduce((placing) => update(placing, Key.CONFIRM), puzzle)
+assert.equal(misplaced.mode, Mode.PUZZLE)
+assert.equal(misplaced.puzzle.wrong, true)
+assert.deepEqual(misplaced.puzzle.picked, [])
+assert.equal(visibleItems(misplaced.puzzle).length, puzzles.b.items.length)
+
+// a sort puzzle gives each sentence to one of three, turn by turn, and its last row checks everything at once
+const sorting = finishDialogue(visitLandmark({ ...start, read: ['S', 'M', 'H'] }, 'd'))
+assert.equal(sorting.mode, Mode.PUZZLE)
+assert.equal(moveTo(sorting, puzzles.d.items.length).puzzle.cursor, puzzles.d.items.length)
+assert.equal(update(moveTo(sorting, puzzles.d.items.length), Key.DOWN).puzzle.cursor, 0)
+assert.deepEqual([1, 2, 3, 4].map((turns) => press(sorting, ...Array(turns).fill(Key.CONFIRM)).puzzle.given[sorting.puzzle.order[0]]), [0, 1, 2, 0])
+// nothing leaves the list, and a wrong check says only that it is not right yet
+const unchecked = check(give(give(sorting, 0, 0), 1, 1))
+assert.equal(unchecked.mode, Mode.PUZZLE)
+assert.equal(unchecked.puzzle.wrong, true)
+assert.deepEqual(unchecked.puzzle.given, { 0: 0, 1: 1 })
+assert.equal(visibleItems(unchecked.puzzle).length, puzzles.d.items.length)
+assert.equal(give(unchecked, 1, 0).puzzle.wrong, false)
+const sortedOut = sortAll(unchecked)
+assert.deepEqual(sortedOut.dialogue.lines, puzzles.d.solvedLines)
+assert.deepEqual(sortedOut.opened, ['D'])
 
 // the notebook opens inside a puzzle and closes back to it without losing progress
 const reading = update(puzzle, Key.NOTEBOOK)
@@ -218,7 +259,7 @@ assert.equal(back.mode, Mode.PUZZLE)
 assert.deepEqual(back.puzzle, puzzle.puzzle)
 
 // a reload keeps the game: the state survives being stored as text
-for (const saved of [newGame, early, puzzle, reading]) assert.deepEqual(JSON.parse(JSON.stringify(saved)), saved)
+for (const saved of [newGame, early, puzzle, reading, unchecked]) assert.deepEqual(JSON.parse(JSON.stringify(saved)), saved)
 
 // full run: read every stone, solve every puzzle along the path, leave through the gate
 let state = eatAll(Object.keys(readings).reduce(readStone, visitAltar(start)))

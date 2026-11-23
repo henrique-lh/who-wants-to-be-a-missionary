@@ -50,8 +50,8 @@ export const READINGS = Object.assign({}, ...Object.values(CHAPTERS).map(({ read
 export const SHARDS = Object.values(CHAPTERS).flatMap(({ shards }) => shards)
 export const shardsOf = (state) => SHARDS.filter((door) => state.opened.includes(door)).length
 
-// ORDER and TYPE puzzles are one step per item, in sequence. A FIND puzzle lists its own steps.
-const stepsOf = (definition) => definition.steps ?? definition.items.map((_, index) => ({ answers: [index] }))
+// A TYPE puzzle is one step per item, in sequence.
+const stepsOf = (definition) => definition.items.map((_, index) => ({ answers: [index] }))
 export const currentStep = (definition, picked) =>
   stepsOf(definition).find(({ answers }) => !answers.every((answer) => picked.includes(answer)))
 
@@ -77,7 +77,7 @@ const shuffled = (count) =>
   [...Array(count).keys()].map((index) => [Math.random(), index]).sort(([a], [b]) => a - b).map(([, index]) => index)
 
 const orderOf = ({ type, items }) => (type === PuzzleType.CHOICE ? [...items.keys()] : shuffled(items.length))
-const opening = (id, definition) => ({ id, picked: [], order: orderOf(definition), cursor: 0, wrong: false, typed: '' })
+const opening = (id, definition) => ({ id, picked: [], given: {}, order: orderOf(definition), cursor: 0, wrong: false, typed: '' })
 const missingOf = (state, { needs }) => needs.filter((need) => !state.read.includes(need) && !state.opened.includes(need))
 
 const say = (state, lines, then = { mode: Mode.MAP }) => ({ ...state, mode: Mode.DIALOGUE, dialogue: { lines, then } })
@@ -90,12 +90,14 @@ export const initialState = () => say(
   CHAPTERS[MapId.VALLEY].introLines,
 )
 
-// A stored game from before a change may lack a field, or stand where the map now has something solid.
+// A stored game from before a change may lack a field, stand where the map now has something solid, or be inside a puzzle
+// whose shape changed. A puzzle is never resumed: the player is back on the map, at the start of it when blocked.
 export function restore(stored) {
   const state = { ...initialState(), ...stored }
-  return touching(state.map, state.player).some((tile) => blocks(state.map, tile))
-    ? { ...state, mode: Mode.MAP, dialogue: null, puzzle: null, notebook: null, player: findTile(state.map, Tile.SPAWN) }
-    : state
+  const blocked = touching(state.map, state.player).some((tile) => blocks(state.map, tile))
+  if (!blocked && !state.puzzle && !state.dialogue?.then.puzzle) return state
+  const player = blocked ? findTile(state.map, Tile.SPAWN) : state.player
+  return { ...state, mode: Mode.MAP, dialogue: null, puzzle: null, notebook: null, player }
 }
 
 export function update(state, key, distance = 1) {
@@ -195,19 +197,52 @@ function choose(state, key) {
   const definition = puzzleOf(state)
   const typing = definition.type === PuzzleType.TYPE
   const visible = visibleItems(puzzle)
+  // A SORT puzzle has one more row, under its items, that checks.
+  const rows = visible.length + (definition.type === PuzzleType.SORT ? 1 : 0)
   if (key === Key.CANCEL) return { ...state, mode: Mode.MAP, puzzle: null }
   if (typing && key === Key.ERASE) return { ...state, puzzle: { ...puzzle, typed: puzzle.typed.slice(0, -1) } }
   if (!typing && (key === Key.UP || key === Key.DOWN)) {
     const offset = key === Key.UP ? -1 : 1
-    return { ...state, puzzle: { ...puzzle, cursor: (puzzle.cursor + offset + visible.length) % visible.length } }
+    return { ...state, puzzle: { ...puzzle, cursor: (puzzle.cursor + offset + rows) % rows } }
   }
   if (key !== Key.CONFIRM) return state
-  if (definition.type === PuzzleType.CHOICE) return decide(state, definition, visible[puzzle.cursor])
-  const result = pick(definition, puzzle.picked, typing ? typedPick(definition, puzzle) : visible[puzzle.cursor])
+  const item = visible[puzzle.cursor]
+  switch (definition.type) {
+    case PuzzleType.CHOICE: return decide(state, definition, item)
+    case PuzzleType.ORDER: return place(state, definition, item)
+    case PuzzleType.SORT: return item === undefined ? check(state, definition) : give(state, definition, item)
+    default: return answer(state, definition)
+  }
+}
+
+function answer(state, definition) {
+  const { puzzle } = state
+  const result = pick(definition, puzzle.picked, typedPick(definition, puzzle))
   return result.solved
     ? solve(state, definition)
     : { ...state, puzzle: { ...puzzle, picked: result.picked, cursor: 0, wrong: !result.correct, typed: result.correct ? '' : puzzle.typed } }
 }
+
+// An ORDER puzzle takes every pick in silence and checks the whole order once the last item is placed. A wrong order puts
+// every item back, without saying which were right.
+function place(state, definition, item) {
+  const picked = [...state.puzzle.picked, item]
+  if (picked.length < definition.items.length) return { ...state, puzzle: { ...state.puzzle, picked, cursor: 0, wrong: false } }
+  return picked.every((placed, index) => placed === index)
+    ? solve(state, definition)
+    : { ...state, puzzle: { ...state.puzzle, picked: [], cursor: 0, wrong: true } }
+}
+
+// A SORT puzzle gives the item to the next of its groups, turn by turn. Checking only says whether everything is right.
+function give(state, { groups }, item) {
+  const { puzzle } = state
+  return { ...state, puzzle: { ...puzzle, wrong: false, given: { ...puzzle.given, [item]: ((puzzle.given[item] ?? -1) + 1) % groups.length } } }
+}
+
+const check = (state, definition) =>
+  definition.groups.every(({ answers }, group) => answers.every((item) => state.puzzle.given[item] === group))
+    ? solve(state, definition)
+    : { ...state, puzzle: { ...state.puzzle, wrong: true } }
 
 // The first item refuses the fruit, which only solves the puzzle once every fruit tree was eaten from. Any other item takes it.
 function decide(state, definition, item) {

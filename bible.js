@@ -1,6 +1,6 @@
 // Verse texts are the Bíblia Livre Para Todos (BLT, CC BY-SA 4.0, Free Bible Ministry), copied as the author supplies
 // each verse. Puzzles that quote the text must match it.
-export const PuzzleType = Object.freeze({ ORDER: 'order', FIND: 'find', TYPE: 'type', CHOICE: 'choice' })
+export const PuzzleType = Object.freeze({ ORDER: 'order', SORT: 'sort', TYPE: 'type', CHOICE: 'choice' })
 export const MapId = Object.freeze({ VALLEY: 'valley', EDEN: 'eden' })
 
 export const VERSES = {
@@ -58,7 +58,8 @@ const unbuilt = (place) => ({ closedLines: [`Esta trilha leva ${place}. Ainda n�
 // Landmarks give puzzles, keyed by their lowercase letter; the uppercase letter is the door they open.
 // Readings are stones the player reads into the notebook. A puzzle only starts once its `needs` are
 // read (reading keys) or opened (door letters). A landmark without a puzzle type opens its door when visited with its needs met. ORDER items are listed in the correct order and shuffled
-// on screen. FIND steps list the items to pick, step by step, in any order within a step. TYPE items are filled in order by
+// on screen; every pick is taken in silence and the order is checked once the last item is placed. A SORT puzzle gives each item to
+// one of its `groups` and checks them all at once, without saying which is wrong. TYPE items are filled in order by
 // typing one of the item's keywords (lowercase, no accents); the slot shows the item once it is right.
 // A CHOICE asks once, in the order listed: the first item refuses, and solves the puzzle only when the player has eaten from
 // every fruit tree of the map; any other item takes the fruit, which loses what was eaten and puts the player at the `fallTo` door.
@@ -179,11 +180,11 @@ export const CHAPTERS = {
         ],
       },
       d: {
-        type: PuzzleType.FIND,
+        type: PuzzleType.SORT,
         needs: ['S', 'M', 'H'],
         missingLines: (count) => ['Uma pedra rachada pergunta o que foi dito a cada um.', `Você ainda não conhece ${count} das respostas.`],
         closedLines: [DEEP_RIVER],
-        prompt: 'Separe as sentenças de Gênesis 3:14-19.',
+        prompt: 'A quem foi dita cada sentença de Gênesis 3:14-19?',
         introLines: ['Uma pedra rachada pergunta: o que foi dito a cada um?'],
         items: [
           'Rastejará sobre o ventre.',
@@ -193,10 +194,10 @@ export const CHAPTERS = {
           'Suará muito para cultivar o alimento.',
           'Voltará ao pó.',
         ],
-        steps: [
-          { label: 'O que foi dito à serpente?', answers: [0, 1] },
-          { label: 'O que foi dito à mulher?', answers: [2, 3] },
-          { label: 'O que foi dito ao homem?', answers: [4, 5] },
+        groups: [
+          { name: 'serpente', answers: [0, 1] },
+          { name: 'mulher', answers: [2, 3] },
+          { name: 'homem', answers: [4, 5] },
         ],
         solvedLines: [quote('Gênesis 3:23'), FOUND_SHARD],
       },

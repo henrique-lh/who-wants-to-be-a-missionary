@@ -39,10 +39,11 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 ## Puzzles
 
 1. Stand next to a landmark and press Z. Read the dialogue (Z) until the puzzle appears.
-2. List puzzles: move the `>` cursor with Up and Down and press Z on an answer. Some ask for the right order, and the picked items show above the list as "Montado". Others ask you to mark every item that fits, in any order.
-3. Blanks: type a word (accents and case do not matter) and press Enter. Letters go into the answer, so use Tab for the notebook and Esc to leave.
-4. A wrong answer shows "Não é isso.". There is no game over, try again.
-5. The big tree asks "Comer do fruto?" once. "Sim" loses the fruit you ate in the region and puts you back at the bridge.
-6. Each region puzzle gives a shard of the Genesis gem and opens the next crossing. Press X to leave a puzzle without solving it.
+2. Order puzzles: move the `>` cursor with Up and Down and press Z on the item that comes next. The picked items show above the list as "Montado". Nothing is checked until the last item is placed. A wrong order puts every item back and says "Ainda não está certo.", without telling which ones were right.
+3. The sentences puzzle: press Z on a sentence to change who it was said to (serpente, mulher, homem). When every sentence has a name, move to "Conferir" and press Z. It only says whether everything is right.
+4. Blanks: type a word (accents and case do not matter) and press Enter. Letters go into the answer, so use Tab for the notebook and Esc to leave.
+5. A wrong word shows "Não é isso.". There is no game over, try again.
+6. The big tree asks "Comer do fruto?" once. "Sim" loses the fruit you ate in the region and puts you back at the bridge.
+7. Each region puzzle gives a shard of the Genesis gem and opens the next crossing. Press X to leave a puzzle without solving it.
 
 The notebook (C) shows your shards, the gems already set in the Bible's cover, and every stone you read. Each gem stands for one part of the Bible the game tells.
