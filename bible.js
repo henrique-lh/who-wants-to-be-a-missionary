@@ -1,6 +1,6 @@
 // Verse texts are the Bíblia Livre Para Todos (BLT, CC BY-SA 4.0, Free Bible Ministry), copied as the author supplies
 // each verse. Puzzles that quote the text must match it.
-export const PuzzleType = Object.freeze({ ORDER: 'order', FIND: 'find', TYPE: 'type' })
+export const PuzzleType = Object.freeze({ ORDER: 'order', FIND: 'find', TYPE: 'type', CHOICE: 'choice' })
 export const MapId = Object.freeze({ VALLEY: 'valley', EDEN: 'eden' })
 
 export const VERSES = {
@@ -13,8 +13,10 @@ export const VERSES = {
   'Gênesis 1:31': 'Deus olhou para todas as coisas que havia criado, e sim, tudo estava muito bom. Então houve tarde e manhã, surgindo assim o sexto dia.',
   'Gênesis 2:2': 'Quando chegou o sétimo dia, Deus havia concluído o trabalho que tinha feito e descansou no sétimo dia de toda obra que realizara.',
   'Gênesis 2:8': 'O Senhor plantou um jardim no Éden, na direção do Oriente. Ali ele colocou Adão, o homem que havia criado.',
+  'Gênesis 2:9': 'O Senhor Deus fez crescer no jardim todos os tipos de árvores, árvores lindas de se ver e árvores que produziam frutos bons para comer. A árvore da vida estava no meio do jardim, junto à árvore do conhecimento do bem e do mal.',
   'Gênesis 2:16-17': 'O Senhor Deus ordenou à Adão: “Você pode comer livremente do fruto de todas as árvores do jardim, mas da árvore do conhecimento do bem e do mal você não pode comer, porque no dia em que dela comer, certamente morrerá”.',
   'Gênesis 2:23': '“Finalmente!” disse Adão. “Esta é osso dos meus ossos e carne da minha carne. Ela será chamada mulher, porque do homem foi tirada”.',
+  'Gênesis 3:6': 'Eva viu que o fruto da árvore parecia bom para se comer e era extremamente atrativo; e ela desejou comer dele para que pudesse adquirir sabedoria. Então ela pegou o fruto e comeu, e deu ao seu marido, que estava com ela, e ele comeu também.',
   'Gênesis 3:7': 'Imediatamente eles começaram a ver tudo de modo diferente e perceberam que estavam nus. Então eles costuraram folhas de figueira para se cobrirem.',
   'Gênesis 3:14-15': 'Então o Senhor Deus disse à serpente: “Por causa do que você fez, maldita é mais do que qualquer outro animal. Você rastejará sobre o seu ventre e comerá pó enquanto viver. Farei que você e seus filhos, e a mulher e seus filhos, sejam inimigos. Um dos filhos da mulher vai esmagar a sua cabeça, e você vai ferir o seu calcanhar”.',
   'Gênesis 3:15': 'Farei que você e seus filhos, e a mulher e seus filhos, sejam inimigos. Um dos filhos da mulher vai esmagar a sua cabeça, e você vai ferir o seu calcanhar”.',
@@ -28,6 +30,7 @@ export const VERSES = {
 export const quote = (ref) => `${ref}: "${VERSES[ref]}"`
 
 export const DONE_LINES = ['Não há mais nada aqui.']
+export const ATE_LINES = ['Você comeu do fruto desta árvore.']
 
 const FOUND_SHARD = 'Você encontrou um fragmento de uma gema maior. Uma ponte se ergueu sobre o rio.'
 const DEEP_RIVER = 'O rio é fundo demais para atravessar aqui.'
@@ -57,6 +60,8 @@ const unbuilt = (place) => ({ closedLines: [`Esta trilha leva ${place}. Ainda n�
 // read (reading keys) or opened (door letters). A landmark without a puzzle type opens its door when visited with its needs met. ORDER items are listed in the correct order and shuffled
 // on screen. FIND steps list the items to pick, step by step, in any order within a step. TYPE items are filled in order by
 // typing one of the item's keywords (lowercase, no accents); the slot shows the item once it is right.
+// A CHOICE asks once, in the order listed: the first item refuses, and solves the puzzle only when the player has eaten from
+// every fruit tree of the map; any other item takes the fruit, which loses what was eaten and puts the player at the `fallTo` door.
 // Event labels are paraphrases, not quotes.
 export const CHAPTERS = {
   [MapId.VALLEY]: {
@@ -113,6 +118,7 @@ export const CHAPTERS = {
         'repousar', 'cessou', 'concluiu', 'nada',
       ]),
       O: { title: 'A ordem de Deus', ref: 'Gênesis 2:16-17' },
+      V: { title: 'A árvore da vida', ref: 'Gênesis 2:9' },
       S: { title: 'O que foi dito à serpente', ref: 'Gênesis 3:14-15' },
       M: { title: 'O que foi dito à mulher', ref: 'Gênesis 3:16' },
       H: { title: 'O que foi dito ao homem', ref: 'Gênesis 3:19' },
@@ -144,28 +150,33 @@ export const CHAPTERS = {
         solvedLines: [quote('Gênesis 2:23'), FOUND_SHARD],
       },
       c: {
-        type: PuzzleType.FIND,
+        type: PuzzleType.CHOICE,
         needs: ['O'],
-        missingLines: () => ['Uma serpente está junto à árvore. Há falas gravadas no chão, mas você não tem com o que compará-las.'],
+        missingLines: () => ['Uma árvore maior que todas as outras, com uma serpente entre os galhos. Você ainda não leu o que Deus ordenou.'],
         closedLines: [DEEP_RIVER],
-        prompt: 'O que mudou na ordem de Deus?',
-        introLines: ['No meio do jardim estão as árvores. Uma serpente está junto a elas, e as falas dela e de Eva estão gravadas no chão.'],
-        // Gênesis 3:1-4 against 2:16-17, one speech per step. The player picks the word that changed; the last two items are in both texts.
-        // The tree "no meio do jardim" is left out: whether it is the same tree needs Gênesis 2:9.
-        items: ['"algumas"', '"livremente"', '"todas"', '"nem mesmo tocá-lo"', '"não"', '"do jardim"', '"comer"'],
-        steps: [
-          {
-            label: 'Deus proibiu uma só árvore. Serpente: "Deus realmente disse que vocês não podem comer o fruto de algumas árvores do jardim?" Que palavra da serpente muda isso?',
-            answers: [0],
-          },
-          {
-            label: 'Deus: "Você pode comer livremente do fruto de todas as árvores do jardim". Eva: "Podemos comer das árvores do jardim". Quais destas palavras sumiram?',
-            answers: [1, 2],
-          },
-          { label: 'Eva: "Vocês não devem comer dele", "nem mesmo tocá-lo". Que parte não está na ordem de Deus?', answers: [3] },
-          { label: 'Deus: "certamente morrerá". Serpente: "Certamente vocês não morrerão". Que palavra a serpente acrescentou?', answers: [4] },
+        // The serpent says only its own words, from Gênesis 3:1 and 3:4.
+        introLines: [
+          'A árvore do conhecimento do bem e do mal.',
+          'A serpente: "Deus realmente disse que vocês não podem comer o fruto de algumas árvores do jardim?"',
+          'A serpente: "Certamente vocês não morrerão"',
         ],
-        solvedLines: ['Você encontrou cada mudança.', quote('Gênesis 3:7'), FOUND_SHARD],
+        prompt: 'Comer do fruto?',
+        items: ['Não', 'Sim'],
+        earlyLines: ['Você não comeu. O rio continua fundo.', 'A ordem de Deus diz mais do que isso. Ela está no seu caderno.'],
+        fallLines: [
+          'Você comeu do fruto.',
+          quote('Gênesis 3:6'),
+          quote('Gênesis 3:7'),
+          'O que você tinha comido das outras árvores se perdeu. Você está de volta à ponte.',
+        ],
+        fallTo: 'B',
+        solvedLines: [
+          'Você comeu de todas as outras árvores e não comeu desta.',
+          'O relato conta o que Adão e Eva fizeram.',
+          quote('Gênesis 3:6'),
+          quote('Gênesis 3:7'),
+          FOUND_SHARD,
+        ],
       },
       d: {
         type: PuzzleType.FIND,

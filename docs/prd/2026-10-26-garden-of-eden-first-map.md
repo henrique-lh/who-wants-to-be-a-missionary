@@ -62,7 +62,7 @@ The garden is empty because the man and the woman have already been sent out (G�
 | 1b | Os Dias | **Gather the waters.** Push rocks to dam a stream so "the dry land appears" and opens a path. | Block pushing | Notebook: Gn 1:9 | Gn 1:9-10 |
 | 2 | O Homem e a Mulher | **The account of chapter 2.** Order it: formed from dust, breath of life, placed in the garden to tend and keep it, the command, animals named, no suitable helper, deep sleep, the rib, "osso dos meus ossos". | Order | Gives the command stone (Gn 2:16-17), the key for region 3 | Gn 2:7-23 |
 | 2b | O Homem e a Mulher | **Why that name?** The verse gives the reason: "varoa, porquanto do varão foi tomada" (2:23), "Eva, porquanto era a mãe de todos os viventes" (3:20). | Find the answer in the passage | Notebook | Gn 2:23, 3:20 |
-| 3 | O Meio do Jardim | **What did God say?** Three texts side by side: the command (2:16-17), the serpent's question and claim (3:1, 3:4-5), the woman's answer (3:2-3). Mark every word dropped, added or changed ("livremente" vanishes, "nem nele tocareis" is added, "certamente morrerás" becomes "certamente não morrereis"). Only textual differences, never motives. | Find the changes | The command from region 2 | Gn 2:16-17, 3:1-5 |
+| 3 | O Meio do Jardim | **The tree of the knowledge of good and evil.** A tree four tiles wide in the center of the region, with the serpent on it and the path around it. The player eats from every other fruit tree and answers "Não" at the big one. "Sim" shows 3:6-7, loses the fruit and returns the player to the bridge. The serpent says only its words from 3:1 and 3:4 (issue #25). | Act on the command | The command from region 2 | Gn 2:9, 2:16-17, 3:1, 3:4, 3:6-7 |
 | 3b | O Meio do Jardim | **Three looks.** Order 3:6-7: good for food, pleasant to the eyes, desirable to make wise, took, ate, gave to her husband, eyes opened, fig leaves. | Order | Fig leaves found near the trees | Gn 3:6-7 |
 | 4 | Espinhos e Cardos | **The sentences.** Assign each consequence to who received it: the serpent (belly, dust, enmity), the woman (pain, desire, rule), the man and the ground (cursed ground, thorns and thistles, sweat, return to dust). | Matching | Inscriptions across the thorny ground | Gn 3:14-19 |
 | 4b | Espinhos e Cardos | **"Onde estás?"** Who blamed whom: the man blames the woman, the woman blames the serpent. | Order or choice | Notebook | Gn 3:8-13 |
@@ -92,7 +92,6 @@ The garden is empty because the man and the woman have already been sent out (G�
 - Puzzles 1b (block pushing), 2b, 3b, 4b.
 - **Visible consequence.** After puzzle 3, thorns spread into region 4 and the garden loses some colour.
 - **River side puzzle (Gn 2:10-14).** Match each river to its land. In Havilá, collect gold, bdélio and pedra sardônica (2:11-12).
-- **The serpent at the tree** in region 3, drawn on the map and in its puzzle, speaking only its words from Gn 3:1 and 3:4.
 - A hiding-place scene between maps showing the Bible growing.
 
 ### Out of Scope

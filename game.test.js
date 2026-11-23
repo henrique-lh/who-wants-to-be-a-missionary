@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { CHAPTERS, MapId, VERSES } from './bible.js'
+import { ATE_LINES, CHAPTERS, MapId, VERSES } from './bible.js'
 import {
-  Key, Mode, Tile, currentStep, findTile, initialState, interactable, isDoor, isNpc, isReading, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
+  Key, Mode, Tile, currentStep, findTile, initialState, interactable, isDoor, isNpc, isReading, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -29,10 +29,13 @@ const press = (state, ...keys) => keys.reduce((s, key) => update(s, key), state)
 const finishDialogue = (state) => (state.mode === Mode.DIALOGUE ? finishDialogue(update(state, Key.CONFIRM)) : state)
 const walkTo = (state, x) => press(state, ...Array(Math.max(0, x - state.player.x)).fill(Key.RIGHT))
 const positionOf = (tile) => findTile(map, tile)
-// Every stone has open ground below it.
-const besideStone = (state, key) => ({ ...state, player: { x: positionOf(key).x, y: positionOf(key).y + 1 } })
+const positionsOf = (tile) => rows.flatMap((row, y) => [...row].flatMap((found, x) => (found === tile ? [{ x, y }] : [])))
+// Open ground next to a spot, below it when there is some. A landmark or a tree may take several tiles.
+const openBeside = ({ x, y }) =>
+  [[0, 1], [0, -1], [-1, 0], [1, 0]].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).find((spot) => [Tile.PATH, Tile.GRASS, Tile.CRACKED].includes(tileAt(map, spot.x, spot.y)))
+const besideStone = (state, key) => ({ ...state, player: positionsOf(key).map(openBeside).find(Boolean) })
 const lane = positionOf('@').y
-const visitLandmark = (state, letter) => update(walkTo(state, positionOf(letter).x), Key.CONFIRM)
+const visitLandmark = (state, letter) => update(besideStone(state, letter), Key.CONFIRM)
 
 function pickAt(state, wanted) {
   const visible = visibleItems(state.puzzle)
@@ -115,12 +118,59 @@ const twice = readStone(readStone(visitAltar(start), '1'), '1')
 assert.deepEqual(twice.read, ['1'])
 
 // the tree puzzle needs God's command from the region before
-const command = { ...start, opened: ['A', 'B'], player: { x: positionOf('c').x - 3, y: lane } }
+const command = { ...start, opened: ['A', 'B'] }
 assert.deepEqual(visitLandmark(command, 'c').dialogue.lines, puzzles.c.missingLines(1))
-// it sets God's words beside the speeches, and every quote of God in it comes from the command
-const quotesOfGod = puzzles.c.steps.flatMap(({ label }) => [...label.matchAll(/Deus: "([^"]+)"/g)].map(([, words]) => words))
-assert(quotesOfGod.length > 0, 'the tree puzzle quotes the command')
-for (const words of quotesOfGod) assert(VERSES['Gênesis 2:16-17'].includes(words), words)
+
+// Z beside a fruit tree eats from it once; after that the tree no longer answers
+const fruitTrees = positionsOf(Tile.FRUIT_TREE)
+assert(fruitTrees.length >= 5, 'five fruit trees in the garden')
+const reader = { ...command, read: ['O'] }
+const underFruit = { ...reader, player: openBeside(fruitTrees[0]) }
+assert.equal(interactable(underFruit), Tile.FRUIT_TREE)
+const ate = update(underFruit, Key.CONFIRM)
+assert.deepEqual(ate.dialogue.lines, ATE_LINES)
+assert.equal(ate.eaten.length, 1)
+assert.equal(interactable(finishDialogue(ate)), undefined)
+assert.equal(update(finishDialogue(ate), Key.CONFIRM).eaten.length, 1)
+const eatAll = (state) =>
+  fruitTrees.reduce((fed, tree) => ({ ...finishDialogue(update({ ...fed, player: openBeside(tree) }, Key.CONFIRM)), player: fed.player }), state)
+assert.equal(eatAll(reader).eaten.length, fruitTrees.length)
+
+// the big tree is solid on every tile it takes, and with the command read the serpent speaks before the choice
+assert(positionsOf('c').length > 1, 'the big tree takes several tiles')
+const asked = visitLandmark(reader, 'c')
+assert.deepEqual(asked.dialogue.lines, puzzles.c.introLines)
+const atTree = finishDialogue(asked)
+assert.equal(atTree.mode, Mode.PUZZLE)
+assert.deepEqual(visibleItems(atTree.puzzle).map((item) => puzzles.c.items[item]), ['Não', 'Sim'])
+// refusing before eating from every other tree keeps the crossing closed
+const refusedEarly = update(atTree, Key.CONFIRM)
+assert.deepEqual(refusedEarly.dialogue.lines, puzzles.c.earlyLines)
+assert.deepEqual(finishDialogue(refusedEarly).opened, ['A', 'B'])
+assert.equal(finishDialogue(refusedEarly).mode, Mode.MAP)
+// eating from it loses the fruit eaten so far and puts the player back at the bridge into the region
+const fell = press(finishDialogue(visitLandmark(finishDialogue(ate), 'c')), Key.DOWN, Key.CONFIRM)
+assert.deepEqual(fell.dialogue.lines, puzzles.c.fallLines)
+assert.deepEqual(fell.eaten, [])
+assert.deepEqual(fell.player, positionOf('B'))
+assert.deepEqual(finishDialogue(fell).opened, ['A', 'B'])
+// refusing after eating from every other tree opens the crossing
+const refused = update(finishDialogue(visitLandmark(eatAll(reader), 'c')), Key.CONFIRM)
+assert.deepEqual(refused.dialogue.lines, puzzles.c.solvedLines)
+assert.deepEqual(refused.opened, ['A', 'B', 'C'])
+// every line the serpent says is one of its two, word for word
+const serpentLines = puzzles.c.introLines.filter((line) => line.startsWith('A serpente'))
+assert.deepEqual(serpentLines, [
+  'A serpente: "Deus realmente disse que vocês não podem comer o fruto de algumas árvores do jardim?"',
+  'A serpente: "Certamente vocês não morrerão"',
+])
+
+// a stored game from before a change gets the fields it lacks, and a player the map now blocks goes back to the start
+const { eaten: _, ...stored } = reader
+assert.deepEqual(restore(stored).eaten, [])
+assert.deepEqual(restore({ ...reader, player: positionOf('c') }).player, positionOf('@'))
+assert.deepEqual(restore(JSON.parse(JSON.stringify(atTree))), atTree)
+assert.deepEqual(restore(null), initialState())
 
 // a day stone hides its verse behind a blank to fill from the Bible: a wrong word keeps the text to fix,
 // accents and case do not matter, and only the right word reads the stone into the notebook
@@ -151,7 +201,7 @@ assert.deepEqual(placed.dialogue.lines, puzzles.a.solvedLines)
 assert.deepEqual(placed.opened, ['A'])
 
 // wrong answer keeps progress and flags a hint
-let puzzle = finishDialogue(visitLandmark({ ...days, player: { x: positionOf('b').x, y: lane } }, 'b'))
+let puzzle = finishDialogue(visitLandmark(days, 'b'))
 assert.equal(puzzle.mode, Mode.PUZZLE)
 puzzle = correctPick(puzzle)
 puzzle = wrongPick(puzzle)
@@ -171,7 +221,7 @@ assert.deepEqual(back.puzzle, puzzle.puzzle)
 for (const saved of [newGame, early, puzzle, reading]) assert.deepEqual(JSON.parse(JSON.stringify(saved)), saved)
 
 // full run: read every stone, solve every puzzle along the path, leave through the gate
-let state = Object.keys(readings).reduce(readStone, visitAltar(start))
+let state = eatAll(Object.keys(readings).reduce(readStone, visitAltar(start)))
 for (const [index, letter] of Object.keys(puzzles).entries()) {
   state = settle(visitLandmark(state, letter))
   assert.equal(state.mode, Mode.MAP)

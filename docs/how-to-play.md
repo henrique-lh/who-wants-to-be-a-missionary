@@ -31,7 +31,8 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - A river runs along the top and splits into four branches that cut the garden into four regions. The path crosses each branch where a wooden bridge is built, plank by plank, once the region's puzzle is solved.
 - Grey stones hold verses. Stand next to one and press Z to read it. What you read goes into the notebook.
 - In the first region, examine the pedestals first: the day stones stay silent until you do. Seven day stones each give a hint about one day and ask what God made on it. No passage is named: the inscription on the pedestals ("No principio...") points to where to look in your own Bible. The right word lights the stone, gives you that day's gem (shown at the top left) and puts the verse in the notebook. Bring all seven gems to the pedestals and press Z: they fly into the ring of sockets, then the bridge is built.
-- A landmark at the end of the other regions gives its puzzle: the large stone, the tree in the middle of the garden, the cracked stone. Some puzzles only start after you read the stones they need.
+- A landmark in each of the other regions gives its puzzle: the large stone, the big tree with the serpent, the cracked stone. Some puzzles only start after you read the stones they need.
+- In the third region the path goes around the tree of the knowledge of good and evil. Trees with fruit stand around it: stand next to one and press Z to eat (the box shows **Z: comer**). The tall tree beside the big one is the tree of life, read like a stone. The big tree asks one question, and God's command in your notebook tells you what to do in this region.
 - Standing next to a stone or landmark shows a small box at the bottom right with the button to press. Puzzles show their buttons the same way.
 - At the east end, angels and a flaming sword guard the way. They let you through once the four gem shards are fitted together in story order. The way east takes you back to the valley.
 
@@ -41,6 +42,7 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 2. List puzzles: move the `>` cursor with Up and Down and press Z on an answer. Some ask for the right order, and the picked items show above the list as "Montado". Others ask you to mark every item that fits, in any order.
 3. Blanks: type a word (accents and case do not matter) and press Enter. Letters go into the answer, so use Tab for the notebook and Esc to leave.
 4. A wrong answer shows "Não é isso.". There is no game over, try again.
-5. Each region puzzle gives a shard of the Genesis gem and opens the next crossing. Press X to leave a puzzle without solving it.
+5. The big tree asks "Comer do fruto?" once. "Sim" loses the fruit you ate in the region and puts you back at the bridge.
+6. Each region puzzle gives a shard of the Genesis gem and opens the next crossing. Press X to leave a puzzle without solving it.
 
 The notebook (C) shows your shards, the gems already set in the Bible's cover, and every stone you read. Each gem stands for one part of the Bible the game tells.

@@ -1,7 +1,7 @@
 import { PuzzleType, quote } from './bible.js'
 import {
-  Key, Mode, READINGS, SHARDS, Tile, currentStep, findTile, initialState, interactable, isDoor, isNpc, isReading, isTrail, isTyping, puzzleOf, puzzlesOf,
-  readingsOf, shardsOf, rowsOf, tileAt, typeText, update, visibleItems,
+  Key, Mode, READINGS, SHARDS, Tile, currentStep, findTile, interactable, isDoor, isEaten, isNpc, isReading, isTrail, isTyping, puzzleOf, puzzlesOf,
+  readingsOf, restore, shardsOf, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
 const SCALE = 6
@@ -36,7 +36,13 @@ const OBJECTS = {
   [Tile.ROCK]: [rpg(55, 21), rpg(54, 22), rpg(54, 19)],
   [Tile.DEAD_TREE]: [rpg(27, 9)],
 }
-const LANDMARKS = { a: rpg(48, 16), b: rpg(50, 16), c: rpg(23, 9), d: rpg(50, 16) }
+const LANDMARKS = { a: rpg(48, 16), b: rpg(50, 16), d: rpg(50, 16) }
+// A landmark that takes a block of tiles is one image, cut into a cell per tile.
+const BIG_LANDMARKS = { c: sheet('assets/knowledge-tree.png', 4) }
+// A tall tree stands on two tiles of the same character: the upper one is its top.
+const TALL = { V: [rpg(23, 10), rpg(23, 11)] }
+const FRUIT_TREE = rpg(23, 9)
+const EATEN_TREE = rpg(13, 9)
 const WATER_SHALLOW = '#6fb8ee'
 const WATER_DEEP = '#4d97dd'
 const WATER_BANK = '#47324b'
@@ -68,9 +74,10 @@ const CRACKS = [
   '......b.........', '.....b..........', '....b.......b...', '............b...', '...........b.b..', '..........b...b.',
 ]
 // The serpent slides out of a hollow in its tree and back in, head first. It also sits beside the prompt of its puzzle.
-const SERPENT = ['.ggg...', 'rgogggg', '.yyyyyy']
-const HOLLOW = ['.o', 'oo', 'oo', 'oo', '.o']
-const HOLLOW_AT = { x: 10, y: 6 }
+const SERPENT = ['..oooo.......', '.oggggooooooo', 'rogoggggggggg', '.ogggyyyyyyyy', '..ooooooooooo']
+const HOLLOW = ['.oo', 'ooo', 'ooo', 'ooo', 'ooo', 'ooo', '.oo']
+// Where the hollow is, in pixels from the top left of the tree.
+const HOLLOW_AT = { x: 41, y: 26 }
 const SERPENT_MS = 900
 const PORTRAITS = { c: SERPENT }
 // The elder's empty house, drawn over its 2x2 tiles. Its door faces the start of the game.
@@ -189,7 +196,8 @@ const isWet = (map, x, y) => {
 }
 const variantOf = (cells, x, y) => cells[mix(x, y, 0) % cells.length]
 
-function tileCells(map, tile, x, y, opened) {
+function tileCells(state, tile, x, y) {
+  const { map } = state
   if (tile === Tile.WATER) return []
   if (isDoor(map, tile)) return inRiver(map, x, y) ? [] : [PATH]
   if (SURFACES[tile]) return variantOf(SURFACES[tile], x, y)
@@ -198,6 +206,12 @@ function tileCells(map, tile, x, y, opened) {
   const ground = SURFACES[surfaceKind(map, x, y)][0]
   if (OBJECTS[tile]) return [...ground, variantOf(OBJECTS[tile], x, y)]
   if (LANDMARKS[tile]) return [...ground, LANDMARKS[tile]]
+  if (BIG_LANDMARKS[tile]) {
+    const origin = findTile(map, tile)
+    return [...ground, cell(BIG_LANDMARKS[tile], (y - origin.y) * BIG_LANDMARKS[tile].columns + x - origin.x)]
+  }
+  if (TALL[tile]) return [...ground, TALL[tile][tileAt(map, x, y + 1) === tile ? 0 : 1]]
+  if (tile === Tile.FRUIT_TREE) return [...ground, isEaten(state, { x, y }) ? EATEN_TREE : FRUIT_TREE]
   if (isReading(map, tile)) return [...ground, /\d/.test(tile) ? DAY_STONE : SLAB]
   return ground
 }
@@ -275,10 +289,16 @@ function drawBridge(map, tile, x, y, left, top) {
   drawPixels(BRIDGE, left, top, (sinceSeen(tile) - BRIDGE_DELAY_MS) / BUILD_MS_PER_COLUMN - runIndex(map, tile, x, y) * TILE)
 }
 
-function drawEmerging(serpent, left, top) {
-  const reach = clamp(Math.round(Math.sin(performance.now() / SERPENT_MS) * 6 + 3), 0, serpent[0].length)
-  drawPixels(HOLLOW, left + HOLLOW_AT.x, top + HOLLOW_AT.y)
-  drawPixels(serpent, left + HOLLOW_AT.x - reach, top + HOLLOW_AT.y + 1, reach)
+// Drawn after the tiles, because the serpent crosses from one tile of its tree into the next.
+function drawSerpents(map, camX, camY) {
+  Object.entries(PORTRAITS).filter(([letter]) => isNpc(map, letter)).forEach(([letter, serpent]) => {
+    const tree = findTile(map, letter)
+    const left = snap((tree.x - camX) * TILE) + HOLLOW_AT.x
+    const top = snap((tree.y - camY) * TILE) + HOLLOW_AT.y
+    const reach = clamp(Math.round(Math.sin(performance.now() / SERPENT_MS) * 10 + 6), 0, serpent[0].length)
+    drawPixels(HOLLOW, left, top)
+    drawPixels(serpent, left - reach, top + 1, reach)
+  })
 }
 
 function drawSocket(x, y) {
@@ -336,18 +356,18 @@ function drawMap(state) {
       const left = snap((mapX - camX) * TILE)
       const top = snap((mapY - camY) * TILE)
       if (isWet(map, mapX, mapY)) drawWater(map, mapX, mapY, left, top)
-      tileCells(map, tile, mapX, mapY, opened).forEach((layer) => drawCell(layer, left, top))
+      tileCells(state, tile, mapX, mapY).forEach((layer) => drawCell(layer, left, top))
       if (isDoor(map, tile) && inRiver(map, mapX, mapY) && opened.includes(tile)) drawBridge(map, tile, mapX, mapY, left, top)
       if (tile === Tile.CRACKED && mix(mapX, mapY, 1) % 2) drawPixels(CRACKS, left, top)
       if (tile === Tile.THORNS) drawPixels(THORNS, left, top)
       if (tile === Tile.HOUSE) drawPixels(houseQuarter(map, mapX, mapY), left, top)
       if (isTrail(map, tile)) drawPixels(SIGNPOST, left, top)
       if (isLit(state, tile)) drawPixels(LIT, left, top)
-      if (isNpc(map, tile) && !LANDMARKS[tile]) drawPixels(CHERUB, left, top)
-      if (isNpc(map, tile) && PORTRAITS[tile]) drawEmerging(PORTRAITS[tile], left, top)
+      if (isNpc(map, tile) && !LANDMARKS[tile] && !BIG_LANDMARKS[tile]) drawPixels(CHERUB, left, top)
       if (isDoor(map, tile) && !inRiver(map, mapX, mapY) && !opened.includes(tile)) drawPixels(FLAMING_SWORD, left, top)
     }
   }
+  drawSerpents(map, camX, camY)
   const playerLeft = snap((player.x - camX) * TILE)
   const playerTop = snap((player.y - camY) * TILE)
   drawPlayer(player, playerLeft, playerTop)
@@ -364,12 +384,13 @@ function drawHint(text, top) {
 const HINTS = {
   [PuzzleType.ORDER]: 'Z: escolher  X: sair  C: caderno',
   [PuzzleType.FIND]: 'Z: escolher  X: sair  C: caderno',
+  [PuzzleType.CHOICE]: 'Z: escolher  X: sair  C: caderno',
   [PuzzleType.TYPE]: 'Enter: gravar  Tab: caderno  Esc: sair',
 }
 
 function drawPrompt(state) {
   const tile = interactable(state)
-  if (tile) drawHint(isReading(state.map, tile) ? 'Z: ler' : 'Z: examinar', 142)
+  if (tile) drawHint(tile === Tile.FRUIT_TREE ? 'Z: comer' : isReading(state.map, tile) ? 'Z: ler' : 'Z: examinar', 142)
 }
 
 const drawSlots = ({ slots, items }, { picked, typed }, top) =>
@@ -387,19 +408,19 @@ function drawPuzzle(state) {
   const definition = puzzleOf(state)
   drawBox(4, 4, 232, 152)
   const portrait = PORTRAITS[puzzle.id]
-  const indent = portrait ? 10 : 0
+  const indent = portrait ? 16 : 0
   const afterPrompt = drawText(definition.prompt, 10 + indent, 10, 220 - indent)
   if (definition.type === PuzzleType.TYPE) drawSlots(definition, puzzle, afterPrompt + 2)
   else drawChoices(definition, puzzle, afterPrompt)
   if (puzzle.wrong) drawText('Não é isso.', 10, 140, 220)
   drawHint(HINTS[definition.type], 140)
-  if (portrait) drawPixels(portrait, 10, 12)
+  if (portrait) drawPixels(portrait, 10, 11)
 }
 
 function drawChoices(definition, puzzle, afterPrompt) {
   const afterPicked = definition.type === PuzzleType.ORDER
     ? puzzle.picked.length ? drawText(`Montado: ${puzzle.picked.map((item) => definition.items[item]).join(' ')}`, 10, afterPrompt + 2, 220) : afterPrompt
-    : drawText(stepLine(definition, puzzle.picked), 10, afterPrompt + 2, 220)
+    : definition.steps ? drawText(stepLine(definition, puzzle.picked), 10, afterPrompt + 2, 220) : afterPrompt
   visibleItems(puzzle).reduce(
     (top, item, row) => drawText(`${row === puzzle.cursor ? '>' : ' '} ${definition.items[item]}`, 10, top + 2, 220),
     afterPicked + 2,
@@ -443,7 +464,7 @@ const FADE_MS = 400
 
 // A reload continues where the player was. A new tab starts a new game.
 const SAVE_KEY = 'state'
-let state = JSON.parse(sessionStorage.getItem(SAVE_KEY)) ?? initialState()
+let state = restore(JSON.parse(sessionStorage.getItem(SAVE_KEY)))
 let held = []
 let facing = Key.DOWN
 let lastFrame = 0

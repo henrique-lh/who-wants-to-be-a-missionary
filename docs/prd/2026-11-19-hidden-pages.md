@@ -112,7 +112,7 @@ Real Greek and Hebrew alphabets beyond these words would need a lexicon from out
 - **Fill the scene (Golden Idol).** A drawn scene with blanks, filled from words found on pages. The existing TYPE puzzles grow into this.
 - **The genealogy (Roottrees).** Lucas traces the line back to "Adão de Deus" (Lc 3:38). Rebuilding the line ties the birth chapter to Creation.
 - **The concordance (Her Story).** A search box over the pages already found. Type a word, see every verse that holds it. Finding "Cordeiro" in Isaías and in Apocalipse is how the player discovers a thread before the margins confirm it.
-- **Text comparison (Papers, Please).** Already built: the Eden puzzle that marks what the serpent changed.
+- **Text comparison (Papers, Please).** Tried twice at the Eden tree and dropped: the author wants the player to act on the passage, not to compare its words (issue #25).
 
 ### D. Spatial puzzles in each area (from Pokémon FireRed, Zelda, The Witness and Fez)
 
