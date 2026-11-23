@@ -1,7 +1,7 @@
-import { PuzzleType, quote } from './bible.js'
+import { CHAPTERS, PuzzleType, quote } from './bible.js'
 import {
   Key, Mode, READINGS, SHARDS, Tile, findTile, interactable, isDoor, isEaten, isNpc, isReading, isTrail, isTyping, puzzleOf, puzzlesOf,
-  readingsOf, restore, shardsOf, rowsOf, tileAt, typeText, update, visibleItems,
+  readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
 const SCALE = 6
@@ -340,8 +340,12 @@ function drawCarried({ map, read, opened }) {
   const [letter, { needs }] = altarOf(map)
   if (opened.includes(letter.toUpperCase()) || !needs.some((need) => read.includes(need))) return
   drawBox(4, 4, needs.length * 7 + 5, 11)
-  needs.forEach((need, index) => (read.includes(need) ? drawGem(GEM_COLORS[index], 9 + index * 7, 9) : drawSocket(9 + index * 7, 9)))
+  drawDayGems(needs, read, 9, 9)
 }
+
+// A row of day gems: the ones earned, and a socket for each one still missing.
+const drawDayGems = (needs, read, x, y) =>
+  needs.forEach((need, index) => (read.includes(need) ? drawGem(GEM_COLORS[index], x + index * 7, y) : drawSocket(x + index * 7, y)))
 
 function drawMap(state) {
   const { map, opened, player } = state
@@ -430,20 +434,66 @@ function drawChoices(definition, puzzle, afterPrompt) {
 
 // Four titles leave room under the list for the longest verse, which takes seven rows.
 const NOTEBOOK_ROWS = 4
+const INK = '#000'
+const PAPER = '#f1e2b8'
+const SHEET = '#fffaf0'
+const SHEET_SHADE = '#c9b27c'
+// The Genesis gem is a diamond in four pieces, one per shard, drawn this many pixels from its centre to a tip.
+const GEM_REACH = 8
+const SHARD_COLORS = ['#ef7f8e', '#d84a5f', '#b83248', '#d84a5f']
+const EMPTY_SHARD = '#dcc893'
+// The pedestals, found in any chapter: the day gems are carried across maps until they are placed.
+const [ALTAR_LETTER, ALTAR] = Object.values(CHAPTERS).flatMap(({ puzzles }) => Object.entries(puzzles)).find(([, landmark]) => !landmark.type)
+const PAGE = ['ooo.', 'owoo', 'owwo', 'owwo', 'oooo']
 
+// A sheet of paper with a shadow under it and a torn bottom edge.
+function drawSheet(x, y, width, height) {
+  ctx.fillStyle = SHEET_SHADE
+  ctx.fillRect(x + 1, y + 1, width, height)
+  ctx.fillStyle = SHEET
+  ctx.fillRect(x, y, width, height)
+  ctx.fillStyle = PAPER
+  for (let notch = x; notch < x + width; notch += 5) {
+    ctx.fillRect(notch, y + height - 1, 3, 2)
+    ctx.fillRect(notch + 1, y + height - 2, 1, 1)
+  }
+}
+
+// Shards found fill their piece of the gem. With all four, the seams close and the gem shines.
+function drawShards({ opened }, centreX, centreY) {
+  const whole = SHARDS.every((door) => opened.includes(door))
+  for (let dy = -GEM_REACH; dy <= GEM_REACH; dy++) {
+    for (let dx = -GEM_REACH; dx <= GEM_REACH; dx++) {
+      const distance = Math.abs(dx) + Math.abs(dy)
+      if (distance > GEM_REACH) continue
+      const piece = dy < 0 ? (dx < 0 ? 0 : 1) : (dx < 0 ? 3 : 2)
+      const outline = distance === GEM_REACH || (!whole && (dx === 0 || dy === 0))
+      const shine = whole && dx + dy === -4 && dx < 0 && dy < 0
+      ctx.fillStyle = outline ? PIXEL_COLORS.o : shine ? PIXEL_COLORS.w : opened.includes(SHARDS[piece]) ? SHARD_COLORS[piece] : EMPTY_SHARD
+      ctx.fillRect(centreX + dx, centreY + dy, 1, 1)
+    }
+  }
+}
+
+// The notebook is a page: the day gems still carried, the Genesis gem piece by piece, and every verse read on its own sheet.
 function drawNotebook(state) {
-  const { read, gems, notebook } = state
-  drawBox(4, 4, 232, 152)
-  const afterTitle = drawText('Caderno (C fecha)', 10, 10, 220)
-  const afterShards = drawText(`Fragmentos: ${shardsOf(state)} de ${SHARDS.length}`, 10, afterTitle + 2, 220)
-  const afterGems = drawText(`Gemas: ${gems.length ? gems.join(', ') : 'nenhuma ainda'}`, 10, afterShards, 220)
-  if (!read.length) return drawText('Caderno vazio.', 10, afterGems + 6, 220)
+  const { read, opened, notebook } = state
   const first = clamp(notebook.cursor - 2, 0, Math.max(0, read.length - NOTEBOOK_ROWS))
-  const afterList = read.slice(first, first + NOTEBOOK_ROWS).reduce(
-    (top, key, row) => drawText(`${first + row === notebook.cursor ? '>' : ' '} ${READINGS[key].title}`, 10, top, 220),
-    afterGems + 6,
-  )
-  drawText(quote(READINGS[read[notebook.cursor]].ref), 10, afterList + 6, 220)
+  const listed = read.slice(first, first + NOTEBOOK_ROWS)
+  ctx.fillStyle = PIXEL_COLORS.b
+  ctx.fillRect(4, 4, 232, 152)
+  ctx.fillStyle = PAPER
+  ctx.fillRect(5, 5, 230, 150)
+  if (read.length) drawSheet(7, 78, 226, 70)
+  ctx.fillStyle = INK
+  ctx.fillText('Caderno (C fecha)', 10, 10)
+  ctx.fillText('Gênesis', 202, 30)
+  if (!read.length) ctx.fillText('Caderno vazio.', 10, 40)
+  listed.forEach((key, row) => ctx.fillText(`${first + row === notebook.cursor ? '>' : ' '}   ${READINGS[key].title}`, 10, 40 + row * LINE))
+  if (read.length) drawText(quote(READINGS[read[notebook.cursor]].ref), 10, 82, 220)
+  listed.forEach((_, row) => drawPixels(PAGE, 17, 41 + row * LINE))
+  if (!opened.includes(ALTAR_LETTER.toUpperCase()) && ALTAR.needs.some((need) => read.includes(need))) drawDayGems(ALTAR.needs, read, 14, 26)
+  drawShards(state, 217, 19)
 }
 
 // The dialogue box holds five rows. A longer line is shown a page at a time, and Z turns the page.

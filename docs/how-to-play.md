@@ -46,4 +46,4 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 6. The big tree asks "Comer do fruto?" once. "Sim" loses the fruit you ate in the region and puts you back at the bridge.
 7. Each region puzzle gives a shard of the Genesis gem and opens the next crossing. Press X to leave a puzzle without solving it.
 
-The notebook (C) shows your shards, the gems already set in the Bible's cover, and every stone you read. Each gem stands for one part of the Bible the game tells.
+The notebook (C) is a page. Its top shows the day gems you still carry, and the Genesis gem in four pieces: each shard you find fills one piece, and with all four the gem is whole. Below, every stone you read is listed with a small page, and the verse of the one under the cursor is on a sheet of paper. Each gem stands for one part of the Bible the game tells.
