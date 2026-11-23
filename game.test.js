@@ -183,7 +183,7 @@ assert.deepEqual(misplaced.puzzle.picked, [])
 assert.equal(visibleItems(misplaced.puzzle).length, summitPuzzles.b.items.length)
 
 // the keeper's house lock waits for the summit's two shards, then gives the Criação gem
-assert.deepEqual(visitLandmark(finishDialogue(placed), 'k').dialogue.lines, summitPuzzles.k.missingLines())
+assert.equal(visitLandmark(finishDialogue(placed), 'k').dialogue.lines.at(-1), 'Ainda falta 1 fragmento.')
 const climb = (state) => ['a', 'b', 'k'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), Object.keys(dayStones).reduce(readStone, visitAltar(state)))
 const summitDone = climb(summit)
 assert.deepEqual(summitDone.opened, ['A', 'B', 'K'])
@@ -270,7 +270,7 @@ const beforeSword = { ...orchard, player: { x: sword.x - 1, y: sword.y } }
 const bumped = update(beforeSword, Key.RIGHT)
 assert.deepEqual(bumped.player, beforeSword.player)
 assert.deepEqual(bumped.dialogue.lines, orchardPuzzles.e.closedLines)
-assert.deepEqual(visitLandmark(orchard, 'e').dialogue.lines, orchardPuzzles.e.missingLines())
+assert.equal(visitLandmark(orchard, 'e').dialogue.lines.at(-1), 'Ainda faltam 2 fragmentos.')
 const harvest = (state) =>
   ['c', 'd', 'e'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), eatAll(Object.keys(orchardStones).reduce(readStone, state)))
 const orchardDone = harvest(orchard)

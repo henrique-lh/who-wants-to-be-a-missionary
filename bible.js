@@ -45,7 +45,7 @@ const hiding = (portion, refs, lines = []) => ({
 // The lock at the keeper's house takes the shards of the area's region locks and gives the area's gem.
 const keeperLock = ({ shards, gem, missing, solved = [] }) => ({
   needs: shards,
-  missingLines: () => missing,
+  missingLines: (count) => [...missing, count === 1 ? 'Ainda falta 1 fragmento.' : `Ainda faltam ${count} fragmentos.`],
   gem,
   solvedLines: [`Os fragmentos se uniram na gema da ${gem}. Ela tem o seu lugar na estante do caderno.`, ...solved],
 })
