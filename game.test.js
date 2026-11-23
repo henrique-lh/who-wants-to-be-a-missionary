@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { ATE_LINES, CHAPTERS, MapId, VERSES } from './bible.js'
 import {
-  Key, Mode, Tile, currentStep, findTile, initialState, interactable, isDoor, isNpc, isReading, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, currentStep, findTile, initialState, interactable, isDoor, isNpc, isReading, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -17,6 +17,10 @@ for (const letter of Object.keys(puzzles)) {
 assert.equal(new Set([...tiles].filter((tile) => isDoor(map, tile))).size, Object.keys(puzzles).length)
 for (const key of Object.keys(readings)) assert(tiles.includes(key), `reading ${key} on the map`)
 for (const { ref } of Object.values(readings)) assert(VERSES[ref], `${ref} in the verse file`)
+// the stones of a map are listed in Bible order, which is the order of the pages in its book
+const place = (ref) => ref.match(/\d+/g).slice(0, 2).map(Number)
+const refs = Object.values(readings).map(({ ref }) => place(ref))
+assert(refs.every(([chapter, verse], index) => !index || chapter > refs[index - 1][0] || (chapter === refs[index - 1][0] && verse > refs[index - 1][1])), 'readings in Bible order')
 const valley = rowsOf(MapId.VALLEY)
 const { trails } = CHAPTERS[MapId.VALLEY]
 assert(valley.every((row) => row.length === valley[0].length), 'valley rows must have equal length')
@@ -257,6 +261,29 @@ assert.equal(update(reading, Key.DOWN).notebook.cursor, 1)
 const back = update(update(reading, Key.DOWN), Key.NOTEBOOK)
 assert.equal(back.mode, Mode.PUZZLE)
 assert.deepEqual(back.puzzle, puzzle.puzzle)
+
+// the notebook is a shelf with one book per map that has stones; in such a map it opens on that map's book
+assert.deepEqual(BOOKS, [map])
+assert.equal(reading.notebook.book, map)
+const shelf = update(home, Key.NOTEBOOK)
+assert.equal(shelf.notebook.book, null)
+// Z opens the book under the cursor, X goes back to the shelf and then out, C closes from anywhere
+const opened = update(shelf, Key.CONFIRM)
+assert.equal(opened.notebook.book, map)
+assert.equal(update(opened, Key.CANCEL).notebook.book, null)
+assert.equal(update(update(opened, Key.CANCEL), Key.CANCEL).mode, Mode.MAP)
+assert.equal(update(opened, Key.NOTEBOOK).mode, Mode.MAP)
+assert.equal(update(shelf, Key.DOWN).notebook.cursor, 0)
+// a book holds the pages found in its map, in Bible order whatever the order they were read in
+assert.deepEqual(pagesOf({ ...home, read: ['7', 'S', '1', 'O'] }, map), ['1', '7', 'O', 'S'])
+assert.deepEqual(pagesOf(home, map), [])
+assert.equal(update({ ...opened, read: ['7', '1'] }, Key.DOWN).notebook.cursor, 1)
+assert.equal(update(opened, Key.DOWN).notebook.cursor, 0)
+// there is a gem slot for every area the valley leads to, built or not
+assert.equal(GEM_SLOTS.length, Object.keys(trails).length)
+assert.deepEqual(GEM_SLOTS.filter(Boolean), [map])
+// an open notebook is not resumed after a reload
+assert.equal(restore(JSON.parse(JSON.stringify(opened))).mode, Mode.MAP)
 
 // a reload keeps the game: the state survives being stored as text
 for (const saved of [newGame, early, puzzle, reading, unchecked]) assert.deepEqual(JSON.parse(JSON.stringify(saved)), saved)

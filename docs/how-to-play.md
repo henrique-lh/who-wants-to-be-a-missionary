@@ -12,7 +12,7 @@ Reloading the page picks up any change to the game and keeps your place. A new t
 |---|---|
 | Move | Arrow keys or W A S D |
 | Confirm (advance dialogue, read, pick an answer) | **Z** or Enter |
-| Cancel (leave a puzzle or the notebook) | X or Esc |
+| Cancel (leave a puzzle, go back in the notebook) | X or Esc |
 | Notebook (open and close, also inside a puzzle) | **C**, or Tab while typing |
 | Erase a typed letter | Backspace |
 
@@ -46,4 +46,9 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 6. The big tree asks "Comer do fruto?" once. "Sim" loses the fruit you ate in the region and puts you back at the bridge.
 7. Each region puzzle gives a shard of the Genesis gem and opens the next crossing. Press X to leave a puzzle without solving it.
 
-The notebook (C) is a page. Its top shows the day gems you still carry, and the Genesis gem in four pieces: each shard you find fills one piece, and with all four the gem is whole. Below, every stone you read is listed with a small page, and the verse of the one under the cursor is on a sheet of paper. Each gem stands for one part of the Bible the game tells.
+The notebook (C) has two pages.
+
+- **The shelf.** A row of gem slots, one for every area the valley leads to. A slot stays empty until its area gives a gem, so the row shows how much is left to explore. Below it is one book per area you can read stones in, with a small page for each of its stones: filled when you read it, hollow when you have not. Z opens the book under the cursor.
+- **A book.** The pages you found in that area, in Bible order whatever order you read them in, with the verse of the page under the cursor on a sheet of paper. Its top shows the area's gem in four pieces, one per shard, and the day gems you still carry. X goes back to the shelf.
+
+Inside an area, C opens that area's book directly. In the valley it opens the shelf. C closes the notebook from either page.

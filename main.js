@@ -1,6 +1,6 @@
 import { CHAPTERS, PuzzleType, quote } from './bible.js'
 import {
-  Key, Mode, READINGS, SHARDS, Tile, findTile, interactable, isDoor, isEaten, isNpc, isReading, isTrail, isTyping, puzzleOf, puzzlesOf,
+  BOOKS, GEM_SLOTS, Key, Mode, READINGS, Tile, findTile, interactable, isDoor, isEaten, isNpc, isReading, isTrail, isTyping, pagesOf, puzzleOf, puzzlesOf,
   readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
@@ -438,13 +438,12 @@ const INK = '#000'
 const PAPER = '#f1e2b8'
 const SHEET = '#fffaf0'
 const SHEET_SHADE = '#c9b27c'
-// The Genesis gem is a diamond in four pieces, one per shard, drawn this many pixels from its centre to a tip.
-const GEM_REACH = 8
+// A gem is a diamond in four pieces, one per shard of its area.
 const SHARD_COLORS = ['#ef7f8e', '#d84a5f', '#b83248', '#d84a5f']
 const EMPTY_SHARD = '#dcc893'
-// The pedestals, found in any chapter: the day gems are carried across maps until they are placed.
-const [ALTAR_LETTER, ALTAR] = Object.values(CHAPTERS).flatMap(({ puzzles }) => Object.entries(puzzles)).find(([, landmark]) => !landmark.type)
 const PAGE = ['ooo.', 'owoo', 'owwo', 'owwo', 'oooo']
+const MISSING_PAGE = ['ppp.', 'p.pp', 'p..p', 'p..p', 'pppp']
+const BOOK = ['oooooo', 'obbbbo', 'obwwbo', 'obbbbo', 'oooooo']
 
 // A sheet of paper with a shadow under it and a torn bottom edge.
 function drawSheet(x, y, width, height) {
@@ -459,46 +458,74 @@ function drawSheet(x, y, width, height) {
   }
 }
 
-// Shards found fill their piece of the gem. With all four, the seams close and the gem shines.
-function drawShards({ opened }, centreX, centreY) {
-  const whole = SHARDS.every((door) => opened.includes(door))
-  for (let dy = -GEM_REACH; dy <= GEM_REACH; dy++) {
-    for (let dx = -GEM_REACH; dx <= GEM_REACH; dx++) {
+// The gem of an area, `reach` pixels from its centre to a tip. Shards found fill their piece; with all four the seams close and
+// the gem shines. An area that is not built yet has no map: its slot is an empty diamond with no seams.
+function drawAreaGem({ opened }, map, centreX, centreY, reach) {
+  const found = map ? CHAPTERS[map].shards.map((door) => opened.includes(door)) : []
+  const whole = found.length > 0 && found.every(Boolean)
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
       const distance = Math.abs(dx) + Math.abs(dy)
-      if (distance > GEM_REACH) continue
+      if (distance > reach) continue
       const piece = dy < 0 ? (dx < 0 ? 0 : 1) : (dx < 0 ? 3 : 2)
-      const outline = distance === GEM_REACH || (!whole && (dx === 0 || dy === 0))
-      const shine = whole && dx + dy === -4 && dx < 0 && dy < 0
-      ctx.fillStyle = outline ? PIXEL_COLORS.o : shine ? PIXEL_COLORS.w : opened.includes(SHARDS[piece]) ? SHARD_COLORS[piece] : EMPTY_SHARD
+      const outline = distance === reach || (map && !whole && (dx === 0 || dy === 0))
+      const shine = whole && dx + dy === -reach / 2 && dx < 0 && dy < 0
+      ctx.fillStyle = outline ? PIXEL_COLORS.o : shine ? PIXEL_COLORS.w : found[piece] ? SHARD_COLORS[piece] : EMPTY_SHARD
       ctx.fillRect(centreX + dx, centreY + dy, 1, 1)
     }
   }
 }
 
-// The notebook is a page: the day gems still carried, the Genesis gem piece by piece, and every verse read on its own sheet.
-function drawNotebook(state) {
-  const { read, opened, notebook } = state
-  const first = clamp(notebook.cursor - 2, 0, Math.max(0, read.length - NOTEBOOK_ROWS))
-  const listed = read.slice(first, first + NOTEBOOK_ROWS)
+function drawPage() {
   ctx.fillStyle = PIXEL_COLORS.b
   ctx.fillRect(4, 4, 232, 152)
   ctx.fillStyle = PAPER
   ctx.fillRect(5, 5, 230, 150)
-  if (read.length) drawSheet(7, 78, 226, 70)
   ctx.fillStyle = INK
-  ctx.fillText('Caderno (C fecha)', 10, 10)
-  ctx.fillText('Gênesis', 202, 30)
-  if (!read.length) ctx.fillText('Caderno vazio.', 10, 40)
-  listed.forEach((key, row) => ctx.fillText(`${first + row === notebook.cursor ? '>' : ' '}   ${READINGS[key].title}`, 10, 40 + row * LINE))
-  if (read.length) drawText(quote(READINGS[read[notebook.cursor]].ref), 10, 82, 220)
-  listed.forEach((_, row) => drawPixels(PAGE, 17, 41 + row * LINE))
-  if (!opened.includes(ALTAR_LETTER.toUpperCase()) && ALTAR.needs.some((need) => read.includes(need))) drawDayGems(ALTAR.needs, read, 14, 26)
-  drawShards(state, 217, 19)
 }
+
+// The shelf: a slot for the gem of every area, found or not, and a book per map with a small page for each of its stones.
+function drawShelf(state) {
+  drawPage()
+  ctx.fillText('Caderno (C fecha)', 10, 10)
+  ctx.fillText('Gemas', 10, 24)
+  ctx.fillText('Livros', 10, 56)
+  BOOKS.forEach((book, row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '}    ${CHAPTERS[book].title}`, 10, 68 + row * 20))
+  ctx.fillText('Z: abrir o livro', 10, 144)
+  GEM_SLOTS.forEach((map, slot) => drawAreaGem(state, map, 16 + slot * 14, 41, 5))
+  BOOKS.forEach((book, row) => {
+    drawPixels(BOOK, 17, 69 + row * 20)
+    Object.keys(readingsOf(book)).forEach((key, page) => drawPixels(state.read.includes(key) ? PAGE : MISSING_PAGE, 27 + page * 6, 78 + row * 20))
+  })
+}
+
+// A book: the gem of its map piece by piece, the day gems still carried there, and each page found on its own sheet.
+function drawBook(state) {
+  const { read, opened, notebook } = state
+  const { book, cursor } = notebook
+  const pages = pagesOf(state, book)
+  const first = clamp(cursor - 2, 0, Math.max(0, pages.length - NOTEBOOK_ROWS))
+  const listed = pages.slice(first, first + NOTEBOOK_ROWS)
+  const gem = Object.values(puzzlesOf(book)).find((landmark) => landmark.gem)?.gem
+  drawPage()
+  if (pages.length) drawSheet(7, 78, 226, 70)
+  ctx.fillStyle = INK
+  ctx.fillText(`${CHAPTERS[book].title} (X: livros)`, 10, 10)
+  if (gem) ctx.fillText(gem, 202, 30)
+  if (!pages.length) ctx.fillText('Nenhuma página ainda.', 10, 40)
+  listed.forEach((key, row) => ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${READINGS[key].title}`, 10, 40 + row * LINE))
+  if (pages.length) drawText(quote(READINGS[pages[cursor]].ref), 10, 82, 220)
+  listed.forEach((_, row) => drawPixels(PAGE, 17, 41 + row * LINE))
+  const altar = altarOf(book)
+  if (altar && !opened.includes(altar[0].toUpperCase()) && altar[1].needs.some((need) => read.includes(need))) drawDayGems(altar[1].needs, read, 14, 26)
+  if (gem) drawAreaGem(state, book, 217, 19, 8)
+}
+
+const drawNotebook = (state) => (state.notebook.book ? drawBook(state) : drawShelf(state))
 
 // The dialogue box holds five rows. A longer line is shown a page at a time, and Z turns the page.
 const DIALOGUE_ROWS = 5
-const pagesOf = (text) => Math.ceil(wrap(text, 220).length / DIALOGUE_ROWS)
+const dialoguePages = (text) => Math.ceil(wrap(text, 220).length / DIALOGUE_ROWS)
 
 function drawDialogue(text) {
   drawBox(4, 100, 232, 56)
@@ -523,6 +550,8 @@ const FADE_MS = 400
 // A reload continues where the player was. A new tab starts a new game.
 const SAVE_KEY = 'state'
 let state = restore(JSON.parse(sessionStorage.getItem(SAVE_KEY)))
+// What was already open when the page loaded is drawn finished. Only what opens during play is animated.
+seenAt = Object.fromEntries(state.opened.flatMap((door) => [door, door.toLowerCase()]).map((tile) => [tile, -Infinity]))
 let held = []
 let facing = Key.DOWN
 let lastFrame = 0
@@ -561,7 +590,7 @@ addEventListener('keydown', (event) => {
   const isDirection = DIRECTIONS.includes(key)
   if (isDirection) held = [...held.filter((heldKey) => heldKey !== key), key]
   if (state.mode === Mode.DIALOGUE && key === Key.CONFIRM) {
-    page = page + 1 < pagesOf(state.dialogue.lines[0]) ? page + 1 : 0
+    page = page + 1 < dialoguePages(state.dialogue.lines[0]) ? page + 1 : 0
     if (page) return
   }
   if (!isDirection || state.mode !== Mode.MAP) state = update(state, key)

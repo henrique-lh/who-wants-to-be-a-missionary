@@ -56,7 +56,7 @@ const dayStone = (day, ref, hint, answer, keywords) => ({
 const unbuilt = (place) => ({ closedLines: [`Esta trilha leva ${place}. Ainda não dá para seguir por ela.`] })
 
 // Landmarks give puzzles, keyed by their lowercase letter; the uppercase letter is the door they open.
-// Readings are stones the player reads into the notebook. A puzzle only starts once its `needs` are
+// Readings are stones the player reads into the notebook, listed in Bible order: that is the order of the pages in the map's book. A puzzle only starts once its `needs` are
 // read (reading keys) or opened (door letters). A landmark without a puzzle type opens its door when visited with its needs met. ORDER items are listed in the correct order and shuffled
 // on screen; every pick is taken in silence and the order is checked once the last item is placed. A SORT puzzle gives each item to
 // one of its `groups` and checks them all at once, without saying which is wrong. TYPE items are filled in order by
@@ -94,6 +94,7 @@ export const CHAPTERS = {
     },
   },
   [MapId.EDEN]: {
+    title: 'Jardim do Éden',
     introLines: ['A trilha termina num jardim.', quote('Gênesis 2:8')],
     exitLines: ['Você deixou o jardim e voltou ao vale.'],
     shards: SHARDS,
@@ -118,8 +119,8 @@ export const CHAPTERS = {
         'descansou', 'descansar', 'descansa', 'descanso', 'descansando', 'descansado', 'descansaram', 'descansara', 'repousou', 'repouso',
         'repousar', 'cessou', 'concluiu', 'nada',
       ]),
-      O: { title: 'A ordem de Deus', ref: 'Gênesis 2:16-17' },
       V: { title: 'A árvore da vida', ref: 'Gênesis 2:9' },
+      O: { title: 'A ordem de Deus', ref: 'Gênesis 2:16-17' },
       S: { title: 'O que foi dito à serpente', ref: 'Gênesis 3:14-15' },
       M: { title: 'O que foi dito à mulher', ref: 'Gênesis 3:16' },
       H: { title: 'O que foi dito ao homem', ref: 'Gênesis 3:19' },
