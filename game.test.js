@@ -133,6 +133,12 @@ assert.equal(update(besideStone(visitAltar(summit), '1'), Key.CONFIRM).mode, Mod
 const belowStone = besideStone(summit, '1')
 assert.deepEqual(update(belowStone, Key.UP).player, belowStone.player)
 
+// from the side, an object only stops the middle of the player, while a house stops the whole hitbox
+const leftOfStone = { ...summit, player: { x: findTile(MapId.CREATION, '1').x - 1, y: findTile(MapId.CREATION, '1').y } }
+assert.equal(update(leftOfStone, Key.RIGHT, 0.4).player.x, leftOfStone.player.x + 0.4)
+const leftOfHouse = { ...summit, player: { x: findTile(MapId.CREATION, Tile.HOUSE).x - 1, y: findTile(MapId.CREATION, Tile.HOUSE).y } }
+assert.deepEqual(update(leftOfHouse, Key.RIGHT, 0.4).player, leftOfHouse.player)
+
 // movement is continuous: any direction responds at once, by the distance given
 const nudged = update(update(summit, Key.RIGHT, 0.2), Key.DOWN, 0.2)
 assert.deepEqual(nudged.player, { x: summit.player.x + 0.2, y: summit.player.y + 0.2 })
@@ -310,6 +316,10 @@ assert.equal(visitLandmark(orchard, 'e').dialogue.lines.at(-1), 'Ainda faltam 2 
 const harvest = (state) =>
   ['c', 'd'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), eatAll(Object.keys(orchardStones).reduce(readStone, state)))
 const guard = (state) => takeGem(settle(visitLandmark(state, 'e')))
+// Z acts on what the player faces first: below the barrel, beside the cherub, facing up reads the barrel
+const belowBarrel = { ...orchard, player: { x: findTile(MapId.FALL, 'Q').x, y: findTile(MapId.FALL, 'Q').y + 1 } }
+assert.equal(interactable(belowBarrel), 'e')
+assert.equal(interactable(update(belowBarrel, Key.UP)), 'Q')
 // with both shards, the cherub asks for the orchard's three links, which complete themselves as their pages are found
 const harvested = harvest(orchard)
 assert.deepEqual(LINKS.filter((link) => isLinked(harvested, link)).map(({ id }) => id), ['ordem', 'morte'])

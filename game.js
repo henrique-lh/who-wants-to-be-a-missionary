@@ -47,9 +47,14 @@ const cluesOf = (mapId) => CHAPTERS[mapId].clues ?? {}
 const isClue = (mapId, tile) => Object.hasOwn(cluesOf(mapId), tile)
 export const tileAt = (mapId, x, y) => rowsOf(mapId)[y]?.[x] ?? Tile.WALL
 const blocks = (mapId, tile) => SOLID.has(tile) || isNpc(mapId, tile) || isReading(mapId, tile) || isClue(mapId, tile)
-const spotsTouching = ({ x, y }) =>
-  [-HITBOX, HITBOX].flatMap((dy) => [-HITBOX, HITBOX].map((dx) => ({ x: Math.floor(x + 0.5 + dx), y: Math.floor(y + 0.5 + dy) })))
-const touching = (mapId, at) => spotsTouching(at).map(({ x, y }) => tileAt(mapId, x, y))
+const spotsTouching = ({ x, y }, reach = HITBOX) =>
+  [-HITBOX, HITBOX].flatMap((dy) => [-reach, reach].map((dx) => ({ x: Math.floor(x + 0.5 + dx), y: Math.floor(y + 0.5 + dy) })))
+const touching = (mapId, at, reach) => spotsTouching(at, reach).map(({ x, y }) => tileAt(mapId, x, y))
+// Walls, water and houses fill their tile and stop the whole hitbox. Objects are drawn narrower than their tile, so from the side
+// they only stop the middle of the player.
+const TERRAIN = new Set([Tile.WALL, Tile.WATER, Tile.HOUSE])
+const isBlocked = (mapId, at) =>
+  touching(mapId, at).some((tile) => TERRAIN.has(tile)) || touching(mapId, at, 0).some((tile) => blocks(mapId, tile))
 // A house's door is its bottom-left tile. Every house opens into the same room.
 export const isHouseDoor = (mapId, { x, y }) => tileAt(mapId, x, y - 1) === Tile.HOUSE && tileAt(mapId, x + 1, y) === Tile.HOUSE
 export const houseEntry = () => ({ ...findTile(MapId.HOUSE, Tile.EXIT), y: findTile(MapId.HOUSE, Tile.EXIT).y - 1 })
@@ -136,7 +141,7 @@ const say = (state, lines, then = { mode: Mode.MAP }) => ({ ...state, mode: Mode
 export const initialState = () => say(
   {
     map: MapId.VALLEY, player: findTile(MapId.VALLEY, Tile.SPAWN), opened: [], read: [], gems: [], eaten: [], puzzle: null, notebook: null,
-    visited: [], outside: null,
+    visited: [], outside: null, facing: Key.DOWN,
   },
   CHAPTERS[MapId.VALLEY].introLines,
 )
@@ -147,7 +152,7 @@ export const initialState = () => say(
 export function restore(stored) {
   const saved = { ...initialState(), ...stored }
   const state = rowsOf(saved.map) ? saved : { ...saved, map: MapId.VALLEY, player: findTile(MapId.VALLEY, Tile.SPAWN) }
-  const blocked = touching(state.map, state.player).some((tile) => blocks(state.map, tile))
+  const blocked = isBlocked(state.map, state.player)
   if (state === saved && !blocked && !state.puzzle && !state.notebook && !state.dialogue?.then.puzzle) return state
   const start = state.map === MapId.HOUSE ? houseEntry() : findTile(state.map, Tile.SPAWN)
   const player = blocked ? start : state.player
@@ -160,7 +165,7 @@ export function update(state, key, distance = 1) {
   }
   switch (state.mode) {
     case Mode.NOTEBOOK: return browse(state, key)
-    case Mode.MAP: return key === Key.CONFIRM ? talk(state) : move(state, key, distance)
+    case Mode.MAP: return key === Key.CONFIRM ? talk(state) : move(STEP[key] ? { ...state, facing: key } : state, key, distance)
     case Mode.DIALOGUE: return key === Key.CONFIRM ? advance(state) : state
     case Mode.PUZZLE: return choose(state, key)
     default: return state
@@ -188,7 +193,7 @@ function move(state, key, distance) {
     const outside = { map: state.map, player: { x: door.x, y: door.y + 1 } }
     return { ...state, map: MapId.HOUSE, player: houseEntry(), outside }
   }
-  if (touched.some((tile) => blocks(state.map, tile))) return state
+  if (isBlocked(state.map, next)) return state
   if (touched.includes(Tile.EXIT) && state.outside) return { ...state, ...state.outside, outside: null }
   if (touched.includes(Tile.EXIT)) return say({ ...state, map: MapId.VALLEY, player: besideTrail(state.map) }, CHAPTERS[state.map].exitLines)
   return { ...state, player: next }
@@ -198,24 +203,29 @@ const enter = (state, { map, closedLines }) =>
   map ? say({ ...state, map, player: findTile(map, Tile.SPAWN) }, CHAPTERS[map].introLines) : say(state, closedLines)
 
 const besides = ({ player }) => Object.values(STEP).map(([dx, dy]) => ({ x: Math.round(player.x) + dx, y: Math.round(player.y) + dy }))
+const faced = ({ player, facing }) => ({ x: Math.round(player.x) + STEP[facing][0], y: Math.round(player.y) + STEP[facing][1] })
 // Fruit trees are told apart by where they stand.
 const fruitKey = ({ x, y }) => `${x},${y}`
 export const isEaten = (state, spot) => state.eaten.includes(fruitKey(spot))
-const fruitBeside = (state) => besides(state).find((spot) => tileAt(state.map, spot.x, spot.y) === Tile.FRUIT_TREE && !isEaten(state, spot))
+const isFruit = (state, spot) => tileAt(state.map, spot.x, spot.y) === Tile.FRUIT_TREE && !isEaten(state, spot)
+const fruitBeside = (state) => [faced(state), ...besides(state)].find((spot) => isFruit(state, spot))
 const fruitLeft = ({ map, eaten }) => rowsOf(map).join('').split(Tile.FRUIT_TREE).length - 1 > eaten.length
 
-// The landmark, stone, keeper's thing, fruit tree or keeper's table next to the player, in that order.
+// The landmark, stone, keeper's thing, fruit tree or keeper's table on these spots, in that order.
 // Day stones (readings with a puzzle) only answer once the player has examined the altar that holds the gems.
-export function interactable(state) {
-  const around = besides(state).map(({ x, y }) => tileAt(state.map, x, y))
+function reachable(state, spots) {
+  const around = spots.map(({ x, y }) => tileAt(state.map, x, y))
   const npc = around.find((tile) => isNpc(state.map, tile))
   if (npc) return npc
   const altar = altarOf(state.map)
   const unlocked = !altar || state.visited.includes(altar)
   const stone = around.find((tile) => isReading(state.map, tile) && (unlocked || !readingsOf(state.map)[tile].puzzle))
   const clue = around.find((tile) => isClue(state.map, tile))
-  return stone ?? clue ?? (fruitBeside(state) && Tile.FRUIT_TREE) ?? (gemOnTable(state) && around.includes(Tile.TABLE) ? Tile.TABLE : undefined)
+  const fruit = spots.some((spot) => isFruit(state, spot))
+  return stone ?? clue ?? (fruit ? Tile.FRUIT_TREE : undefined) ?? (gemOnTable(state) && around.includes(Tile.TABLE) ? Tile.TABLE : undefined)
 }
+// What the player faces comes first, then anything beside them.
+export const interactable = (state) => reachable(state, [faced(state)]) ?? reachable(state, besides(state))
 
 function talk(state) {
   const tile = interactable(state)

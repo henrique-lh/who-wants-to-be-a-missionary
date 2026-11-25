@@ -266,7 +266,7 @@ function drawCell({ sheet: from, index }, x, y) {
   ctx.drawImage(from.image, column * (TILE + from.gap), row * (TILE + from.gap), TILE, TILE, x, y, TILE, TILE)
 }
 
-function drawPlayer(player, x, y) {
+function drawPlayer({ player, facing }, x, y) {
   const walking = held.length > 0 && state.mode === Mode.MAP
   const frame = walking ? WALK_FRAMES[Math.floor((player.x + player.y) * 2) & 3] : 0
   const sprite = cell(SPRITES, FACING_COLUMN[facing] * 3 + frame)
@@ -373,7 +373,7 @@ function drawMap(state) {
   drawSerpents(map, camX, camY)
   const playerLeft = snap((player.x - camX) * TILE)
   const playerTop = snap((player.y - camY) * TILE)
-  drawPlayer(player, playerLeft, playerTop)
+  drawPlayer(state, playerLeft, playerTop)
   drawAltar(state, camX, camY, { x: playerLeft + 8, y: playerTop + 6 })
   if (gemOnTable(state)) {
     const table = findTile(map, Tile.TABLE)
@@ -660,7 +660,6 @@ let state = restore(JSON.parse(sessionStorage.getItem(SAVE_KEY)))
 // What was already open when the page loaded is drawn finished. Only what opens during play is animated.
 seenAt = Object.fromEntries(state.opened.flatMap((door) => [door, door.toLowerCase()]).map((tile) => [tile, -Infinity]))
 let held = []
-let facing = Key.DOWN
 let lastFrame = 0
 let fade = null
 let page = 0
@@ -671,7 +670,6 @@ function frame(now) {
   const direction = held.at(-1)
   const before = state
   if (direction && state.mode === Mode.MAP) {
-    facing = direction
     state = update(state, direction, elapsed / STEP_MS)
   }
   if (state.map !== before.map) fade = { from: before, at: now }
