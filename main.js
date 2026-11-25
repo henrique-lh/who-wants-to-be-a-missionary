@@ -41,7 +41,8 @@ const OBJECTS = {
   [Tile.TABLE]: [rpg(20, 6)],
 }
 // Landmarks, and the keepers' things beside their houses: a notebook of stars, a lamp, an axe in a stump, a barrel.
-const LANDMARKS = { a: rpg(48, 16), b: rpg(50, 16), d: rpg(50, 16), N: rpg(42, 15), L: rpg(52, 17), P: rpg(53, 21), Q: rpg(23, 0) }
+const BIG_STONE = rpg(50, 16)
+const LANDMARKS = { a: rpg(48, 16), b: BIG_STONE, d: BIG_STONE, N: rpg(42, 15), L: rpg(52, 17), P: rpg(53, 21), Q: rpg(23, 0) }
 // A landmark that takes a block of tiles is one image, cut into a cell per tile.
 const BIG_LANDMARKS = { c: sheet('assets/knowledge-tree.png', 4) }
 // A tall tree stands on two tiles of the same character: the upper one is its top.
@@ -141,6 +142,8 @@ const houseQuarter = (map, x, y) => {
   const row = isHouse(map, tileAt(map, x, y - 1)) ? TILE : 0
   return HOUSE.slice(row, row + TILE).map((line) => line.slice(column, column + TILE))
 }
+// Lit lines carved on a big stone whose puzzle is solved.
+const INSCRIBED = [...Array(6).fill(''), '.....yy.yyy.....', '', '.....yyy.yy.....', '', '.....y.yyy......']
 // A lit mark on a day stone that was filled in.
 const LIT = [...Array(8).fill(''), '........yy......', '.......ywwy.....', '.......ywwy.....', '........yy......']
 // One color per gem, in the order of the pedestals' needs. Placed gems fly one by one into a ring of sockets.
@@ -363,6 +366,7 @@ function drawMap(state) {
       if (isHouseDoor(map, { x: mapX, y: mapY }) && isShut(state, map)) drawPixels(CLOSED_DOOR, left + CLOSED_DOOR_AT.x, top + CLOSED_DOOR_AT.y)
       if (isTrail(map, tile)) drawPixels(SIGNPOST, left, top)
       if (isLit(state, tile)) drawPixels(LIT, left, top)
+      if (LANDMARKS[tile] === BIG_STONE && opened.includes(tile.toUpperCase())) drawPixels(INSCRIBED, left, top)
       if (isNpc(map, tile) && DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
       if (isDoor(map, tile) && !opened.includes(tile)) drawPixels(FLAMING_SWORD, left, top)
     }
