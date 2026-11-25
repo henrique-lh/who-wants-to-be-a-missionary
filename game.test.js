@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { ATE_LINES, CHAPTERS, LINKS, MapId, PAGE_TITLES, VERSES } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, axisOf, isLinked, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, KEEPERS_ROW, keepersOf, isNpc, isReading, linksOf, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
+  BOOKS, GEM_SLOTS, axisOf, isLinked, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, KEEPERS_ROW, keepersOf, isNpc, isReading, linksOf, pagesOf, readSave, restore, shardsOf, StartOption, startMenu, chooseStart, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -485,6 +485,25 @@ assert.equal(resumed.puzzle, null)
 assert.deepEqual(resumed.player, atTree.player)
 assert.equal(restore(JSON.parse(JSON.stringify(asked))).mode, Mode.MAP)
 assert.deepEqual(restore(null), initialState())
+// a save file that is missing, empty or broken is no save, so the game offers only Novo jogo
+for (const text of [null, '', '{"map":', '3', 'null']) assert.equal(readSave(text), null, `${text} is no save`)
+// a save written by an older build, before the keepers, the landmarks and the bridge were kept, still continues
+const { visited: _v, expelled: _e, outside: _o, facing: _f, gems: _g, ...older } = reader
+assert.deepEqual(readSave(JSON.stringify(older)), { ...reader, visited: [], facing: Key.DOWN })
+// without a save the start menu has Novo jogo only, and it starts the prologue
+const fresh = startMenu(null)
+assert.deepEqual(fresh.options, [StartOption.NEW])
+assert.deepEqual(chooseStart(fresh, Key.CONFIRM).chosen, initialState())
+// with a save, Continuar comes first and resumes it; Novo jogo asks first, and cancelling keeps the save
+const withSave = startMenu(readSave(JSON.stringify(reader)))
+assert.deepEqual(withSave.options, [StartOption.CONTINUE, StartOption.NEW])
+assert.deepEqual(chooseStart(withSave, Key.CONFIRM).chosen, reader)
+const askedNew = chooseStart(chooseStart(withSave, Key.DOWN), Key.CONFIRM)
+assert.equal(askedNew.confirming, true)
+assert.equal(askedNew.chosen, undefined)
+assert.deepEqual(chooseStart(askedNew, Key.CONFIRM).chosen, initialState())
+assert.deepEqual(chooseStart(askedNew, Key.CANCEL), { ...askedNew, confirming: false })
+assert.equal(chooseStart(chooseStart(withSave, Key.UP), Key.UP).cursor, 0)
 // an open notebook is not resumed after a reload
 assert.equal(restore(JSON.parse(JSON.stringify(opened))).mode, Mode.MAP)
 // a reload keeps the game: the state survives being stored as text
