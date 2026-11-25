@@ -386,10 +386,10 @@ const back = update(update(reading, Key.DOWN), Key.NOTEBOOK)
 assert.equal(back.mode, Mode.PUZZLE)
 assert.deepEqual(back.puzzle, puzzle.puzzle)
 
-// the notebook is a shelf with one book per area; in an area it opens on that area's book
+// the notebook is a shelf with one book per area; C always opens it on the shelf
 assert.deepEqual(BOOKS, AREAS)
-assert.equal(reading.notebook.book, MapId.CREATION)
-assert.equal(update(orchard, Key.NOTEBOOK).notebook.book, MapId.FALL)
+assert.equal(reading.notebook.book, null)
+assert.equal(update(orchard, Key.NOTEBOOK).notebook.book, null)
 const shelf = update(home, Key.NOTEBOOK)
 assert.equal(shelf.notebook.book, null)
 // Z opens the book under the cursor, X goes back to the shelf and then out, C closes from anywhere

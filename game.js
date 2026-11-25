@@ -164,7 +164,7 @@ export function restore(stored) {
 
 export function update(state, key, distance = 1) {
   if (key === Key.NOTEBOOK && (state.mode === Mode.MAP || state.mode === Mode.PUZZLE)) {
-    return { ...state, mode: Mode.NOTEBOOK, notebook: { book: BOOKS.includes(state.map) ? state.map : null, cursor: 0, back: state.mode } }
+    return { ...state, mode: Mode.NOTEBOOK, notebook: { book: null, cursor: 0, back: state.mode } }
   }
   switch (state.mode) {
     case Mode.NOTEBOOK: return browse(state, key)
