@@ -76,6 +76,16 @@ export const foundPagesOf = (state, book) => pagesOf(state, book).filter(({ foun
 // A page's links name the page at their other end, which stays a clue until a checked batch makes the link firm.
 export const linksOf = ({ linked }, ref) =>
   LINKS.filter(({ refs }) => refs.includes(ref)).map(({ id, refs, note }) => ({ ref: refs.find((end) => end !== ref), note, firm: linked.includes(id) }))
+// The board lays every page of every book on a grid, a block of columns per book, at its place in Bible order, so a page keeps its
+// spot as the board fills in. Found pages are cards. A page not found yet shows as "?" once a found page's note points to it.
+export const BOARD_COLUMNS = 3
+export function cardsOf(state) {
+  const found = BOOKS.flatMap((book) => foundPagesOf(state, book)).map(({ ref }) => ref)
+  const clued = found.flatMap((ref) => linksOf(state, ref).map((link) => link.ref))
+  return BOOKS.flatMap((book, block) => pagesOf(state, book).map((page, index) =>
+    ({ ...page, book, x: block * BOARD_COLUMNS + (index % BOARD_COLUMNS), y: Math.floor(index / BOARD_COLUMNS) })))
+    .filter(({ found, ref }) => found || clued.includes(ref))
+}
 // One gem per area the valley leads to: the map of an area that is built, or nothing for one that is not.
 export const GEM_SLOTS = Object.values(CHAPTERS[MapId.VALLEY].trails).map(({ map }) => map ?? null)
 
@@ -230,16 +240,41 @@ function visit(before, letter) {
   return say(state, puzzle.introLines, { mode: Mode.PUZZLE, puzzle: opening(letter, puzzle) })
 }
 
+// The shelf lists the books and, under them, the board.
 function browse(state, key) {
   const { notebook } = state
-  const { book } = notebook
-  if (key === Key.NOTEBOOK || (key === Key.CANCEL && !book)) return { ...state, mode: notebook.back, notebook: null }
-  if (key === Key.CANCEL) return { ...state, notebook: { ...notebook, book: null, cursor: BOOKS.indexOf(book) } }
+  const { book, board } = notebook
+  if (key === Key.NOTEBOOK || (key === Key.CANCEL && !book && !board)) return { ...state, mode: notebook.back, notebook: null }
+  if (key === Key.CANCEL) return { ...state, notebook: { ...notebook, book: null, board: false, cursor: board ? BOOKS.length : BOOKS.indexOf(book) } }
+  if (board) return onBoard(state, key)
+  if (key === Key.CONFIRM && !book && notebook.cursor === BOOKS.length) {
+    return { ...state, notebook: { ...notebook, board: true, card: cardsOf(state).find(({ found }) => found)?.ref ?? null } }
+  }
   if (key === Key.CONFIRM && !book) return { ...state, notebook: { ...notebook, book: BOOKS[notebook.cursor], cursor: 0 } }
-  const pages = book ? foundPagesOf(state, book) : BOOKS
-  if (key === Key.CONFIRM && pages.length) return propose(state, pages[notebook.cursor].ref)
-  if ((key !== Key.UP && key !== Key.DOWN) || !pages.length) return state
-  return { ...state, notebook: { ...notebook, cursor: (notebook.cursor + (key === Key.UP ? -1 : 1) + pages.length) % pages.length } }
+  const rows = book ? foundPagesOf(state, book).length : BOOKS.length + 1
+  if ((key !== Key.UP && key !== Key.DOWN) || !rows) return state
+  return { ...state, notebook: { ...notebook, cursor: (notebook.cursor + (key === Key.UP ? -1 : 1) + rows) % rows } }
+}
+
+// An arrow goes to the nearest card that way, preferring one in line with the card the cursor is on.
+function nearest(cards, from, [dx, dy]) {
+  const scored = cards.map((card) => {
+    const along = (card.x - from.x) * dx + (card.y - from.y) * dy
+    const across = Math.abs((card.x - from.x) * dy) + Math.abs((card.y - from.y) * dx)
+    return { card, score: along > 0 ? along + 2 * across : Infinity }
+  })
+  const [best] = scored.sort((a, b) => a.score - b.score)
+  return best?.score < Infinity ? best.card : undefined
+}
+
+function onBoard(state, key) {
+  const { notebook } = state
+  const cards = cardsOf(state).filter(({ found }) => found)
+  const at = cards.find(({ ref }) => ref === notebook.card)
+  if (!at) return state
+  if (key === Key.CONFIRM) return propose(state, at.ref)
+  const next = STEP[key] && nearest(cards, at, STEP[key])
+  return next ? { ...state, notebook: { ...notebook, card: next.ref } } : state
 }
 
 // Links are proposed one pair of pages at a time, and checked in batches of three: the player learns how many are right, not which.

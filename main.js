@@ -1,7 +1,7 @@
-import { CHAPTERS, MapId, PuzzleType, quote } from './bible.js'
+import { CHAPTERS, LINKS, MapId, PuzzleType, quote } from './bible.js'
 import {
-  BATCH, BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
-  linksOf, pagesOf, puzzleOf, puzzlesOf,
+  BATCH, BOARD_COLUMNS, BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
+  cardsOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
   readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
@@ -453,8 +453,8 @@ function drawChoices(definition, puzzle, afterPrompt) {
   rows.reduce((top, row, index) => drawText(`${index === puzzle.cursor ? '>' : ' '} ${row}`, 10, top + 2, 220), afterPicked + 2)
 }
 
-// Three titles leave eight rows under the list: the longest verse takes seven, and Gênesis 2:16-17 five, plus its two margins.
-const NOTEBOOK_ROWS = 3
+// Four titles leave room under the list for the longest verse, which takes seven rows.
+const NOTEBOOK_ROWS = 4
 const INK = '#000'
 const PAPER = '#f1e2b8'
 const SHEET = '#fffaf0'
@@ -465,6 +465,7 @@ const EMPTY_SHARD = '#dcc893'
 const PAGE = ['ooo.', 'owoo', 'owwo', 'owwo', 'oooo']
 const MISSING_PAGE = ['ppp.', 'p.pp', 'p..p', 'p..p', 'pppp']
 const BOOK = ['oooooo', 'obbbbo', 'obwwbo', 'obbbbo', 'oooooo']
+const BOARD_ICON = ['oooooo', 'ow..wo', 'o.ww.o', 'ow..wo', 'oooooo']
 
 // A sheet of paper with a shadow under it and a torn bottom edge.
 function drawSheet(x, y, width, height) {
@@ -513,8 +514,10 @@ function drawShelf(state) {
   ctx.fillText('Caderno (C fecha)', 10, 10)
   ctx.fillText('Gemas', 10, 24)
   ctx.fillText('Livros', 10, 56)
-  BOOKS.forEach((book, row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '}    ${CHAPTERS[book].title}`, 10, 68 + row * 20))
-  ctx.fillText('Z: abrir o livro', 10, 144)
+  const shelved = [...BOOKS.map((book) => CHAPTERS[book].title), 'Quadro de ligações']
+  shelved.forEach((title, row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '}    ${title}`, 10, 68 + row * 20))
+  drawPixels(BOARD_ICON, 17, 69 + BOOKS.length * 20)
+  ctx.fillText('Z: abrir', 10, 144)
   GEM_SLOTS.forEach((map, slot) => drawAreaGem(state, map, 16 + slot * 14, 41, 5))
   BOOKS.forEach((book, row) => {
     drawPixels(BOOK, 17, 69 + row * 20)
@@ -531,32 +534,87 @@ function drawBook(state) {
   const listed = pages.slice(first, first + NOTEBOOK_ROWS)
   const gem = gemOf(book)
   drawPage()
-  if (pages.length) drawSheet(7, 64, 226, 86)
+  if (pages.length) drawSheet(7, 78, 226, 70)
   ctx.fillStyle = INK
   ctx.fillText(`${CHAPTERS[book].title} (X: livros)`, 10, 10)
   if (gem) ctx.fillText(gem, 202, 30)
-  if (!pages.length) ctx.fillText('Nenhuma página ainda.', 10, 36)
-  listed.forEach(({ title, ref }, row) =>
-    ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${title}${ref === notebook.picked ? ' *' : ''}`, 10, 36 + row * LINE))
-  ctx.fillText(proposalOf(state), 70, 24)
-  // shortcut: the margins sit under the verse on its sheet, which has room for the two links of Gênesis 2:16-17; page the sheet once
-  // a linked page needs more rows.
-  const belowVerse = pages.length ? drawText(quote(pages[cursor].ref), 10, 68, 220) : 0
-  if (pages.length) linksOf(state, pages[cursor].ref).reduce((top, link) => drawText(marginOf(link), 10, top + 2, 220), belowVerse)
-  listed.forEach((_, row) => drawPixels(PAGE, 17, 37 + row * LINE))
+  if (!pages.length) ctx.fillText('Nenhuma página ainda.', 10, 40)
+  listed.forEach(({ title }, row) => ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${title}`, 10, 40 + row * LINE))
+  if (pages.length) drawText(quote(pages[cursor].ref), 10, 82, 220)
+  listed.forEach((_, row) => drawPixels(PAGE, 17, 41 + row * LINE))
   const altar = altarOf(book)
   const needs = altar ? puzzlesOf(book)[altar].needs : []
   if (altar && !opened.includes(altar.toUpperCase()) && needs.some((need) => read.includes(need))) drawDayGems(needs, read, 14, 26)
   if (gem) drawAreaGem(state, book, 217, 19, 8)
 }
 
-const marginOf = ({ ref, note, firm }) => (firm ? `Margem, ${ref}: ${note}` : `Margem: ${note}`)
-const proposalOf = ({ notebook, proposed }) =>
-  notebook.picked ? `* Ligar ${notebook.picked} a...` : `Z: propor ligação (${proposed.length} de ${BATCH})`
+// The board, after the Outer Wilds ship log: a block per book, a card per page found, a solid line for each firm link and a
+// dashed one for each proposal. Under it, the elder's notes on the card under the cursor.
+// shortcut: two blocks side by side fill the page; scroll the board once a third area is built.
+const AREA_COLORS = { [MapId.CREATION]: '#c8922a', [MapId.FALL]: '#b83248' }
+const CARD = { width: 32, height: 11, step: 36, rowStep: 20 }
+const shortRef = (ref) => ref.replace(/^\S+ /, '')
+const cardAt = ({ x, y }) => ({
+  left: 11 + Math.floor(x / BOARD_COLUMNS) * 116 + (x % BOARD_COLUMNS) * CARD.step,
+  top: 34 + y * CARD.rowStep,
+})
+const hookOf = (card) => ({ x: cardAt(card).left + CARD.width / 2, y: cardAt(card).top + CARD.height + 1 })
+
+// A link hangs like a string from the bottom of one card to the bottom of the other, so it shows between cards side by side.
+function drawLink(from, to, dashed) {
+  const [start, end] = [hookOf(from), hookOf(to)]
+  ctx.strokeStyle = INK
+  ctx.fillStyle = INK
+  ctx.setLineDash(dashed ? [2, 2] : [])
+  ctx.beginPath()
+  ctx.moveTo(start.x, start.y)
+  ctx.quadraticCurveTo((start.x + end.x) / 2, Math.max(start.y, end.y) + 14, end.x, end.y)
+  ctx.stroke()
+  ctx.setLineDash([])
+  for (const { x, y } of [start, end]) ctx.fillRect(x - 1, y - 1, 3, 2)
+}
+
+function drawCard(card, { picked, under }) {
+  const { left, top } = cardAt(card)
+  const color = AREA_COLORS[card.book]
+  if (under) {
+    ctx.fillStyle = INK
+    ctx.fillRect(left - 2, top - 2, CARD.width + 4, CARD.height + 4)
+  }
+  ctx.fillStyle = color
+  ctx.fillRect(left - 1, top - 1, CARD.width + 2, CARD.height + 2)
+  ctx.fillStyle = picked ? color : card.found ? SHEET : PAPER
+  ctx.fillRect(left, top, CARD.width, CARD.height)
+  ctx.fillStyle = picked ? SHEET : card.found ? INK : color
+  ctx.fillText(card.found ? shortRef(card.ref) : '   ?', left + 2, top + 2)
+}
+
+function drawBoard(state) {
+  const { notebook, proposed, linked } = state
+  const cards = cardsOf(state)
+  const byRef = (ref) => cards.find((card) => card.ref === ref)
+  drawPage()
+  ctx.fillText('Quadro (X: estante)', 10, 10)
+  ctx.fillText(notebook.picked ? `Ligar ${shortRef(notebook.picked)} a...` : `Z: ligar (${proposed.length} de ${BATCH})`, 130, 10)
+  BOOKS.forEach((book, block) => {
+    const left = 8 + block * 116
+    ctx.strokeStyle = AREA_COLORS[book]
+    ctx.strokeRect(left + 0.5, 22.5, 110, 86)
+    ctx.fillStyle = AREA_COLORS[book]
+    ctx.fillText(CHAPTERS[book].title, left + 3, 24)
+  })
+  cards.forEach((card) => drawCard(card, { picked: card.ref === notebook.picked, under: card.ref === notebook.card }))
+  LINKS.filter(({ id }) => linked.includes(id)).forEach(({ refs: [from, to] }) => drawLink(byRef(from), byRef(to), false))
+  proposed.forEach(([from, to]) => drawLink(byRef(from), byRef(to), true))
+  ctx.fillStyle = INK
+  if (!notebook.card) return ctx.fillText('Nenhuma página ainda.', 10, 113)
+  const notes = linksOf(state, notebook.card).map(({ ref, note, firm }) => (firm ? `Ligada a ${ref}: ${note}` : `O ancião anotou: ${note}`))
+  notes.reduce((top, note) => drawText(note, 10, top + 2, 220), drawText(notebook.card, 10, 113, 220))
+}
 
 const gemOf = (map) => Object.values(puzzlesOf(map)).find((landmark) => landmark.gem)?.gem
 
-const drawNotebook = (state) => (state.notebook.book ? drawBook(state) : drawShelf(state))
+const drawNotebook = (state) => (state.notebook.board ? drawBoard(state) : state.notebook.book ? drawBook(state) : drawShelf(state))
 
 // The dialogue box holds five rows. A longer line is shown a page at a time, and Z turns the page.
 const DIALOGUE_ROWS = 5
