@@ -1,6 +1,6 @@
 import { CHAPTERS, LINKS, MapId, PuzzleType, quote } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isBridgeUp, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isEaten, isBridgeUp, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
   axisOf, isLinked, KEEPERS_ROW, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
   readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
@@ -65,6 +65,7 @@ const WATER_RIPPLE = '#8cc9f0'
 const RIPPLE_MS = 700
 // The summit is seen at night.
 const NIGHT = 'rgba(20, 24, 70, 0.45)'
+const MIST = 'rgba(235, 240, 245, 0.85)'
 const NEIGHBORS = [[0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]]
 // Hand-drawn pixels, one character per pixel. '.' is transparent.
 const PIXEL_COLORS = {
@@ -75,8 +76,8 @@ const CHERUB = [
   '..yyyowwwwoyyy..', '..yyowwwwwwoyy..', '...yowwwwwwoy...', '....owwwwwwo....', '....owwwwwwo....', '...owwwwwwwwo...',
   '...owwwwwwwwo...', '...oooooooooo...', '....oo....oo....',
 ]
-// Landmarks and stones drawn by hand: the cherub that guards the orchard's keeper, and the angels that guard the tree of life.
-const DRAWN_LANDMARKS = { e: CHERUB, V: CHERUB }
+// Stones drawn by hand: the angels on the orchard's far bank.
+const DRAWN_LANDMARKS = { V: CHERUB }
 // A lock that is the door tile of a house: the house is drawn over it, boarded up until the lock opens.
 const DOOR_LOCKS = new Set(['k'])
 // Wooden planks over the doorway of the house's bottom-left quarter, while the keeper's house is shut.
@@ -213,7 +214,7 @@ function tileCells(state, tile, x, y) {
   const { map } = state
   if (isWet(map, x, y)) return []
   if (SURFACES[tile]) return variantOf(SURFACES[tile], x, y)
-  if (tile === Tile.PATH || tile === Tile.SPAWN || tile === Tile.FAR_BANK || isTrail(map, tile) || isDoor(map, tile)) return [PATH]
+  if (tile === Tile.PATH || tile === Tile.SPAWN || tile === Tile.FAR_BANK || isTrail(map, tile)) return [PATH]
   if (tile === Tile.EXIT) return [EXIT]
   const ground = SURFACES[surfaceKind(map, x, y)][0]
   if (OBJECTS[tile]) return [...ground, variantOf(OBJECTS[tile], x, y)]
@@ -354,6 +355,15 @@ function drawCarried({ map, read, opened }) {
 const drawDayGems = (needs, read, x, y) =>
   needs.forEach((need, index) => (read.includes(need) ? drawGem(GEM_COLORS[index], x + index * 7, y) : drawSocket(x + index * 7, y)))
 
+// Once the player is across, mist covers the garden west of the river, and the flaming sword guards the garden's end of the
+// bridge (Gênesis 3:24).
+function drawClosedGarden(map, camX, camY) {
+  const bridge = findTile(map, Tile.BRIDGE)
+  ctx.fillStyle = MIST
+  ctx.fillRect(0, 0, snap((bridge.x - camX) * TILE), VIEW_H * TILE)
+  drawPixels(FLAMING_SWORD, snap((bridge.x - 1 - camX) * TILE), snap((bridge.y - camY) * TILE))
+}
+
 function drawMap(state) {
   const { map, opened, player } = state
   const rows = rowsOf(map)
@@ -379,10 +389,10 @@ function drawMap(state) {
       if ((isNpc(map, tile) || isReading(map, tile)) && DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
       if (tile === Tile.LIFE_TREE) drawPixels(GOLDEN_FRUITS, left, top)
       if (tile === Tile.BRIDGE && isBridgeUp(state)) drawPixels(PLANKS, left, top)
-      if (isDoor(map, tile) && !opened.includes(tile)) drawPixels(FLAMING_SWORD, left, top)
     }
   }
   drawSerpents(map, camX, camY)
+  if (state.expelled && isBridgeUp(state)) drawClosedGarden(map, camX, camY)
   const playerLeft = snap((player.x - camX) * TILE)
   const playerTop = snap((player.y - camY) * TILE)
   drawPlayer(state, playerLeft, playerTop)
