@@ -539,7 +539,8 @@ function drawBook(state) {
   listed.forEach(({ title }, row) => ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${title}`, 10, 40 + row * LINE))
   // shortcut: the margins sit under the verse on its sheet, which has room for one link under the longest linked verse; page the
   // sheet once a page has more.
-  if (pages.length) linksOf(state, pages[cursor].ref).reduce((top, link) => drawText(marginOf(link), 10, top + 2, 220), drawText(quote(pages[cursor].ref), 10, 82, 220))
+  const belowVerse = pages.length ? drawText(quote(pages[cursor].ref), 10, 82, 220) : 0
+  if (pages.length) linksOf(state, pages[cursor].ref).reduce((top, link) => drawText(marginOf(link), 10, top + 2, 220), belowVerse)
   listed.forEach((_, row) => drawPixels(PAGE, 17, 41 + row * LINE))
   const altar = altarOf(book)
   const needs = altar ? puzzlesOf(book)[altar].needs : []
