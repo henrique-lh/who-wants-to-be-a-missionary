@@ -33,16 +33,24 @@ export const VERSES = {
 export const quote = (ref) => `${ref}: "${VERSES[ref]}"`
 
 // The elder's notes in the margins. Each joins two pages, in one book or two, that the text itself joins: a quotation, a fulfilment
-// or the same image named in both. A link's id is what the save keeps once the link is firm.
+// or the same image named in both. A link is complete once both its pages are found.
 export const LINKS = [
   { id: 'ordem', refs: ['Gênesis 2:16-17', 'Gênesis 3:3'], note: 'A ordem de Deus aparece duas vezes, mas as duas não dizem a mesma coisa.' },
   { id: 'morte', refs: ['Gênesis 2:16-17', 'Gênesis 3:4'], note: 'Duas vozes, um "certamente".' },
   { id: 'po', refs: ['Gênesis 2:7', 'Gênesis 3:19'], note: 'O pó de onde o homem foi formado é o pó para onde ele volta.' },
 ]
-export const PROPOSED_LINES = ['Essa ligação já está no caderno.']
-export const checkedLines = ({ right, batch }) => (right === batch
-  ? [`As ${batch} ligações estão certas e ficaram firmes no caderno.`]
-  : [`${right} de ${batch} ligações estão certas.`, 'O ancião não diz quais. As propostas foram apagadas do caderno.'])
+// The summary over each page a region lock hides. Stones carry their own title.
+export const PAGE_TITLES = {
+  'Gênesis 1:31': 'Tudo estava muito bom',
+  'Gênesis 2:7': 'O homem moldado do pó',
+  'Gênesis 2:23': 'Osso dos meus ossos',
+  'Gênesis 2:16-17': 'A ordem de Deus',
+  'Gênesis 3:3': 'O que a mulher respondeu',
+  'Gênesis 3:4': 'O que a serpente respondeu',
+  'Gênesis 3:6': 'Eles comeram do fruto',
+  'Gênesis 3:7': 'Folhas de figueira',
+  'Gênesis 3:23': 'Expulsos do jardim',
+}
 
 export const DONE_LINES = ['Não há mais nada aqui.']
 export const ATE_LINES = ['Você comeu do fruto desta árvore.']
@@ -58,12 +66,14 @@ const hiding = (portion, refs, lines = []) => ({
   ],
 })
 // The lock at the keeper's house takes the shards of the area's region locks and opens the house, where the area's gem waits on
-// the table.
-const keeperLock = ({ shards, gem, missing, solved = [] }) => ({
+// the table. Opening it tells what happened to the keeper after the elder left. The keeper's story is fiction and claims nothing
+// about the Bible.
+const keeperLock = ({ shards, gem, missing, solved = [], keeper }) => ({
   needs: shards,
   missingLines: (count) => [...missing, count === 1 ? 'Ainda falta 1 fragmento.' : `Ainda faltam ${count} fragmentos.`],
   gem,
-  solvedLines: ['Os fragmentos se encaixaram na tranca, e a porta da casa do guardião se abriu.', ...solved],
+  keeper,
+  solvedLines: ['Os fragmentos se encaixaram na tranca, e a porta da casa do guardião se abriu.', ...solved, keeper.fate],
   takenLines: [`Na mesa do guardião, os fragmentos se uniram na gema da ${gem}. Ela tem o seu lugar na estante do caderno.`],
 })
 
@@ -87,7 +97,8 @@ const unbuilt = (place) => ({ closedLines: [`Esta trilha leva ${place}. Ainda n�
 
 // Landmarks give puzzles, keyed by their lowercase letter; the uppercase letter marks them opened, and is the door they open
 // when the map has one. Letters and reading keys are unique across maps, because what is read and opened is not kept per map.
-// Readings are stones the player reads into the notebook. A puzzle only starts once its `needs` are
+// Readings are stones the player reads into the notebook. Clues are the things beside a keeper's house that tell who the keeper
+// was; examining one keeps it with the keeper in the notebook. A puzzle only starts once its `needs` are
 // read (reading keys) or opened (door letters). A landmark without a puzzle type opens when visited with its needs met. ORDER items are listed in the correct order and shuffled
 // on screen; every pick is taken in silence and the order is checked once the last item is placed. A SORT puzzle gives each item to
 // one of its `groups` and checks them all at once, without saying which is wrong. TYPE items are filled in order by
@@ -130,6 +141,16 @@ export const CHAPTERS = {
     introLines: ['A trilha sobe até o cume. É noite, e o céu está aberto sobre você.'],
     exitLines: ['Você desceu do cume e voltou ao vale.'],
     shards: ['A', 'B'],
+    clues: {
+      N: {
+        title: 'Um caderno de estrelas',
+        text: 'Lauro anotava a lápis cada estrela que via do cume, noite após noite. Na última folha, na letra do ancião: "Leia Gênesis 1."',
+      },
+      L: {
+        title: 'Uma lamparina sem pavio',
+        text: 'Está cheia, mas o pavio foi cortado. Num bilhete: "Uma luz aqui em cima se vê do vale todo. Se os chefes virem, eles sobem."',
+      },
+    },
     readings: {
       1: dayStone('primeiro', 'Gênesis 1:3', 'Primeiro dia. Trevas cobriam o abismo, até a primeira palavra.', 'Luz', ['luz']),
       2: dayStone('segundo', 'Gênesis 1:7', 'Segundo dia. Águas em cima, águas embaixo.', 'Céus', [
@@ -180,6 +201,10 @@ export const CHAPTERS = {
         shards: ['A', 'B'],
         gem: 'Criação',
         missing: ['Uma tranca com dois encaixes fecha a casa do guardião. Ela espera os fragmentos que ele escondeu no cume.'],
+        keeper: {
+          name: 'Lauro, o pastor do cume',
+          fate: 'Atrás da porta, um bilhete: "Na noite em que o ancião saiu, vi a lanterna dele subir até o passo. Escondi as páginas e desci com as ovelhas. Os chefes me revistaram na trilha e não acharam nada."',
+        },
       }),
     },
   },
@@ -187,10 +212,20 @@ export const CHAPTERS = {
     title: 'Queda',
     introLines: ['A trilha termina num pomar abandonado.', quote('Gênesis 2:8')],
     exitLines: ['Você deixou o pomar e voltou ao vale.'],
+    expelledLines: ['A ponte afundou no rio atrás de você. O caminho de volta ao pomar se fechou.'],
     shards: ['C', 'D'],
+    clues: {
+      P: {
+        title: 'Um machado num toco',
+        text: 'Cida cortava sozinha a madeira morta do pomar. O machado ficou cravado no toco, com o nome dela no cabo.',
+      },
+      Q: {
+        title: 'Barris de água junto à casa',
+        text: 'Todos cheios, já com lodo. Num bilhete: "Queimaram a casa do Joaquim com os livros dentro. Se vierem aqui, as árvores eu salvo."',
+      },
+    },
     readings: {
       V: { title: 'A árvore da vida', ref: 'Gênesis 2:9' },
-      O: { title: 'A ordem de Deus', ref: 'Gênesis 2:16-17' },
       S: { title: 'O que foi dito à serpente', ref: 'Gênesis 3:14-15' },
       M: { title: 'O que foi dito à mulher', ref: 'Gênesis 3:16' },
       H: { title: 'O que foi dito ao homem', ref: 'Gênesis 3:19' },
@@ -198,8 +233,7 @@ export const CHAPTERS = {
     puzzles: {
       c: {
         type: PuzzleType.CHOICE,
-        needs: ['O'],
-        missingLines: () => ['Uma árvore maior que todas as outras, com uma serpente entre os galhos. Você ainda não leu o que Deus ordenou.'],
+        needs: [],
         // The serpent says only its own words, from Gênesis 3:1 and 3:4.
         introLines: [
           'A árvore do conhecimento do bem e do mal.',
@@ -208,16 +242,17 @@ export const CHAPTERS = {
         ],
         prompt: 'Comer do fruto?',
         items: ['Não', 'Sim'],
-        earlyLines: ['Você não comeu.', 'A ordem de Deus diz mais do que isso. Ela está no seu caderno.'],
+        earlyLines: ['Você não comeu.', 'As outras árvores do pomar ainda têm fruto.'],
         fallLines: [
           'Você comeu do fruto.',
           quote('Gênesis 3:6'),
           quote('Gênesis 3:7'),
           'O que você tinha comido das outras árvores se perdeu. Você está de volta à entrada do pomar.',
         ],
-        ...hiding('Gênesis 3:1-13', ['Gênesis 3:3', 'Gênesis 3:4', 'Gênesis 3:6', 'Gênesis 3:7'], [
+        // Refusing gives the command itself, so the player reads it after living it.
+        ...hiding('Gênesis 2:16 a 3:13', ['Gênesis 2:16-17', 'Gênesis 3:3', 'Gênesis 3:4', 'Gênesis 3:6', 'Gênesis 3:7'], [
           'Você comeu de todas as outras árvores e não comeu desta.',
-          'O relato conta o que Adão e Eva fizeram.',
+          'Junto à árvore estavam a ordem de Deus e o relato do que Adão e Eva fizeram.',
         ]),
       },
       d: {
@@ -247,12 +282,16 @@ export const CHAPTERS = {
           gem: 'Queda',
           missing: [quote('Gênesis 3:24'), 'Um anjo guarda a casa do guardião. Ele espera os fragmentos que o guardião escondeu no pomar.'],
           solved: [quote('Gênesis 3:21'), quote('Gênesis 3:15'), 'O anjo deixou passar. O caminho para o oriente está aberto.'],
+          keeper: {
+            name: 'Cida, a dona do pomar',
+            fate: 'Preso na porta, um bilhete: "O ancião passou aqui na última noite, a caminho do passo. Dias depois os chefes vieram com tochas e não acharam livro nenhum. Fui morar com minha filha, do outro lado do vale."',
+          },
         }),
-        // After its shards, the cherub asks for the orchard's links, firm in the notebook.
+        // After its shards, the cherub asks for the orchard's links, complete on the notebook's board.
         links: ['ordem', 'morte', 'po'],
         unlinkedLines: (count) => [
-          'O anjo não se move. Nas margens do caderno, o ancião ligou páginas do pomar a outras.',
-          count === 1 ? 'Ainda falta 1 ligação firme.' : `Ainda faltam ${count} ligações firmes.`,
+          'O anjo não se move. O ancião ligou páginas do pomar a outras, e o quadro do caderno ainda não tem todas.',
+          count === 1 ? 'Ainda falta 1 ligação.' : `Ainda faltam ${count} ligações.`,
         ],
         closedLines: ['Uma espada flamejante guarda a passagem.'],
       },

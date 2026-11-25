@@ -1,7 +1,7 @@
 import { CHAPTERS, LINKS, MapId, PuzzleType, quote } from './bible.js'
 import {
-  BATCH, BOARD_COLUMNS, BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
-  cardsOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isBridgeUp, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
+  axisOf, isLinked, KEEPERS_ROW, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
   readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
@@ -40,12 +40,22 @@ const OBJECTS = {
   [Tile.DEAD_TREE]: [rpg(27, 9)],
   [Tile.TABLE]: [rpg(20, 6)],
 }
-const LANDMARKS = { a: rpg(48, 16), b: rpg(50, 16), d: rpg(50, 16) }
+// Landmarks, and the keepers' things beside their houses: a notebook of stars, a lamp, an axe in a stump, a barrel.
+const BIG_STONE = rpg(50, 16)
+const LANDMARKS = { a: rpg(48, 16), b: BIG_STONE, d: BIG_STONE, N: rpg(42, 15), L: rpg(52, 17), P: rpg(53, 21), Q: rpg(23, 0) }
+// The stump and the barrel are brown like the dry ground, so they stand on a patch of grass to be seen.
+const ON_GRASS = new Set(['P', 'Q'])
 // A landmark that takes a block of tiles is one image, cut into a cell per tile.
 const BIG_LANDMARKS = { c: sheet('assets/knowledge-tree.png', 4) }
 // A tall tree stands on two tiles of the same character: the upper one is its top.
-const TALL = { V: [rpg(23, 10), rpg(23, 11)] }
+// The tree of life is two of them side by side, hung with golden fruit.
+const TALL = { [Tile.LIFE_TREE]: [rpg(23, 10), rpg(23, 11)] }
+const GOLDEN_FRUITS = ['', '', '', '....yw..........', '....yy......yw..', '............yy..', '', '........yw......', '........yy......']
+// Planks laid across the river while the orchard's bridge is up.
+const PLANKS = ['', '', 'oooooooooooooooo', ...Array(10).fill('pbppbppbppbppbpp'), 'oooooooooooooooo']
 const FRUIT_TREE = rpg(23, 9)
+// Ripe fruit drawn over a fruit tree that was not eaten from, so the trees stand out in the orchard.
+const FRUITS = ['', '', '', '', '..........rw....', '...rw.....rr....', '...rr...........', '.......rw.......', '.......rr...rw..', '............rr..']
 const EATEN_TREE = rpg(13, 9)
 const WATER_SHALLOW = '#6fb8ee'
 const WATER_DEEP = '#4d97dd'
@@ -65,16 +75,13 @@ const CHERUB = [
   '..yyyowwwwoyyy..', '..yyowwwwwwoyy..', '...yowwwwwwoy...', '....owwwwwwo....', '....owwwwwwo....', '...owwwwwwwwo...',
   '...owwwwwwwwo...', '...oooooooooo...', '....oo....oo....',
 ]
-// Landmarks drawn by hand: the cherub that guards the orchard's keeper.
-const DRAWN_LANDMARKS = { e: CHERUB }
-// A lock that is the door tile of a house: the house is drawn over it, with a padlock that glows on the door until it opens.
-const PADLOCK = ['..ll..', '.l..l.', '.l..l.', 'yyyyyy', 'yyooyy', 'yyooyy', 'yyyyyy']
-const DOOR_LOCKS = { k: PADLOCK }
+// Landmarks and stones drawn by hand: the cherub that guards the orchard's keeper, and the angels that guard the tree of life.
+const DRAWN_LANDMARKS = { e: CHERUB, V: CHERUB }
+// A lock that is the door tile of a house: the house is drawn over it, boarded up until the lock opens.
+const DOOR_LOCKS = new Set(['k'])
 // Wooden planks over the doorway of the house's bottom-left quarter, while the keeper's house is shut.
 const CLOSED_DOOR = ['bbbb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bbbb']
 const CLOSED_DOOR_AT = { x: 6, y: 4 }
-const PADLOCK_AT = { x: 5, y: 7 }
-const GLOW_MS = 500
 const FLAMING_SWORD = [
   '.......rr.......', '......ryyr......', '.....ryllyr.....', '......rllr......', '.....ryllyr.....', '......rllr......',
   '.....ryllyr.....', '......rllr......', '.......ll.......', '.......ll.......', '....oooooooo....', '.......oo.......',
@@ -137,12 +144,14 @@ const SIGNPOST = [
   '..ooooooooooo...', '......obo.......', '......obo.......', '......obo.......', '......obo.......', '......obo.......', '.....ooooo......', '................',
 ]
 // A door lock is a landmark letter, so it only counts on a map where that letter is a landmark (the valley's k is a trail).
-const isHouse = (map, tile) => tile === Tile.HOUSE || (Boolean(DOOR_LOCKS[tile]) && isNpc(map, tile))
+const isHouse = (map, tile) => tile === Tile.HOUSE || (DOOR_LOCKS.has(tile) && isNpc(map, tile))
 const houseQuarter = (map, x, y) => {
   const column = isHouse(map, tileAt(map, x - 1, y)) ? TILE : 0
   const row = isHouse(map, tileAt(map, x, y - 1)) ? TILE : 0
   return HOUSE.slice(row, row + TILE).map((line) => line.slice(column, column + TILE))
 }
+// Lit lines carved on a big stone whose puzzle is solved.
+const INSCRIBED = [...Array(6).fill(''), '.....yy.yyy.....', '', '.....yyy.yy.....', '', '.....y.yyy......']
 // A lit mark on a day stone that was filled in.
 const LIT = [...Array(8).fill(''), '........yy......', '.......ywwy.....', '.......ywwy.....', '........yy......']
 // One color per gem, in the order of the pedestals' needs. Placed gems fly one by one into a ring of sockets.
@@ -197,25 +206,25 @@ function surfaceKind(map, x, y) {
   return kinds.find((tile) => tile === Tile.GRASS || tile === Tile.CRACKED || tile === Tile.FLOOR) ?? Tile.GRASS
 }
 
-const isWet = (map, x, y) => tileAt(map, x, y) === Tile.WATER
+const isWet = (map, x, y) => tileAt(map, x, y) === Tile.WATER || tileAt(map, x, y) === Tile.BRIDGE
 const variantOf = (cells, x, y) => cells[mix(x, y, 0) % cells.length]
 
 function tileCells(state, tile, x, y) {
   const { map } = state
-  if (tile === Tile.WATER) return []
+  if (isWet(map, x, y)) return []
   if (SURFACES[tile]) return variantOf(SURFACES[tile], x, y)
-  if (tile === Tile.PATH || tile === Tile.SPAWN || isTrail(map, tile) || isDoor(map, tile)) return [PATH]
+  if (tile === Tile.PATH || tile === Tile.SPAWN || tile === Tile.FAR_BANK || isTrail(map, tile) || isDoor(map, tile)) return [PATH]
   if (tile === Tile.EXIT) return [EXIT]
   const ground = SURFACES[surfaceKind(map, x, y)][0]
   if (OBJECTS[tile]) return [...ground, variantOf(OBJECTS[tile], x, y)]
-  if (LANDMARKS[tile]) return [...ground, LANDMARKS[tile]]
+  if (LANDMARKS[tile]) return [...(ON_GRASS.has(tile) ? [GRASS] : ground), LANDMARKS[tile]]
   if (BIG_LANDMARKS[tile]) {
     const origin = findTile(map, tile)
     return [...ground, cell(BIG_LANDMARKS[tile], (y - origin.y) * BIG_LANDMARKS[tile].columns + x - origin.x)]
   }
   if (TALL[tile]) return [...ground, TALL[tile][tileAt(map, x, y + 1) === tile ? 0 : 1]]
   if (tile === Tile.FRUIT_TREE) return [...ground, isEaten(state, { x, y }) ? EATEN_TREE : FRUIT_TREE]
-  if (isReading(map, tile)) return [...ground, /\d/.test(tile) ? DAY_STONE : SLAB]
+  if (isReading(map, tile) && !DRAWN_LANDMARKS[tile]) return [...ground, /\d/.test(tile) ? DAY_STONE : SLAB]
   return ground
 }
 
@@ -265,7 +274,7 @@ function drawCell({ sheet: from, index }, x, y) {
   ctx.drawImage(from.image, column * (TILE + from.gap), row * (TILE + from.gap), TILE, TILE, x, y, TILE, TILE)
 }
 
-function drawPlayer(player, x, y) {
+function drawPlayer({ player, facing }, x, y) {
   const walking = held.length > 0 && state.mode === Mode.MAP
   const frame = walking ? WALK_FRAMES[Math.floor((player.x + player.y) * 2) & 3] : 0
   const sprite = cell(SPRITES, FACING_COLUMN[facing] * 3 + frame)
@@ -365,14 +374,18 @@ function drawMap(state) {
       if (isHouseDoor(map, { x: mapX, y: mapY }) && isShut(state, map)) drawPixels(CLOSED_DOOR, left + CLOSED_DOOR_AT.x, top + CLOSED_DOOR_AT.y)
       if (isTrail(map, tile)) drawPixels(SIGNPOST, left, top)
       if (isLit(state, tile)) drawPixels(LIT, left, top)
-      if (isNpc(map, tile) && DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
+      if (tile === Tile.FRUIT_TREE && !isEaten(state, { x: mapX, y: mapY })) drawPixels(FRUITS, left, top)
+      if (LANDMARKS[tile] === BIG_STONE && opened.includes(tile.toUpperCase())) drawPixels(INSCRIBED, left, top)
+      if ((isNpc(map, tile) || isReading(map, tile)) && DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
+      if (tile === Tile.LIFE_TREE) drawPixels(GOLDEN_FRUITS, left, top)
+      if (tile === Tile.BRIDGE && isBridgeUp(state)) drawPixels(PLANKS, left, top)
       if (isDoor(map, tile) && !opened.includes(tile)) drawPixels(FLAMING_SWORD, left, top)
     }
   }
   drawSerpents(map, camX, camY)
   const playerLeft = snap((player.x - camX) * TILE)
   const playerTop = snap((player.y - camY) * TILE)
-  drawPlayer(player, playerLeft, playerTop)
+  drawPlayer(state, playerLeft, playerTop)
   drawAltar(state, camX, camY, { x: playerLeft + 8, y: playerTop + 6 })
   if (gemOnTable(state)) {
     const table = findTile(map, Tile.TABLE)
@@ -382,19 +395,6 @@ function drawMap(state) {
     ctx.fillStyle = NIGHT
     ctx.fillRect(0, 0, VIEW_W * TILE, VIEW_H * TILE)
   }
-  drawDoorLocks(state, camX, camY)
-}
-
-// Drawn after the night, so a locked door glows in the dark.
-function drawDoorLocks({ map, opened }, camX, camY) {
-  Object.entries(DOOR_LOCKS).filter(([letter]) => isNpc(map, letter) && !opened.includes(letter.toUpperCase())).forEach(([letter, lock]) => {
-    const door = findTile(map, letter)
-    const left = snap((door.x - camX) * TILE) + PADLOCK_AT.x
-    const top = snap((door.y - camY) * TILE) + PADLOCK_AT.y
-    ctx.fillStyle = `rgba(255, 213, 79, ${0.3 + 0.25 * Math.sin(performance.now() / GLOW_MS)})`
-    ctx.fillRect(left - 1, top - 1, lock[0].length + 2, lock.length + 2)
-    drawPixels(lock, left, top)
-  })
 }
 
 // A small box at the right edge names the buttons for what the player can do now.
@@ -466,6 +466,7 @@ const PAGE = ['ooo.', 'owoo', 'owwo', 'owwo', 'oooo']
 const MISSING_PAGE = ['ppp.', 'p.pp', 'p..p', 'p..p', 'pppp']
 const BOOK = ['oooooo', 'obbbbo', 'obwwbo', 'obbbbo', 'oooooo']
 const BOARD_ICON = ['oooooo', 'ow..wo', 'o.ww.o', 'ow..wo', 'oooooo']
+const KEEPER_ICON = ['..ss..', '..ss..', '.bbbb.', 'b.bb.b', '.b..b.']
 
 // A sheet of paper with a shadow under it and a torn bottom edge.
 function drawSheet(x, y, width, height) {
@@ -514,9 +515,10 @@ function drawShelf(state) {
   ctx.fillText('Caderno (C fecha)', 10, 10)
   ctx.fillText('Gemas', 10, 24)
   ctx.fillText('Livros', 10, 56)
-  const shelved = [...BOOKS.map((book) => CHAPTERS[book].title), 'Quadro de ligações']
+  const shelved = [...BOOKS.map((book) => CHAPTERS[book].title), 'Quadro de ligações', 'Guardiões']
   shelved.forEach((title, row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '}    ${title}`, 10, 68 + row * 20))
   drawPixels(BOARD_ICON, 17, 69 + BOOKS.length * 20)
+  drawPixels(KEEPER_ICON, 17, 69 + KEEPERS_ROW * 20)
   ctx.fillText('Z: abrir', 10, 144)
   GEM_SLOTS.forEach((map, slot) => drawAreaGem(state, map, 16 + slot * 14, 41, 5))
   BOOKS.forEach((book, row) => {
@@ -548,73 +550,84 @@ function drawBook(state) {
   if (gem) drawAreaGem(state, book, 217, 19, 8)
 }
 
-// The board, after the Outer Wilds ship log: a block per book, a card per page found, a solid line for each firm link and a
-// dashed one for each proposal. Under it, the elder's notes on the card under the cursor.
-// shortcut: two blocks side by side fill the page; scroll the board once a third area is built.
-const AREA_COLORS = { [MapId.CREATION]: '#c8922a', [MapId.FALL]: '#b83248' }
-const CARD = { width: 32, height: 11, step: 36, rowStep: 20 }
-const shortRef = (ref) => ref.replace(/^\S+ /, '')
-const cardAt = ({ x, y }) => ({
-  left: 11 + Math.floor(x / BOARD_COLUMNS) * 116 + (x % BOARD_COLUMNS) * CARD.step,
-  top: 34 + y * CARD.rowStep,
-})
-const hookOf = (card) => ({ x: cardAt(card).left + CARD.width / 2, y: cardAt(card).top + CARD.height + 1 })
+// The board, after Chris Harrison's chart of the Bible's cross-references: every page in Bible order on one line, grey until found,
+// and an arc over each complete link, in a colour of the rainbow by how far apart its pages are. Under it, the page under the
+// cursor: its summary and its verse, or the elder's notes on it.
+const BOARD_SKY = '#141428'
+const DIM = '#5a5a78'
+const RAINBOW = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#3949ab', '#8e24aa']
+const AREA_COLORS = { [MapId.CREATION]: '#fdd835', [MapId.FALL]: '#e53935' }
+const AXIS = { left: 12, width: 216, y: 58, arcHeight: 42 }
 
-// A link hangs like a string from the bottom of one card to the bottom of the other, so it shows between cards side by side.
-function drawLink(from, to, dashed) {
-  const [start, end] = [hookOf(from), hookOf(to)]
-  ctx.strokeStyle = INK
-  ctx.fillStyle = INK
-  ctx.setLineDash(dashed ? [2, 2] : [])
+function drawArc(fromX, toX, color, width) {
+  const radius = Math.abs(toX - fromX) / 2
+  ctx.strokeStyle = color
+  ctx.lineWidth = width
   ctx.beginPath()
-  ctx.moveTo(start.x, start.y)
-  ctx.quadraticCurveTo((start.x + end.x) / 2, Math.max(start.y, end.y) + 14, end.x, end.y)
+  ctx.ellipse((fromX + toX) / 2, AXIS.y, radius, Math.min(radius, AXIS.arcHeight), 0, Math.PI, 2 * Math.PI)
   ctx.stroke()
-  ctx.setLineDash([])
-  for (const { x, y } of [start, end]) ctx.fillRect(x - 1, y - 1, 3, 2)
+  ctx.lineWidth = 1
 }
 
-function drawCard(card, { picked, under }) {
-  const { left, top } = cardAt(card)
-  const color = AREA_COLORS[card.book]
-  if (under) {
-    ctx.fillStyle = INK
-    ctx.fillRect(left - 2, top - 2, CARD.width + 4, CARD.height + 4)
-  }
-  ctx.fillStyle = color
-  ctx.fillRect(left - 1, top - 1, CARD.width + 2, CARD.height + 2)
-  ctx.fillStyle = picked ? color : card.found ? SHEET : PAPER
-  ctx.fillRect(left, top, CARD.width, CARD.height)
-  ctx.fillStyle = picked ? SHEET : card.found ? INK : color
-  ctx.fillText(card.found ? shortRef(card.ref) : '   ?', left + 2, top + 2)
-}
+const noteOf = (axis, { ref, note, found }) =>
+  (found ? `${axis.find((page) => page.ref === ref).title} (${ref}): ${note}` : `O ancião anotou: ${note}`)
 
 function drawBoard(state) {
-  const { notebook, proposed, linked } = state
-  const cards = cardsOf(state)
-  const byRef = (ref) => cards.find((card) => card.ref === ref)
+  const { notebook } = state
+  const axis = axisOf(state)
+  const xOf = (ref) => AXIS.left + (axis.findIndex((page) => page.ref === ref) * AXIS.width) / Math.max(1, axis.length - 1)
   drawPage()
-  ctx.fillText('Quadro (X: estante)', 10, 10)
-  ctx.fillText(notebook.picked ? `Ligar ${shortRef(notebook.picked)} a...` : `Z: ligar (${proposed.length} de ${BATCH})`, 130, 10)
-  BOOKS.forEach((book, block) => {
-    const left = 8 + block * 116
-    ctx.strokeStyle = AREA_COLORS[book]
-    ctx.strokeRect(left + 0.5, 22.5, 110, 86)
-    ctx.fillStyle = AREA_COLORS[book]
-    ctx.fillText(CHAPTERS[book].title, left + 3, 24)
+  ctx.fillStyle = BOARD_SKY
+  ctx.fillRect(5, 5, 230, 150)
+  ctx.fillStyle = SHEET
+  ctx.fillText('Quadro (X: estante)', 10, 8)
+  if (notebook.card) ctx.fillText(notebook.notes ? 'Z: versículo' : 'Z: notas', 176, 8)
+  LINKS.filter((link) => isLinked(state, link)).forEach(({ refs }) => {
+    const [from, to] = refs
+    const reach = Math.abs(xOf(to) - xOf(from)) / AXIS.width
+    drawArc(xOf(from), xOf(to), RAINBOW[Math.min(RAINBOW.length - 1, Math.floor(reach * RAINBOW.length))], refs.includes(notebook.card) ? 2 : 1)
   })
-  cards.forEach((card) => drawCard(card, { picked: card.ref === notebook.picked, under: card.ref === notebook.card }))
-  LINKS.filter(({ id }) => linked.includes(id)).forEach(({ refs: [from, to] }) => drawLink(byRef(from), byRef(to), false))
-  proposed.forEach(([from, to]) => drawLink(byRef(from), byRef(to), true))
-  ctx.fillStyle = INK
-  if (!notebook.card) return ctx.fillText('Nenhuma página ainda.', 10, 113)
-  const notes = linksOf(state, notebook.card).map(({ ref, note, firm }) => (firm ? `Ligada a ${ref}: ${note}` : `O ancião anotou: ${note}`))
-  notes.reduce((top, note) => drawText(note, 10, top + 2, 220), drawText(notebook.card, 10, 113, 220))
+  axis.forEach(({ ref, found }) => {
+    ctx.fillStyle = ref === notebook.card ? RAINBOW[2] : found ? SHEET : DIM
+    ctx.fillRect(Math.round(xOf(ref)), AXIS.y + 1, 1, ref === notebook.card ? 6 : found ? 4 : 2)
+  })
+  // Each area's name sits under its pages, grey until every page of it is found.
+  BOOKS.forEach((book) => {
+    const pages = axis.filter((page) => page.book === book)
+    ctx.fillStyle = pages.every(({ found }) => found) ? AREA_COLORS[book] : DIM
+    ctx.fillText(CHAPTERS[book].title, xOf(pages[0].ref), AXIS.y + 8)
+  })
+  ctx.fillStyle = SHEET
+  if (!notebook.card) return ctx.fillText('Nenhuma página ainda.', 10, 76)
+  const page = axis.find(({ ref }) => ref === notebook.card)
+  ctx.fillStyle = RAINBOW[2]
+  ctx.fillText(page.title, 10, 74)
+  ctx.fillStyle = SHEET
+  if (!notebook.notes) return drawText(quote(page.ref), 10, 84, 220)
+  const notes = linksOf(state, page.ref).map((link) => noteOf(axis, link))
+  if (!notes.length) return ctx.fillText('O ancião não anotou nada nesta página.', 10, 84)
+  notes.reduce((top, note) => drawText(note, 10, top, 220) + 2, 84)
 }
 
 const gemOf = (map) => Object.values(puzzlesOf(map)).find((landmark) => landmark.gem)?.gem
 
-const drawNotebook = (state) => (state.notebook.board ? drawBoard(state) : state.notebook.book ? drawBook(state) : drawShelf(state))
+// The keepers met so far, and on a sheet what is known of the one under the cursor.
+function drawKeepers(state) {
+  const keepers = keepersOf(state)
+  drawPage()
+  ctx.fillText('Guardiões (X: estante)', 10, 10)
+  if (!keepers.length) return ctx.fillText('Nenhum guardião ainda.', 10, 26)
+  keepers.forEach(({ name }, row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '} ${name}`, 10, 24 + row * LINE))
+  const top = 28 + keepers.length * LINE
+  drawSheet(7, top, 226, 150 - top)
+  ctx.fillStyle = INK
+  keepers[state.notebook.cursor].known.reduce((y, text) => drawText(text, 10, y, 220) + 3, top + 4)
+}
+
+const drawNotebook = (state) => {
+  const { board, keepers, book } = state.notebook
+  return board ? drawBoard(state) : keepers ? drawKeepers(state) : book ? drawBook(state) : drawShelf(state)
+}
 
 // The dialogue box holds five rows. A longer line is shown a page at a time, and Z turns the page.
 const DIALOGUE_ROWS = 5
@@ -646,7 +659,6 @@ let state = restore(JSON.parse(sessionStorage.getItem(SAVE_KEY)))
 // What was already open when the page loaded is drawn finished. Only what opens during play is animated.
 seenAt = Object.fromEntries(state.opened.flatMap((door) => [door, door.toLowerCase()]).map((tile) => [tile, -Infinity]))
 let held = []
-let facing = Key.DOWN
 let lastFrame = 0
 let fade = null
 let page = 0
@@ -657,7 +669,6 @@ function frame(now) {
   const direction = held.at(-1)
   const before = state
   if (direction && state.mode === Mode.MAP) {
-    facing = direction
     state = update(state, direction, elapsed / STEP_MS)
   }
   if (state.map !== before.map) fade = { from: before, at: now }
