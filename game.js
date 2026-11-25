@@ -37,14 +37,14 @@ export const altarOf = (mapId) =>
 const trailsOf = (mapId) => CHAPTERS[mapId].trails ?? {}
 export const isTrail = (mapId, tile) => Object.hasOwn(trailsOf(mapId), tile)
 // The path tile next to the trail into an area: where the player comes back to the valley.
+const pathBeside = (mapId, { x, y }) =>
+  Object.values(STEP).map(([dx, dy]) => ({ x: x + dx, y: y + dy })).find((spot) => tileAt(mapId, spot.x, spot.y) === Tile.PATH)
 function besideTrail(area) {
   const [letter] = Object.entries(trailsOf(MapId.VALLEY)).find(([, trail]) => trail.map === area)
-  const { x, y } = findTile(MapId.VALLEY, letter)
-  return Object.values(STEP).map(([dx, dy]) => ({ x: x + dx, y: y + dy })).find((spot) => tileAt(MapId.VALLEY, spot.x, spot.y) === Tile.PATH)
+  return pathBeside(MapId.VALLEY, findTile(MapId.VALLEY, letter))
 }
 
 export const isNpc = (mapId, tile) => Object.hasOwn(puzzlesOf(mapId), tile)
-export const isDoor = (mapId, tile) => tile === tile.toUpperCase() && isNpc(mapId, tile.toLowerCase())
 export const isReading = (mapId, tile) => Object.hasOwn(readingsOf(mapId), tile)
 const cluesOf = (mapId) => CHAPTERS[mapId].clues ?? {}
 const isClue = (mapId, tile) => Object.hasOwn(cluesOf(mapId), tile)
@@ -187,8 +187,6 @@ function move(state, key, distance) {
   if (!step) return state
   const next = { x: state.player.x + step[0] * distance, y: state.player.y + step[1] * distance }
   const touched = touching(state.map, next)
-  const closed = touched.find((tile) => isDoor(state.map, tile) && !state.opened.includes(tile))
-  if (closed) return say(state, puzzlesOf(state.map)[closed.toLowerCase()].closedLines)
   const trail = touched.find((tile) => isTrail(state.map, tile))
   if (trail) return enter(state, trailsOf(state.map)[trail])
   const door = key === Key.UP && spotsTouching(next).find((spot) => isHouseDoor(state.map, spot))
@@ -196,8 +194,9 @@ function move(state, key, distance) {
     const outside = { map: state.map, player: { x: door.x, y: door.y + 1 } }
     return { ...state, map: MapId.HOUSE, player: houseEntry(), outside }
   }
+  if (touched.includes(Tile.BRIDGE) && state.expelled) return say(state, CHAPTERS[state.map].guardedLines)
   if (isBlocked(state.map, next) || (touched.includes(Tile.BRIDGE) && !isBridgeUp(state))) return state
-  if (isBridgeUp(state) && touched.every((tile) => tile === Tile.FAR_BANK)) {
+  if (!state.expelled && touched.every((tile) => tile === Tile.FAR_BANK)) {
     return say({ ...state, player: next, expelled: true }, CHAPTERS[state.map].expelledLines)
   }
   if (touched.includes(Tile.EXIT) && state.outside) return { ...state, ...state.outside, outside: null }
@@ -205,9 +204,14 @@ function move(state, key, distance) {
   return { ...state, player: next }
 }
 
-// Once expelled from the orchard, the player comes back to the far bank, on the map that has one.
+// Once expelled from the orchard, the player comes back through the dry land's way out, the last exit of the map with a far bank.
 // shortcut: `expelled` is not kept per map, so only one map may have a bridge; key it by map once a second one does.
-const startOf = ({ expelled }, map) => findTile(map, expelled && rowsOf(map).some((row) => row.includes(Tile.FAR_BANK)) ? Tile.FAR_BANK : Tile.SPAWN)
+function lastExit(mapId) {
+  const y = rowsOf(mapId).findLastIndex((row) => row.includes(Tile.EXIT))
+  return { x: rowsOf(mapId)[y].lastIndexOf(Tile.EXIT), y }
+}
+const startOf = ({ expelled }, map) =>
+  expelled && rowsOf(map).some((row) => row.includes(Tile.FAR_BANK)) ? pathBeside(map, lastExit(map)) : findTile(map, Tile.SPAWN)
 const enter = (state, { map, closedLines }) =>
   map ? say({ ...state, map, player: startOf(state, map) }, CHAPTERS[map].introLines) : say(state, closedLines)
 
@@ -216,10 +220,10 @@ const faced = ({ player, facing }) => ({ x: Math.round(player.x) + STEP[facing][
 // Fruit trees are told apart by where they stand.
 const fruitKey = ({ x, y }) => `${x},${y}`
 export const isEaten = (state, spot) => state.eaten.includes(fruitKey(spot))
-// The orchard's tree asks whether to eat (the map's CHOICE landmark). Its bridge rises once that tree is solved, and sinks for good
-// once the player reaches the far bank. The fruit can be eaten once the player has examined that tree.
+// The orchard's tree asks whether to eat (the map's CHOICE landmark). Its bridge rises once that tree is solved and stays, but once
+// the player reaches the far bank its angels never let them back. The fruit can be eaten once the player has examined that tree.
 const choiceOf = (mapId) => Object.keys(puzzlesOf(mapId)).find((letter) => puzzlesOf(mapId)[letter].type === PuzzleType.CHOICE)
-export const isBridgeUp = (state) => state.opened.includes(choiceOf(state.map)?.toUpperCase()) && !state.expelled
+export const isBridgeUp = (state) => state.opened.includes(choiceOf(state.map)?.toUpperCase())
 const isFruit = (state, spot) =>
   tileAt(state.map, spot.x, spot.y) === Tile.FRUIT_TREE && !isEaten(state, spot) && state.visited.includes(choiceOf(state.map))
 const fruitBeside = (state) => [faced(state), ...besides(state)].find((spot) => isFruit(state, spot))

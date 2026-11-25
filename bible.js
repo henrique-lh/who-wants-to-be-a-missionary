@@ -65,17 +65,21 @@ const hiding = (portion, refs, lines = []) => ({
     `O guardião escondeu aqui as páginas de ${portion}, junto com um fragmento de uma gema maior. As páginas foram para o seu caderno.`,
   ],
 })
-// The lock at the keeper's house takes the shards of the area's region locks and opens the house, where the area's gem waits on
-// the table. Opening it tells what happened to the keeper after the elder left. The keeper's story is fiction and claims nothing
-// about the Bible.
-const keeperLock = ({ shards, gem, missing, solved = [], keeper }) => ({
-  needs: shards,
-  missingLines: (count) => [...missing, count === 1 ? 'Ainda falta 1 fragmento.' : `Ainda faltam ${count} fragmentos.`],
+// The area's last lock opens the keeper's house, where the area's gem waits on the table. Opening it tells what happened to the
+// keeper after the elder left. The keeper's story is fiction and claims nothing about the Bible.
+const keeperHouse = ({ solvedLines, ...lock }, { gem, keeper, opened }) => ({
+  ...lock,
   gem,
   keeper,
-  solvedLines: ['Os fragmentos se encaixaram na tranca, e a porta da casa do guardião se abriu.', ...solved, keeper.fate],
+  solvedLines: [...solvedLines, opened, keeper.fate],
   takenLines: [`Na mesa do guardião, os fragmentos se uniram na gema da ${gem}. Ela tem o seu lugar na estante do caderno.`],
 })
+// A lock on the house itself takes the shards of the area's region locks, with no question of its own.
+const keeperLock = ({ shards, gem, missing, keeper }) => keeperHouse({
+  needs: shards,
+  missingLines: (count) => [...missing, count === 1 ? 'Ainda falta 1 fragmento.' : `Ainda faltam ${count} fragmentos.`],
+  solvedLines: [],
+}, { gem, keeper, opened: 'Os fragmentos se encaixaram na tranca, e a porta da casa do guardião se abriu.' })
 
 // A day stone asks what happened on its day, with a hint and no passage named. The right word lights the stone,
 // gives the player that day's gem and puts the verse in the notebook.
@@ -212,7 +216,12 @@ export const CHAPTERS = {
     title: 'Queda',
     introLines: ['A trilha termina num pomar abandonado.', quote('Gênesis 2:8')],
     exitLines: ['Você deixou o pomar e voltou ao vale.'],
-    expelledLines: ['A ponte afundou no rio atrás de você. O caminho de volta ao pomar se fechou.'],
+    // The angels explain in the narrator's voice; they say no words of their own.
+    expelledLines: [
+      'Dois anjos guardam a margem. Eles explicam: Adão e Eva comeram do fruto que Deus tinha proibido, e por causa desse pecado o homem não pode mais voltar ao jardim.',
+      quote('Gênesis 3:24'),
+    ],
+    guardedLines: ['Os anjos não deixam você voltar. A névoa cobre o jardim.'],
     shards: ['C', 'D'],
     clues: {
       P: {
@@ -255,7 +264,7 @@ export const CHAPTERS = {
           'Junto à árvore estavam a ordem de Deus e o relato do que Adão e Eva fizeram.',
         ]),
       },
-      d: {
+      d: keeperHouse({
         type: PuzzleType.SORT,
         needs: ['S', 'M', 'H'],
         missingLines: (count) => ['Uma pedra rachada pergunta o que foi dito a cada um.', `Você ainda não conhece ${count} das respostas.`],
@@ -274,27 +283,21 @@ export const CHAPTERS = {
           { name: 'mulher', answers: [2, 3] },
           { name: 'homem', answers: [4, 5] },
         ],
-        ...hiding('Gênesis 3:14-24', ['Gênesis 3:23']),
-      },
-      e: {
-        ...keeperLock({
-          shards: ['C', 'D'],
-          gem: 'Queda',
-          missing: [quote('Gênesis 3:24'), 'Um anjo guarda a casa do guardião. Ele espera os fragmentos que o guardião escondeu no pomar.'],
-          solved: [quote('Gênesis 3:21'), quote('Gênesis 3:15'), 'O anjo deixou passar. O caminho para o oriente está aberto.'],
-          keeper: {
-            name: 'Cida, a dona do pomar',
-            fate: 'Preso na porta, um bilhete: "O ancião passou aqui na última noite, a caminho do passo. Dias depois os chefes vieram com tochas e não acharam livro nenhum. Fui morar com minha filha, do outro lado do vale."',
-          },
-        }),
-        // After its shards, the cherub asks for the orchard's links, complete on the notebook's board.
+        // After its readings, the stone asks for the orchard's links, complete on the notebook's board.
         links: ['ordem', 'morte', 'po'],
         unlinkedLines: (count) => [
-          'O anjo não se move. O ancião ligou páginas do pomar a outras, e o quadro do caderno ainda não tem todas.',
+          'A pedra rachada não responde. O ancião ligou páginas do pomar a outras, e o quadro do caderno ainda não tem todas.',
           count === 1 ? 'Ainda falta 1 ligação.' : `Ainda faltam ${count} ligações.`,
         ],
-        closedLines: ['Uma espada flamejante guarda a passagem.'],
-      },
+        ...hiding('Gênesis 3:14-24', ['Gênesis 3:23']),
+      }, {
+        gem: 'Queda',
+        keeper: {
+          name: 'Cida, a dona do pomar',
+          fate: 'Preso na porta, um bilhete: "O ancião passou aqui na última noite, a caminho do passo. Dias depois os chefes vieram com tochas e não acharam livro nenhum. Fui morar com minha filha, do outro lado do vale."',
+        },
+        opened: 'A porta da casa da guardiã se abriu.',
+      }),
     },
   },
   // The room inside every house. It has no stones and no gem slot of its own.
