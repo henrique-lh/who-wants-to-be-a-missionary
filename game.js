@@ -90,6 +90,8 @@ export const pagesOf = ({ read, opened }, book) => [
     (pages?.refs ?? []).map((ref) => ({ title: PAGE_TITLES[ref], ref, found: opened.includes(letter.toUpperCase()) }))),
 ].sort(inBibleOrder)
 export const foundPagesOf = (state, book) => pagesOf(state, book).filter(({ found }) => found)
+// How much colour an area has back: the share of its book's pages found, from 0 (grey) to 1 (complete).
+export const colourOf = (state, book) => foundPagesOf(state, book).length / pagesOf(state, book).length
 // The board lines up every page of every book in Bible order. A link is complete once both its pages are found.
 export const axisOf = (state) => BOOKS.flatMap((book) => pagesOf(state, book).map((page) => ({ ...page, book })))
 const foundRefsOf = (state) => axisOf(state).filter(({ found }) => found).map(({ ref }) => ref)

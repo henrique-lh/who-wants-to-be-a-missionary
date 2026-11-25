@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { ATE_LINES, CHAPTERS, LINKS, MapId, PAGE_TITLES, VERSES } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, axisOf, isLinked, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, KEEPERS_ROW, keepersOf, isNpc, isReading, linksOf, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
+  BOOKS, GEM_SLOTS, axisOf, colourOf, isLinked, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, KEEPERS_ROW, keepersOf, isNpc, isReading, linksOf, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -375,6 +375,10 @@ for (const done of [summitFirst, orchardFirst]) {
   for (const area of AREAS) assert.equal(foundRefs(done, area).length, pagesOf(done, area).length, `${area} book complete`)
   assert.equal(shardsOf(done), 4)
 }
+// the orchard is grey with none of its pages found, partly coloured with some, and in full colour once its book is complete
+assert.equal(colourOf(orchard, MapId.FALL), 0)
+assert(colourOf(harvested, MapId.FALL) > 0 && colourOf(harvested, MapId.FALL) < 1)
+assert.equal(colourOf(orchardDone, MapId.FALL), 1)
 
 // --- the notebook ---
 // it opens inside a puzzle and closes back to it without losing progress
