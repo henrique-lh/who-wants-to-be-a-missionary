@@ -44,6 +44,7 @@ export const PAGE_TITLES = {
   'Gênesis 1:31': 'Tudo estava muito bom',
   'Gênesis 2:7': 'O homem moldado do pó',
   'Gênesis 2:23': 'Osso dos meus ossos',
+  'Gênesis 2:16-17': 'A ordem de Deus',
   'Gênesis 3:3': 'O que a mulher respondeu',
   'Gênesis 3:4': 'O que a serpente respondeu',
   'Gênesis 3:6': 'Eles comeram do fruto',
@@ -211,6 +212,7 @@ export const CHAPTERS = {
     title: 'Queda',
     introLines: ['A trilha termina num pomar abandonado.', quote('Gênesis 2:8')],
     exitLines: ['Você deixou o pomar e voltou ao vale.'],
+    expelledLines: ['A ponte afundou no rio atrás de você. O caminho de volta ao pomar se fechou.'],
     shards: ['C', 'D'],
     clues: {
       P: {
@@ -224,7 +226,6 @@ export const CHAPTERS = {
     },
     readings: {
       V: { title: 'A árvore da vida', ref: 'Gênesis 2:9' },
-      O: { title: 'A ordem de Deus', ref: 'Gênesis 2:16-17' },
       S: { title: 'O que foi dito à serpente', ref: 'Gênesis 3:14-15' },
       M: { title: 'O que foi dito à mulher', ref: 'Gênesis 3:16' },
       H: { title: 'O que foi dito ao homem', ref: 'Gênesis 3:19' },
@@ -232,8 +233,7 @@ export const CHAPTERS = {
     puzzles: {
       c: {
         type: PuzzleType.CHOICE,
-        needs: ['O'],
-        missingLines: () => ['Uma árvore maior que todas as outras, com uma serpente entre os galhos. Você ainda não leu o que Deus ordenou.'],
+        needs: [],
         // The serpent says only its own words, from Gênesis 3:1 and 3:4.
         introLines: [
           'A árvore do conhecimento do bem e do mal.',
@@ -242,16 +242,17 @@ export const CHAPTERS = {
         ],
         prompt: 'Comer do fruto?',
         items: ['Não', 'Sim'],
-        earlyLines: ['Você não comeu.', 'A ordem de Deus diz mais do que isso. Ela está no seu caderno.'],
+        earlyLines: ['Você não comeu.', 'As outras árvores do pomar ainda têm fruto.'],
         fallLines: [
           'Você comeu do fruto.',
           quote('Gênesis 3:6'),
           quote('Gênesis 3:7'),
           'O que você tinha comido das outras árvores se perdeu. Você está de volta à entrada do pomar.',
         ],
-        ...hiding('Gênesis 3:1-13', ['Gênesis 3:3', 'Gênesis 3:4', 'Gênesis 3:6', 'Gênesis 3:7'], [
+        // Refusing gives the command itself, so the player reads it after living it.
+        ...hiding('Gênesis 2:16 a 3:13', ['Gênesis 2:16-17', 'Gênesis 3:3', 'Gênesis 3:4', 'Gênesis 3:6', 'Gênesis 3:7'], [
           'Você comeu de todas as outras árvores e não comeu desta.',
-          'O relato conta o que Adão e Eva fizeram.',
+          'Junto à árvore estavam a ordem de Deus e o relato do que Adão e Eva fizeram.',
         ]),
       },
       d: {

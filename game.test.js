@@ -242,14 +242,25 @@ const { puzzles: orchardPuzzles, readings: orchardStones } = CHAPTERS[MapId.FALL
 const fruitTrees = positionsOf(MapId.FALL, Tile.FRUIT_TREE)
 
 // the orchard has no day stones, so its stones speak at once
-assert.equal(interactable(besideStone(orchard, 'O')), 'O')
+assert.equal(interactable(besideStone(orchard, 'S')), 'S')
 
-// the tree puzzle needs God's command, read in the orchard
-assert.deepEqual(visitLandmark(orchard, 'c').dialogue.lines, orchardPuzzles.c.missingLines(1))
+// the big tree asks at once: the serpent speaks before the choice, and the big tree is solid on every tile it takes
+assert(positionsOf(MapId.FALL, 'c').length > 1, 'the big tree takes several tiles')
+const asked = visitLandmark(orchard, 'c')
+assert.deepEqual(asked.dialogue.lines, orchardPuzzles.c.introLines)
+const atTree = finishDialogue(asked)
+assert.equal(atTree.mode, Mode.PUZZLE)
+assert.deepEqual(visibleItems(atTree.puzzle).map((item) => orchardPuzzles.c.items[item]), ['Não', 'Sim'])
+// refusing before eating from every other tree opens nothing
+const refusedEarly = update(atTree, Key.CONFIRM)
+assert.deepEqual(refusedEarly.dialogue.lines, orchardPuzzles.c.earlyLines)
+assert.deepEqual(finishDialogue(refusedEarly).opened, [])
+assert.equal(finishDialogue(refusedEarly).mode, Mode.MAP)
 
-// Z beside a fruit tree eats from it once; after that the tree no longer answers
+// the fruit can only be eaten once the big tree was examined; then Z beside a fruit tree eats from it once
 assert(fruitTrees.length >= 5, 'five fruit trees in the orchard')
-const reader = readStone(orchard, 'O')
+assert.equal(interactable({ ...orchard, player: openBeside(MapId.FALL, fruitTrees[0]) }), undefined)
+const reader = readStone(finishDialogue(refusedEarly), 'S')
 const underFruit = { ...reader, player: openBeside(MapId.FALL, fruitTrees[0]) }
 assert.equal(interactable(underFruit), Tile.FRUIT_TREE)
 const ate = update(underFruit, Key.CONFIRM)
@@ -261,33 +272,42 @@ const eatAll = (state) =>
   fruitTrees.reduce((fed, tree) => ({ ...finishDialogue(update({ ...fed, player: openBeside(MapId.FALL, tree) }, Key.CONFIRM)), player: fed.player }), state)
 assert.equal(eatAll(reader).eaten.length, fruitTrees.length)
 
-// the big tree is solid on every tile it takes, and with the command read the serpent speaks before the choice
-assert(positionsOf(MapId.FALL, 'c').length > 1, 'the big tree takes several tiles')
-const asked = visitLandmark(reader, 'c')
-assert.deepEqual(asked.dialogue.lines, orchardPuzzles.c.introLines)
-const atTree = finishDialogue(asked)
-assert.equal(atTree.mode, Mode.PUZZLE)
-assert.deepEqual(visibleItems(atTree.puzzle).map((item) => orchardPuzzles.c.items[item]), ['Não', 'Sim'])
-// refusing before eating from every other tree opens nothing
-const refusedEarly = update(atTree, Key.CONFIRM)
-assert.deepEqual(refusedEarly.dialogue.lines, orchardPuzzles.c.earlyLines)
-assert.deepEqual(finishDialogue(refusedEarly).opened, [])
-assert.equal(finishDialogue(refusedEarly).mode, Mode.MAP)
 // eating from it loses the fruit eaten so far and puts the player back at the orchard's entrance
 const fell = press(finishDialogue(visitLandmark(finishDialogue(ate), 'c')), Key.DOWN, Key.CONFIRM)
 assert.deepEqual(fell.dialogue.lines, orchardPuzzles.c.fallLines)
 assert.deepEqual(fell.eaten, [])
 assert.deepEqual(fell.player, findTile(MapId.FALL, Tile.SPAWN))
 assert.deepEqual(finishDialogue(fell).opened, [])
-// refusing after eating from every other tree opens the tree's hiding place
+// refusing after eating from every other tree opens the tree's hiding place, which holds God's command
 const refused = update(finishDialogue(visitLandmark(eatAll(reader), 'c')), Key.CONFIRM)
 assert.deepEqual(refused.dialogue.lines, orchardPuzzles.c.solvedLines)
 assert.deepEqual(refused.opened, ['C'])
+assert(foundRefs(refused, MapId.FALL).includes('Gênesis 2:16-17'))
 // every line the serpent says is one of its two, word for word
 assert.deepEqual(orchardPuzzles.c.introLines.filter((line) => line.startsWith('A serpente')), [
   'A serpente: "Deus realmente disse que vocês não podem comer o fruto de algumas árvores do jardim?"',
   'A serpente: "Certamente vocês não morrerão"',
 ])
+
+// the river parts the orchard from the dry land: its bridge rises once the big tree is solved, and sinks behind the player on the
+// far bank, so the orchard is never reached again
+const bridge = positionsOf(MapId.FALL, Tile.BRIDGE)
+const beforeBridge = { x: bridge[0].x - 1, y: bridge[0].y }
+assert.deepEqual(update({ ...orchard, player: beforeBridge }, Key.RIGHT).player, beforeBridge)
+const crossed = walkTo({ ...refused, mode: Mode.MAP, dialogue: null, player: beforeBridge }, findTile(MapId.FALL, Tile.FAR_BANK).x)
+assert.deepEqual(crossed.dialogue.lines, CHAPTERS[MapId.FALL].expelledLines)
+assert.equal(crossed.expelled, true)
+const exiled = finishDialogue(crossed)
+assert.deepEqual(update(exiled, Key.LEFT).player, exiled.player)
+// on the far bank two angels guard the tree of life across the river, and give its page
+assert.equal(positionsOf(MapId.FALL, 'V').length, 2)
+assert(readStone(exiled, 'V').read.includes('V'))
+// the dry land always leads back to the valley, and coming back after the bridge sank arrives on the far bank
+const dryExit = positionsOf(MapId.FALL, Tile.EXIT).find(({ y }) => y === rowsOf(MapId.FALL).length - 1)
+const outOfDry = update({ ...exiled, player: { x: dryExit.x, y: dryExit.y - 1 } }, Key.DOWN)
+assert.equal(finishDialogue(outOfDry).map, MapId.VALLEY)
+assert.deepEqual(enter(finishDialogue(outOfDry), MapId.FALL).player, findTile(MapId.FALL, Tile.FAR_BANK))
+assert.deepEqual(restore({ ...exiled, player: positionsOf(MapId.FALL, 'c')[0] }).player, findTile(MapId.FALL, Tile.FAR_BANK))
 
 // a sort puzzle gives each sentence to one of three, turn by turn, and its last row checks everything at once
 const sorting = finishDialogue(visitLandmark({ ...orchard, read: ['S', 'M', 'H'] }, 'd'))
@@ -313,8 +333,9 @@ const bumped = update(beforeSword, Key.RIGHT)
 assert.deepEqual(bumped.player, beforeSword.player)
 assert.deepEqual(bumped.dialogue.lines, orchardPuzzles.e.closedLines)
 assert.equal(visitLandmark(orchard, 'e').dialogue.lines.at(-1), 'Ainda faltam 2 fragmentos.')
+const examineTree = (state) => update(finishDialogue(visitLandmark(state, 'c')), Key.CANCEL)
 const harvest = (state) =>
-  ['c', 'd'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), eatAll(Object.keys(orchardStones).reduce(readStone, state)))
+  ['c', 'd'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), eatAll(examineTree(Object.keys(orchardStones).reduce(readStone, state))))
 const guard = (state) => takeGem(settle(visitLandmark(state, 'e')))
 // Z acts on what the player faces first: below the barrel, beside the cherub, facing up reads the barrel
 const belowBarrel = { ...orchard, player: { x: findTile(MapId.FALL, 'Q').x, y: findTile(MapId.FALL, 'Q').y + 1 } }
@@ -333,8 +354,8 @@ const orchardDone = guard(withSummit)
 assert.deepEqual(orchardDone.opened, ['C', 'D', 'A', 'B', 'K', 'E'])
 assert.deepEqual(orchardDone.gems, ['Criação', 'Queda'])
 assert.equal(shardsOf(orchardDone), 4)
-// the orchard's locks hand over the pages of Gênesis 3
-assert.deepEqual(lockRefs(MapId.FALL), ['Gênesis 3:3', 'Gênesis 3:4', 'Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:23'])
+// the orchard's locks hand over God's command and the pages of Gênesis 3
+assert.deepEqual(lockRefs(MapId.FALL), ['Gênesis 2:16-17', 'Gênesis 3:3', 'Gênesis 3:4', 'Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:23'])
 assert(lockRefs(MapId.FALL).every((ref) => foundRefs(orchardDone, MapId.FALL).includes(ref)))
 assert(!isNpc(MapId.FALL, Tile.EXIT) && !isReading(MapId.FALL, Tile.EXIT))
 // leaving through the opened way east comes back to the valley beside the orchard's trail, and the trail leads back to a solved orchard
@@ -394,20 +415,20 @@ assert.equal(update(keepersOpen, Key.CANCEL).notebook.keepers, false)
 assert.equal(update(keepersOpen, Key.CANCEL).notebook.cursor, KEEPERS_ROW)
 // a book holds the pages found in its area, in Bible order whatever the order they were read in
 assert.deepEqual(foundRefs({ ...home, read: ['7', '3', '1'] }, MapId.CREATION), ['Gênesis 1:3', 'Gênesis 1:9', 'Gênesis 2:2'])
-assert.deepEqual(foundRefs({ ...home, read: ['S', 'O'] }, MapId.FALL), ['Gênesis 2:16-17', 'Gênesis 3:14-15'])
+assert.deepEqual(foundRefs({ ...home, read: ['S', 'V'] }, MapId.FALL), ['Gênesis 2:9', 'Gênesis 3:14-15'])
 assert.deepEqual(foundRefs(home, MapId.CREATION), [])
 // the pages a lock hands over sit among the stones in Bible order
 assert.deepEqual(foundRefs({ ...home, read: ['7', '1'], opened: ['B'] }, MapId.CREATION), ['Gênesis 1:3', 'Gênesis 2:2', 'Gênesis 2:7', 'Gênesis 2:23'])
-assert.deepEqual(foundRefs({ ...home, read: ['S', 'O'], opened: ['C'] }, MapId.FALL), ['Gênesis 2:16-17', 'Gênesis 3:3', 'Gênesis 3:4', 'Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:14-15'])
+assert.deepEqual(foundRefs({ ...home, read: ['S'], opened: ['C'] }, MapId.FALL), ['Gênesis 2:16-17', 'Gênesis 3:3', 'Gênesis 3:4', 'Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:14-15'])
 // a book knows every page it can hold, found or not: its stones and the pages of its region locks
 for (const area of AREAS) {
   assert.equal(pagesOf(home, area).length, Object.keys(CHAPTERS[area].readings).length + lockRefs(area).length)
   for (const ref of lockRefs(area)) assert(VERSES[ref], `${ref} in the verse file`)
 }
 // the elder's notes: a page's links name the page at their other end, which counts once it is found in any book
-assert.deepEqual(linksOf({ ...home, read: ['O'] }, 'Gênesis 2:16-17').map(({ ref, found }) => [ref, found]), [['Gênesis 3:3', false], ['Gênesis 3:4', false]])
+assert.deepEqual(linksOf({ ...home, read: ['H'] }, 'Gênesis 3:19').map(({ ref, found }) => [ref, found]), [['Gênesis 2:7', false]])
 assert.deepEqual(linksOf(home, 'Gênesis 1:3'), [])
-assert.deepEqual(linksOf({ ...home, read: ['O'], opened: ['C'] }, 'Gênesis 3:3').map(({ ref, found }) => [ref, found]), [['Gênesis 2:16-17', true]])
+assert.deepEqual(linksOf({ ...home, opened: ['C'] }, 'Gênesis 3:3').map(({ ref, found }) => [ref, found]), [['Gênesis 2:16-17', true]])
 // a link joins pages of two books: the dust of the orchard's stone and the dust of the summit's account
 assert.deepEqual(linksOf(home, 'Gênesis 3:19').map(({ ref }) => ref), ['Gênesis 2:7'])
 // every end of a link is a page some book holds
@@ -418,9 +439,9 @@ for (const area of AREAS) for (const ref of lockRefs(area)) assert(PAGE_TITLES[r
 // the board lines up every page of every book in Bible order, found or not
 assert.deepEqual(axisOf(home).map(({ ref }) => ref), BOOKS.flatMap((book) => pagesOf(home, book).map(({ ref }) => ref)))
 // Left and Right step through the found pages only, around the ends; Z turns between the verse and the notes
-const fewFound = { ...home, read: ['1', 'O'] }
-assert.equal(update(openAt(fewFound, 'Gênesis 1:3'), Key.RIGHT).notebook.card, 'Gênesis 2:16-17')
-assert.equal(update(openAt(fewFound, 'Gênesis 1:3'), Key.LEFT).notebook.card, 'Gênesis 2:16-17')
+const fewFound = { ...home, read: ['1', 'V'] }
+assert.equal(update(openAt(fewFound, 'Gênesis 1:3'), Key.RIGHT).notebook.card, 'Gênesis 2:9')
+assert.equal(update(openAt(fewFound, 'Gênesis 1:3'), Key.LEFT).notebook.card, 'Gênesis 2:9')
 assert.equal(update(openAt(fewFound, 'Gênesis 1:3'), Key.UP).notebook.card, 'Gênesis 1:3')
 assert.equal(update(openAt(fewFound, 'Gênesis 1:3'), Key.CONFIRM).notebook.notes, true)
 assert.equal(press(openAt(fewFound, 'Gênesis 1:3'), Key.CONFIRM, Key.CONFIRM).notebook.notes, false)
@@ -443,7 +464,7 @@ assert.equal(backOut.outside, null)
 assert.equal(interactable(atTable(inside)), undefined)
 // every door has open ground below it, so the player can reach it and come back out
 for (const map of [MapId.VALLEY, ...AREAS]) {
-  for (const door of doorsOf(map)) assert([Tile.PATH, Tile.GRASS, Tile.SPAWN].includes(tileAt(map, door.x, door.y + 1)), `door ${door.x},${door.y} on ${map}`)
+  for (const door of doorsOf(map)) assert([Tile.PATH, Tile.GRASS, Tile.CRACKED, Tile.SPAWN].includes(tileAt(map, door.x, door.y + 1)), `door ${door.x},${door.y} on ${map}`)
 }
 
 // --- reloads ---

@@ -1,6 +1,6 @@
 import { CHAPTERS, LINKS, MapId, PuzzleType, quote } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isBridgeUp, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
   axisOf, isLinked, KEEPERS_ROW, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
   readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
@@ -46,8 +46,14 @@ const LANDMARKS = { a: rpg(48, 16), b: BIG_STONE, d: BIG_STONE, N: rpg(42, 15), 
 // A landmark that takes a block of tiles is one image, cut into a cell per tile.
 const BIG_LANDMARKS = { c: sheet('assets/knowledge-tree.png', 4) }
 // A tall tree stands on two tiles of the same character: the upper one is its top.
-const TALL = { V: [rpg(23, 10), rpg(23, 11)] }
+// The tree of life is two of them side by side, hung with golden fruit.
+const TALL = { [Tile.LIFE_TREE]: [rpg(23, 10), rpg(23, 11)] }
+const GOLDEN_FRUITS = ['', '', '', '....yw..........', '....yy......yw..', '............yy..', '', '........yw......', '........yy......']
+// Planks laid across the river while the orchard's bridge is up.
+const PLANKS = ['', '', 'oooooooooooooooo', ...Array(10).fill('pbppbppbppbppbpp'), 'oooooooooooooooo']
 const FRUIT_TREE = rpg(23, 9)
+// Ripe fruit drawn over a fruit tree that was not eaten from, so the trees stand out in the orchard.
+const FRUITS = ['', '', '', '', '..........rw....', '...rw.....rr....', '...rr...........', '.......rw.......', '.......rr...rw..', '............rr..']
 const EATEN_TREE = rpg(13, 9)
 const WATER_SHALLOW = '#6fb8ee'
 const WATER_DEEP = '#4d97dd'
@@ -67,8 +73,8 @@ const CHERUB = [
   '..yyyowwwwoyyy..', '..yyowwwwwwoyy..', '...yowwwwwwoy...', '....owwwwwwo....', '....owwwwwwo....', '...owwwwwwwwo...',
   '...owwwwwwwwo...', '...oooooooooo...', '....oo....oo....',
 ]
-// Landmarks drawn by hand: the cherub that guards the orchard's keeper.
-const DRAWN_LANDMARKS = { e: CHERUB }
+// Landmarks and stones drawn by hand: the cherub that guards the orchard's keeper, and the angels that guard the tree of life.
+const DRAWN_LANDMARKS = { e: CHERUB, V: CHERUB }
 // A lock that is the door tile of a house: the house is drawn over it, boarded up until the lock opens.
 const DOOR_LOCKS = new Set(['k'])
 // Wooden planks over the doorway of the house's bottom-left quarter, while the keeper's house is shut.
@@ -198,14 +204,14 @@ function surfaceKind(map, x, y) {
   return kinds.find((tile) => tile === Tile.GRASS || tile === Tile.CRACKED || tile === Tile.FLOOR) ?? Tile.GRASS
 }
 
-const isWet = (map, x, y) => tileAt(map, x, y) === Tile.WATER
+const isWet = (map, x, y) => tileAt(map, x, y) === Tile.WATER || tileAt(map, x, y) === Tile.BRIDGE
 const variantOf = (cells, x, y) => cells[mix(x, y, 0) % cells.length]
 
 function tileCells(state, tile, x, y) {
   const { map } = state
-  if (tile === Tile.WATER) return []
+  if (isWet(map, x, y)) return []
   if (SURFACES[tile]) return variantOf(SURFACES[tile], x, y)
-  if (tile === Tile.PATH || tile === Tile.SPAWN || isTrail(map, tile) || isDoor(map, tile)) return [PATH]
+  if (tile === Tile.PATH || tile === Tile.SPAWN || tile === Tile.FAR_BANK || isTrail(map, tile) || isDoor(map, tile)) return [PATH]
   if (tile === Tile.EXIT) return [EXIT]
   const ground = SURFACES[surfaceKind(map, x, y)][0]
   if (OBJECTS[tile]) return [...ground, variantOf(OBJECTS[tile], x, y)]
@@ -216,7 +222,7 @@ function tileCells(state, tile, x, y) {
   }
   if (TALL[tile]) return [...ground, TALL[tile][tileAt(map, x, y + 1) === tile ? 0 : 1]]
   if (tile === Tile.FRUIT_TREE) return [...ground, isEaten(state, { x, y }) ? EATEN_TREE : FRUIT_TREE]
-  if (isReading(map, tile)) return [...ground, /\d/.test(tile) ? DAY_STONE : SLAB]
+  if (isReading(map, tile) && !DRAWN_LANDMARKS[tile]) return [...ground, /\d/.test(tile) ? DAY_STONE : SLAB]
   return ground
 }
 
@@ -366,8 +372,11 @@ function drawMap(state) {
       if (isHouseDoor(map, { x: mapX, y: mapY }) && isShut(state, map)) drawPixels(CLOSED_DOOR, left + CLOSED_DOOR_AT.x, top + CLOSED_DOOR_AT.y)
       if (isTrail(map, tile)) drawPixels(SIGNPOST, left, top)
       if (isLit(state, tile)) drawPixels(LIT, left, top)
+      if (tile === Tile.FRUIT_TREE && !isEaten(state, { x: mapX, y: mapY })) drawPixels(FRUITS, left, top)
       if (LANDMARKS[tile] === BIG_STONE && opened.includes(tile.toUpperCase())) drawPixels(INSCRIBED, left, top)
-      if (isNpc(map, tile) && DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
+      if ((isNpc(map, tile) || isReading(map, tile)) && DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
+      if (tile === Tile.LIFE_TREE) drawPixels(GOLDEN_FRUITS, left, top)
+      if (tile === Tile.BRIDGE && isBridgeUp(state)) drawPixels(PLANKS, left, top)
       if (isDoor(map, tile) && !opened.includes(tile)) drawPixels(FLAMING_SWORD, left, top)
     }
   }
