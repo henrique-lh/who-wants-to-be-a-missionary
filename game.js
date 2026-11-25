@@ -1,4 +1,4 @@
-import { ATE_LINES, CHAPTERS, DONE_LINES, LINKS, MapId, PuzzleType, quote } from './bible.js'
+import { ATE_LINES, CHAPTERS, DONE_LINES, LINKS, MapId, PROPOSED_LINES, PuzzleType, checkedLines, quote } from './bible.js'
 import { ROWS as CREATION } from './creation.js'
 import { ROWS as FALL } from './fall.js'
 import { ROWS as HOUSE } from './house.js'
@@ -73,14 +73,9 @@ export const pagesOf = ({ read, opened }, book) => [
     (pages?.refs ?? []).map((ref) => ({ title: ref, ref, found: opened.includes(letter.toUpperCase()) }))),
 ].sort(inBibleOrder)
 export const foundPagesOf = (state, book) => pagesOf(state, book).filter(({ found }) => found)
-// A page's links name the page at their other end, which counts as found once it is found in any book.
-export function linksOf(state, ref) {
-  const found = BOOKS.flatMap((book) => foundPagesOf(state, book)).map((page) => page.ref)
-  return LINKS.filter(({ refs }) => refs.includes(ref)).map(({ refs, note }) => {
-    const other = refs.find((end) => end !== ref)
-    return { ref: other, note, found: found.includes(other) }
-  })
-}
+// A page's links name the page at their other end, which stays a clue until a checked batch makes the link firm.
+export const linksOf = ({ linked }, ref) =>
+  LINKS.filter(({ refs }) => refs.includes(ref)).map(({ id, refs, note }) => ({ ref: refs.find((end) => end !== ref), note, firm: linked.includes(id) }))
 // One gem per area the valley leads to: the map of an area that is built, or nothing for one that is not.
 export const GEM_SLOTS = Object.values(CHAPTERS[MapId.VALLEY].trails).map(({ map }) => map ?? null)
 
@@ -125,7 +120,7 @@ const say = (state, lines, then = { mode: Mode.MAP }) => ({ ...state, mode: Mode
 export const initialState = () => say(
   {
     map: MapId.VALLEY, player: findTile(MapId.VALLEY, Tile.SPAWN), opened: [], read: [], gems: [], eaten: [], puzzle: null, notebook: null,
-    visited: [], outside: null,
+    visited: [], outside: null, proposed: [], linked: [],
   },
   CHAPTERS[MapId.VALLEY].introLines,
 )
@@ -239,9 +234,31 @@ function browse(state, key) {
   if (key === Key.NOTEBOOK || (key === Key.CANCEL && !book)) return { ...state, mode: notebook.back, notebook: null }
   if (key === Key.CANCEL) return { ...state, notebook: { ...notebook, book: null, cursor: BOOKS.indexOf(book) } }
   if (key === Key.CONFIRM && !book) return { ...state, notebook: { ...notebook, book: BOOKS[notebook.cursor], cursor: 0 } }
-  const rows = book ? foundPagesOf(state, book).length : BOOKS.length
+  const pages = book ? foundPagesOf(state, book) : BOOKS
+  if (key === Key.CONFIRM && pages.length) return propose(state, pages[notebook.cursor].ref)
+  const rows = pages.length
   if ((key !== Key.UP && key !== Key.DOWN) || !rows) return state
   return { ...state, notebook: { ...notebook, cursor: (notebook.cursor + (key === Key.UP ? -1 : 1) + rows) % rows } }
+}
+
+// Links are proposed one pair of pages at a time, and checked in batches of three: the player learns how many are right, not which.
+// Only a batch that is all right makes its links firm. Any other batch is cleared.
+export const BATCH = 3
+const samePair = (pair, other) => pair.every((ref) => other.includes(ref))
+const linkOf = (pair) => LINKS.find(({ refs }) => samePair(pair, refs))
+
+function propose(state, ref) {
+  const { notebook, proposed, linked } = state
+  if (!notebook.picked || notebook.picked === ref) return { ...state, notebook: { ...notebook, picked: notebook.picked ? null : ref } }
+  const pair = [notebook.picked, ref]
+  const unpicked = { ...state, notebook: { ...notebook, picked: null } }
+  const taken = [...proposed, ...LINKS.filter(({ id }) => linked.includes(id)).map(({ refs }) => refs)]
+  if (taken.some((other) => samePair(pair, other))) return say(unpicked, PROPOSED_LINES, { mode: Mode.NOTEBOOK })
+  const batch = [...proposed, pair]
+  if (batch.length < BATCH) return { ...unpicked, proposed: batch }
+  const right = batch.map(linkOf).filter(Boolean)
+  const firm = right.length === BATCH ? right.map(({ id }) => id) : []
+  return say({ ...unpicked, proposed: [], linked: [...linked, ...firm] }, checkedLines({ right: right.length, batch: BATCH }), { mode: Mode.NOTEBOOK })
 }
 
 function choose(state, key) {

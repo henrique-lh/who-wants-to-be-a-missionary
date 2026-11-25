@@ -1,6 +1,6 @@
 import { CHAPTERS, MapId, PuzzleType, quote } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
+  BATCH, BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
   linksOf, pagesOf, puzzleOf, puzzlesOf,
   readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
@@ -536,7 +536,9 @@ function drawBook(state) {
   ctx.fillText(`${CHAPTERS[book].title} (X: livros)`, 10, 10)
   if (gem) ctx.fillText(gem, 202, 30)
   if (!pages.length) ctx.fillText('Nenhuma página ainda.', 10, 40)
-  listed.forEach(({ title }, row) => ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${title}`, 10, 40 + row * LINE))
+  listed.forEach(({ title, ref }, row) =>
+    ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${title}${ref === notebook.picked ? ' *' : ''}`, 10, 40 + row * LINE))
+  ctx.fillText(proposalOf(state), 70, 24)
   // shortcut: the margins sit under the verse on its sheet, which has room for one link under the longest linked verse; page the
   // sheet once a page has more.
   const belowVerse = pages.length ? drawText(quote(pages[cursor].ref), 10, 82, 220) : 0
@@ -548,7 +550,9 @@ function drawBook(state) {
   if (gem) drawAreaGem(state, book, 217, 19, 8)
 }
 
-const marginOf = ({ ref, note, found }) => (found ? `Margem, ${ref}: ${note}` : `Margem: falta a página de ${ref}.`)
+const marginOf = ({ ref, note, firm }) => (firm ? `Margem, ${ref}: ${note}` : `Margem: ${note}`)
+const proposalOf = ({ notebook, proposed }) =>
+  notebook.picked ? `* Ligar ${notebook.picked} a...` : `Z: propor ligação (${proposed.length} de ${BATCH})`
 
 const gemOf = (map) => Object.values(puzzlesOf(map)).find((landmark) => landmark.gem)?.gem
 

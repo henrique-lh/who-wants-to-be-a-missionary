@@ -32,11 +32,15 @@ export const VERSES = {
 export const quote = (ref) => `${ref}: "${VERSES[ref]}"`
 
 // The elder's notes in the margins. Each joins two pages, in one book or two, that the text itself joins: a quotation, a fulfilment
-// or the same image named in both.
+// or the same image named in both. A link's id is what the save keeps once the link is firm.
 export const LINKS = [
-  { refs: ['Gênesis 2:16-17', 'Gênesis 3:3'], note: 'A ordem de Deus aparece duas vezes, mas as duas não dizem a mesma coisa.' },
-  { refs: ['Gênesis 2:7', 'Gênesis 3:19'], note: 'O pó de onde o homem foi formado é o pó para onde ele volta.' },
+  { id: 'ordem', refs: ['Gênesis 2:16-17', 'Gênesis 3:3'], note: 'A ordem de Deus aparece duas vezes, mas as duas não dizem a mesma coisa.' },
+  { id: 'po', refs: ['Gênesis 2:7', 'Gênesis 3:19'], note: 'O pó de onde o homem foi formado é o pó para onde ele volta.' },
 ]
+export const PROPOSED_LINES = ['Essa ligação já está no caderno.']
+export const checkedLines = ({ right, batch }) => (right === batch
+  ? [`As ${batch} ligações estão certas e ficaram firmes no caderno.`]
+  : [`${right} de ${batch} ligações estão certas.`, 'O ancião não diz quais. As propostas foram apagadas do caderno.'])
 
 export const DONE_LINES = ['Não há mais nada aqui.']
 export const ATE_LINES = ['Você comeu do fruto desta árvore.']
