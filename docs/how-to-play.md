@@ -48,7 +48,7 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - The path goes around the tree of the knowledge of good and evil. Fruit trees stand around the orchard: stand next to one and press Z to eat (the box shows **Z: comer**). The tall tree beside the big one is the tree of life, read like a stone from its east side.
 - Read God's command near the entrance. The big tree asks one question, and the command in your notebook tells you what to do.
 - Among the thorns, the cracked stone asks what was said to each one in Gênesis 3:14-19, once you read the three stones around it.
-- At the east end, an angel stands beside the keeper's house and a flaming sword closes the way out. The angel takes the two shards, which opens the house and the way east. The way east takes you back to the valley.
+- At the east end, an angel stands beside the keeper's house and a flaming sword closes the way out. The angel takes the two shards, then asks for the orchard's three links, firm in the notebook: Gênesis 2:16-17 with 3:3, Gênesis 2:16-17 with 3:4, and Gênesis 2:7 with 3:19. Gênesis 2:7 is a page of the summit, so the house and the way east stay shut until you have climbed there. With the shards and the links, the angel opens the house and the way east. The way east takes you back to the valley.
 
 ## Puzzles
 
@@ -60,10 +60,11 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 6. The big tree asks "Comer do fruto?" once. "Sim" loses the fruit you ate and puts you back at the orchard's entrance.
 7. Each puzzle names the portion of Genesis its keeper hid there (for example "Gênesis 2"). The pages are the verses quoted when the puzzle opens, and they go into the area's book. Press X to leave a puzzle without solving it.
 
-The notebook (C) has two pages.
+The notebook (C) has three pages.
 
-- **The shelf.** A row of gem slots, one for every area the valley leads to. A slot stays empty until its area gives a gem, so the row shows how much is left to explore. Below it is one book per area you can read stones in, with a small page for each page it can hold: filled once found, hollow until then. Z opens the book under the cursor.
+- **The shelf.** A row of gem slots, one for every area the valley leads to. A slot stays empty until its area gives a gem, so the row shows how much is left to explore. Below it is one book per area you can read stones in, with a small page for each page it can hold: filled once found, hollow until then. Under the books is the board. Z opens the one under the cursor.
 - **A book.** The pages you found in that area, from stones you read and from region puzzles you solved, in Bible order whatever order you found them in, with the verse of the page under the cursor on a sheet of paper. Its top shows the area's gem in two halves, one per shard, that join and shine once the keeper's lock gives the gem, and the day gems you still carry. X goes back to the shelf.
-- **The margins.** Under a verse, the elder's notes join it to another page that the text itself links to, sometimes in another area's book. Once both pages are found, the note reads "Margem, <referência>: <nota>". While the other page is still missing, it reads "Margem: falta a página de <referência>.", which points to where to look next.
+- **The board (Quadro de ligações).** Every page you found is a card, in a block coloured by its area, at its place in Bible order. Arrows move to the nearest card that way. Under the board, the elder's notes on the card under the cursor are clues, "O ancião anotou: <nota>", and do not name the other page. A page a note points to that you have not found yet shows as "?". X goes back to the shelf.
+- **Proposing links.** On the board, Z on a card picks it (it fills with its area's colour), and Z on a second card, from the same area or another, proposes the link, drawn as a dashed string. Z on the picked card lets it go. The top of the board says how many proposals wait. The third proposal checks all three at once: the game says how many are right ("2 de 3"), not which. Only three right links become firm, drawn as solid strings, and their notes then read "Ligada a <referência>: <nota>". Any other batch is cleared and you propose again.
 
 Inside an area, C opens that area's book directly. In the valley it opens the shelf. C closes the notebook from either page.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { ATE_LINES, CHAPTERS, LINKS, MapId, VERSES } from './bible.js'
+import { ATE_LINES, CHAPTERS, LINKS, MapId, PROPOSED_LINES, VERSES, checkedLines } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, isDoor, isNpc, isReading, linksOf, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
+  BATCH, BOOKS, GEM_SLOTS, cardsOf, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, isDoor, isNpc, isReading, linksOf, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -76,6 +76,14 @@ const settle = (state) =>
 const readStone = (state, key) => ({ ...settle(update(besideStone(state, key), Key.CONFIRM)), player: state.player })
 const foundRefs = (state, book) => foundPagesOf(state, book).map(({ ref }) => ref)
 const lockRefs = (area) => Object.values(CHAPTERS[area].puzzles).flatMap(({ pages }) => pages?.refs ?? [])
+const bookOf = (state, ref) => BOOKS.find((book) => foundRefs(state, book).includes(ref))
+// On the board, Z on a card picks it and Z again lets it go; Z on a second card, from the same book or another, proposes the link.
+const openAt = (state, ref) => ({ ...state, mode: Mode.NOTEBOOK, notebook: { back: Mode.MAP, book: null, cursor: 0, ...state.notebook, board: true, card: ref } })
+const proposeLink = (state, pair) => pair.reduce((proposing, ref) => update(openAt(proposing, ref), Key.CONFIRM), state)
+// The orchard's three links, proposed as one batch, then back on the map.
+const FALL_LINKS = [['Gênesis 2:16-17', 'Gênesis 3:3'], ['Gênesis 2:16-17', 'Gênesis 3:4'], ['Gênesis 2:7', 'Gênesis 3:19']]
+const linkAll = (state) => FALL_LINKS.reduce(proposeLink, state)
+const backOnMap = (state) => ({ ...finishDialogue(state), mode: Mode.MAP, notebook: null })
 // A house's door is its bottom-left tile; the player walks up into it from the tile below.
 const doorsOf = (map) =>
   rowsOf(map).flatMap((row, y) => [...row].flatMap((_, x) => (tileAt(map, x, y - 1) === Tile.HOUSE && tileAt(map, x + 1, y) === Tile.HOUSE ? [{ x, y }] : [])))
@@ -295,14 +303,27 @@ assert.deepEqual(bumped.player, beforeSword.player)
 assert.deepEqual(bumped.dialogue.lines, orchardPuzzles.e.closedLines)
 assert.equal(visitLandmark(orchard, 'e').dialogue.lines.at(-1), 'Ainda faltam 2 fragmentos.')
 const harvest = (state) =>
-  ['c', 'd', 'e'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), eatAll(Object.keys(orchardStones).reduce(readStone, state)))
-assert.equal(goInside(orchard).map, MapId.FALL)
-const orchardDone = takeGem(harvest(orchard))
-assert.deepEqual(orchardDone.opened, ['C', 'D', 'E'])
-assert.deepEqual(orchardDone.gems, ['Queda'])
-assert.equal(shardsOf(orchardDone), 2)
+  ['c', 'd'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), eatAll(Object.keys(orchardStones).reduce(readStone, state)))
+const guard = (state) => takeGem(settle(visitLandmark(backOnMap(linkAll(state)), 'e')))
+// with both shards, the cherub asks for the orchard's three links, firm in the notebook
+const harvested = harvest(orchard)
+assert.deepEqual(visitLandmark(harvested, 'e').dialogue.lines, orchardPuzzles.e.unlinkedLines(3))
+assert.equal(goInside(harvested).map, MapId.FALL)
+// one of them ends on Gênesis 2:7, a page of the summit, so the orchard is guarded until the summit's account is found
+assert.equal(bookOf(harvested, 'Gênesis 2:7'), undefined)
+const withSummit = enter(climb(enter(harvested, MapId.CREATION)), MapId.FALL)
+// three right proposals become firm at once
+const linked = linkAll(withSummit)
+assert.deepEqual(linked.dialogue.lines, checkedLines({ right: 3, batch: BATCH }))
+assert.deepEqual(linked.linked, ['ordem', 'morte', 'po'])
+assert.deepEqual(linked.proposed, [])
+assert.equal(visitLandmark(backOnMap(linked), 'e').dialogue.lines.at(-1), orchardPuzzles.e.solvedLines.at(-1))
+const orchardDone = guard(withSummit)
+assert.deepEqual(orchardDone.opened, ['C', 'D', 'A', 'B', 'K', 'E'])
+assert.deepEqual(orchardDone.gems, ['Criação', 'Queda'])
+assert.equal(shardsOf(orchardDone), 4)
 // the orchard's locks hand over the pages of Gênesis 3
-assert.deepEqual(lockRefs(MapId.FALL), ['Gênesis 3:3', 'Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:23'])
+assert.deepEqual(lockRefs(MapId.FALL), ['Gênesis 3:3', 'Gênesis 3:4', 'Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:23'])
 assert(lockRefs(MapId.FALL).every((ref) => foundRefs(orchardDone, MapId.FALL).includes(ref)))
 assert(!isNpc(MapId.FALL, Tile.EXIT) && !isReading(MapId.FALL, Tile.EXIT))
 // leaving through the opened way east comes back to the valley beside the orchard's trail, and the trail leads back to a solved orchard
@@ -312,11 +333,10 @@ assert.equal(finishDialogue(left).map, MapId.VALLEY)
 assert.deepEqual(finishDialogue(left).player, besideTrail(MapId.FALL))
 assert.deepEqual(update(finishDialogue(left), Key.RIGHT).opened, orchardDone.opened)
 
-// --- both areas, in either order ---
-const summitFirst = takeGem(harvest(enter(climb(summit), MapId.FALL)))
-const orchardFirst = climb(enter(takeGem(harvest(orchard)), MapId.CREATION))
+// --- both areas, in either order; the orchard's cherub waits for the summit either way ---
+const summitFirst = guard(harvest(enter(climb(summit), MapId.FALL)))
+const orchardFirst = orchardDone
 assert.deepEqual(summitFirst.gems, ['Criação', 'Queda'])
-assert.deepEqual(orchardFirst.gems, ['Queda', 'Criação'])
 for (const done of [summitFirst, orchardFirst]) {
   for (const area of AREAS) assert.equal(foundRefs(done, area).length, pagesOf(done, area).length, `${area} book complete`)
   assert.equal(shardsOf(done), 4)
@@ -344,28 +364,68 @@ assert.equal(update(press(shelf, Key.DOWN), Key.CONFIRM).notebook.book, MapId.FA
 assert.equal(update(opened, Key.CANCEL).notebook.book, null)
 assert.equal(update(update(opened, Key.CANCEL), Key.CANCEL).mode, Mode.MAP)
 assert.equal(update(opened, Key.NOTEBOOK).mode, Mode.MAP)
-assert.equal(press(shelf, Key.DOWN, Key.DOWN).notebook.cursor, 0)
+assert.equal(press(shelf, Key.DOWN, Key.DOWN, Key.DOWN).notebook.cursor, 0)
+// under the books the shelf holds the board, which opens on the first card and goes back to the shelf with X
+const boardOpen = press({ ...shelf, read: summitFirst.read, opened: summitFirst.opened }, Key.UP, Key.CONFIRM)
+assert.equal(boardOpen.notebook.board, true)
+assert.equal(boardOpen.notebook.card, 'Gênesis 1:3')
+assert.equal(update(boardOpen, Key.CANCEL).notebook.board, false)
+assert.equal(update(boardOpen, Key.CANCEL).notebook.cursor, BOOKS.length)
+assert.equal(press(update(shelf, Key.UP), Key.CONFIRM, Key.RIGHT, Key.CONFIRM).notebook.card, null)
 // a book holds the pages found in its area, in Bible order whatever the order they were read in
 assert.deepEqual(foundRefs({ ...home, read: ['7', '3', '1'] }, MapId.CREATION), ['Gênesis 1:3', 'Gênesis 1:9', 'Gênesis 2:2'])
 assert.deepEqual(foundRefs({ ...home, read: ['S', 'O'] }, MapId.FALL), ['Gênesis 2:16-17', 'Gênesis 3:14-15'])
 assert.deepEqual(foundRefs(home, MapId.CREATION), [])
 // the pages a lock hands over sit among the stones in Bible order
 assert.deepEqual(foundRefs({ ...home, read: ['7', '1'], opened: ['B'] }, MapId.CREATION), ['Gênesis 1:3', 'Gênesis 2:2', 'Gênesis 2:7', 'Gênesis 2:23'])
-assert.deepEqual(foundRefs({ ...home, read: ['S', 'O'], opened: ['C'] }, MapId.FALL), ['Gênesis 2:16-17', 'Gênesis 3:3', 'Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:14-15'])
+assert.deepEqual(foundRefs({ ...home, read: ['S', 'O'], opened: ['C'] }, MapId.FALL), ['Gênesis 2:16-17', 'Gênesis 3:3', 'Gênesis 3:4', 'Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:14-15'])
 // a book knows every page it can hold, found or not: its stones and the pages of its region locks
 for (const area of AREAS) {
   assert.equal(pagesOf(home, area).length, Object.keys(CHAPTERS[area].readings).length + lockRefs(area).length)
   for (const ref of lockRefs(area)) assert(VERSES[ref], `${ref} in the verse file`)
 }
-// the margins: a page found names the page at the other end of its link, pending until that page is found too
-assert.deepEqual(linksOf({ ...home, read: ['O'] }, 'Gênesis 2:16-17').map(({ ref, found }) => [ref, found]), [['Gênesis 3:3', false]])
+// the margins: a page's links name the page at their other end, a clue until a checked batch makes the link firm
+assert.deepEqual(linksOf({ ...home, read: ['O'] }, 'Gênesis 2:16-17').map(({ ref, firm }) => [ref, firm]), [['Gênesis 3:3', false], ['Gênesis 3:4', false]])
 assert.deepEqual(linksOf(home, 'Gênesis 1:3'), [])
-assert.deepEqual(linksOf({ ...home, read: ['O'], opened: ['C'] }, 'Gênesis 3:3').map(({ ref, found }) => [ref, found]), [['Gênesis 2:16-17', true]])
+assert.deepEqual(linksOf({ ...home, linked: ['ordem'] }, 'Gênesis 3:3').map(({ ref, firm }) => [ref, firm]), [['Gênesis 2:16-17', true]])
 // a link joins pages of two books: the dust of the orchard's stone and the dust of the summit's account
-assert.deepEqual(linksOf({ ...home, read: ['H'], opened: ['B'] }, 'Gênesis 3:19').map(({ ref, found }) => [ref, found]), [['Gênesis 2:7', true]])
+assert.deepEqual(linksOf(home, 'Gênesis 3:19').map(({ ref }) => ref), ['Gênesis 2:7'])
 // every end of a link is a page some book holds
 const holdable = BOOKS.flatMap((book) => pagesOf(home, book)).map(({ ref }) => ref)
 for (const { refs } of LINKS) for (const ref of refs) assert(holdable.includes(ref), `${ref} is a page`)
+// picking and proposing on the board
+const allFound = { ...summitFirst, linked: [] }
+const picked = update(openAt(allFound, 'Gênesis 2:7'), Key.CONFIRM)
+assert.equal(picked.notebook.picked, 'Gênesis 2:7')
+assert.equal(update(picked, Key.CONFIRM).notebook.picked, null)
+const oneProposed = proposeLink(allFound, ['Gênesis 2:7', 'Gênesis 3:19'])
+assert.deepEqual(oneProposed.proposed, [['Gênesis 2:7', 'Gênesis 3:19']])
+assert.equal(oneProposed.notebook.picked, null)
+assert.deepEqual(oneProposed.linked, [])
+// the same pair again, either way round, is refused
+assert.deepEqual(proposeLink(oneProposed, ['Gênesis 3:19', 'Gênesis 2:7']).dialogue.lines, PROPOSED_LINES)
+// and so is a link already firm
+assert.deepEqual(proposeLink(summitFirst, ['Gênesis 2:7', 'Gênesis 3:19']).dialogue.lines, PROPOSED_LINES)
+// the third proposal checks the batch: with two right the game says how many, not which, and none is firm
+const twoRight = proposeLink(proposeLink(oneProposed, ['Gênesis 3:3', 'Gênesis 2:16-17']), ['Gênesis 1:3', 'Gênesis 3:23'])
+assert.equal(BATCH, 3)
+assert.deepEqual(twoRight.dialogue.lines, checkedLines({ right: 2, batch: BATCH }))
+assert.equal(twoRight.dialogue.lines[0], '2 de 3 ligações estão certas.')
+assert.deepEqual(twoRight.linked, [])
+assert.deepEqual(twoRight.proposed, [])
+assert.equal(finishDialogue(twoRight).mode, Mode.NOTEBOOK)
+// a card keeps its place in its book's block, however many pages are found
+const placeOf = (state, ref) => cardsOf(state).find((card) => card.ref === ref)
+assert.deepEqual([placeOf({ ...home, read: ['H'] }, 'Gênesis 3:19'), placeOf(summitFirst, 'Gênesis 3:19')].map(({ x, y }) => [x, y]), [[5, 2], [5, 2]])
+// a page not found yet shows as "?" once a found page's note points to it
+assert.deepEqual(cardsOf({ ...home, read: ['H'] }).map(({ ref, found }) => [ref, found]), [['Gênesis 2:7', false], ['Gênesis 3:19', true]])
+// arrows go to the nearest found card that way, across books too, and stay put at the edge
+const allLinkable = { ...summitFirst, linked: [] }
+assert.equal(update(openAt(allLinkable, 'Gênesis 1:9'), Key.RIGHT).notebook.card, 'Gênesis 2:9')
+assert.equal(update(openAt(allLinkable, 'Gênesis 1:3'), Key.DOWN).notebook.card, 'Gênesis 1:16')
+assert.equal(update(openAt(allLinkable, 'Gênesis 1:3'), Key.LEFT).notebook.card, 'Gênesis 1:3')
+// the nearest card that way counts how far off to the side it is, so Right from the last row does not jump to the top
+assert.equal(update(openAt(allLinkable, 'Gênesis 2:23'), Key.RIGHT).notebook.card, 'Gênesis 2:2')
 assert.equal(update({ ...opened, read: ['7', '1'] }, Key.DOWN).notebook.cursor, 1)
 assert.equal(update(opened, Key.DOWN).notebook.cursor, 0)
 // there is a gem slot for every area the valley leads to, built or not
@@ -410,5 +470,5 @@ assert.deepEqual(restore(null), initialState())
 // an open notebook is not resumed after a reload
 assert.equal(restore(JSON.parse(JSON.stringify(opened))).mode, Mode.MAP)
 // a reload keeps the game: the state survives being stored as text
-for (const saved of [newGame, early, puzzle, reading, unchecked]) assert.deepEqual(JSON.parse(JSON.stringify(saved)), saved)
+for (const saved of [newGame, early, puzzle, reading, unchecked, oneProposed]) assert.deepEqual(JSON.parse(JSON.stringify(saved)), saved)
 console.log('ok')

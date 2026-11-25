@@ -1,4 +1,4 @@
-import { ATE_LINES, CHAPTERS, DONE_LINES, LINKS, MapId, PuzzleType, quote } from './bible.js'
+import { ATE_LINES, CHAPTERS, DONE_LINES, LINKS, MapId, PROPOSED_LINES, PuzzleType, checkedLines, quote } from './bible.js'
 import { ROWS as CREATION } from './creation.js'
 import { ROWS as FALL } from './fall.js'
 import { ROWS as HOUSE } from './house.js'
@@ -73,13 +73,18 @@ export const pagesOf = ({ read, opened }, book) => [
     (pages?.refs ?? []).map((ref) => ({ title: ref, ref, found: opened.includes(letter.toUpperCase()) }))),
 ].sort(inBibleOrder)
 export const foundPagesOf = (state, book) => pagesOf(state, book).filter(({ found }) => found)
-// A page's links name the page at their other end, which counts as found once it is found in any book.
-export function linksOf(state, ref) {
-  const found = BOOKS.flatMap((book) => foundPagesOf(state, book)).map((page) => page.ref)
-  return LINKS.filter(({ refs }) => refs.includes(ref)).map(({ refs, note }) => {
-    const other = refs.find((end) => end !== ref)
-    return { ref: other, note, found: found.includes(other) }
-  })
+// A page's links name the page at their other end, which stays a clue until a checked batch makes the link firm.
+export const linksOf = ({ linked }, ref) =>
+  LINKS.filter(({ refs }) => refs.includes(ref)).map(({ id, refs, note }) => ({ ref: refs.find((end) => end !== ref), note, firm: linked.includes(id) }))
+// The board lays every page of every book on a grid, a block of columns per book, at its place in Bible order, so a page keeps its
+// spot as the board fills in. Found pages are cards. A page not found yet shows as "?" once a found page's note points to it.
+export const BOARD_COLUMNS = 3
+export function cardsOf(state) {
+  const found = BOOKS.flatMap((book) => foundPagesOf(state, book)).map(({ ref }) => ref)
+  const clued = found.flatMap((ref) => linksOf(state, ref).map((link) => link.ref))
+  return BOOKS.flatMap((book, block) => pagesOf(state, book).map((page, index) =>
+    ({ ...page, book, x: block * BOARD_COLUMNS + (index % BOARD_COLUMNS), y: Math.floor(index / BOARD_COLUMNS) })))
+    .filter(({ found, ref }) => found || clued.includes(ref))
 }
 // One gem per area the valley leads to: the map of an area that is built, or nothing for one that is not.
 export const GEM_SLOTS = Object.values(CHAPTERS[MapId.VALLEY].trails).map(({ map }) => map ?? null)
@@ -125,7 +130,7 @@ const say = (state, lines, then = { mode: Mode.MAP }) => ({ ...state, mode: Mode
 export const initialState = () => say(
   {
     map: MapId.VALLEY, player: findTile(MapId.VALLEY, Tile.SPAWN), opened: [], read: [], gems: [], eaten: [], puzzle: null, notebook: null,
-    visited: [], outside: null,
+    visited: [], outside: null, proposed: [], linked: [],
   },
   CHAPTERS[MapId.VALLEY].introLines,
 )
@@ -229,19 +234,67 @@ function visit(before, letter) {
   if (state.opened.includes(letter.toUpperCase())) return say(state, DONE_LINES)
   const missing = missingOf(state, puzzle)
   if (missing.length) return say(state, puzzle.missingLines(missing.length))
+  const unlinked = (puzzle.links ?? []).filter((id) => !state.linked.includes(id))
+  if (unlinked.length) return say(state, puzzle.unlinkedLines(unlinked.length))
   if (!puzzle.type) return solve({ ...state, puzzle: { id: letter } }, puzzle)
   return say(state, puzzle.introLines, { mode: Mode.PUZZLE, puzzle: opening(letter, puzzle) })
 }
 
+// The shelf lists the books and, under them, the board.
 function browse(state, key) {
   const { notebook } = state
-  const { book } = notebook
-  if (key === Key.NOTEBOOK || (key === Key.CANCEL && !book)) return { ...state, mode: notebook.back, notebook: null }
-  if (key === Key.CANCEL) return { ...state, notebook: { ...notebook, book: null, cursor: BOOKS.indexOf(book) } }
+  const { book, board } = notebook
+  if (key === Key.NOTEBOOK || (key === Key.CANCEL && !book && !board)) return { ...state, mode: notebook.back, notebook: null }
+  if (key === Key.CANCEL) return { ...state, notebook: { ...notebook, book: null, board: false, cursor: board ? BOOKS.length : BOOKS.indexOf(book) } }
+  if (board) return onBoard(state, key)
+  if (key === Key.CONFIRM && !book && notebook.cursor === BOOKS.length) {
+    return { ...state, notebook: { ...notebook, board: true, card: cardsOf(state).find(({ found }) => found)?.ref ?? null } }
+  }
   if (key === Key.CONFIRM && !book) return { ...state, notebook: { ...notebook, book: BOOKS[notebook.cursor], cursor: 0 } }
-  const rows = book ? foundPagesOf(state, book).length : BOOKS.length
+  const rows = book ? foundPagesOf(state, book).length : BOOKS.length + 1
   if ((key !== Key.UP && key !== Key.DOWN) || !rows) return state
   return { ...state, notebook: { ...notebook, cursor: (notebook.cursor + (key === Key.UP ? -1 : 1) + rows) % rows } }
+}
+
+// An arrow goes to the nearest card that way, preferring one in line with the card the cursor is on.
+function nearest(cards, from, [dx, dy]) {
+  const scored = cards.map((card) => {
+    const along = (card.x - from.x) * dx + (card.y - from.y) * dy
+    const across = Math.abs((card.x - from.x) * dy) + Math.abs((card.y - from.y) * dx)
+    return { card, score: along > 0 ? along + 2 * across : Infinity }
+  })
+  const [best] = scored.sort((a, b) => a.score - b.score)
+  return best?.score < Infinity ? best.card : undefined
+}
+
+function onBoard(state, key) {
+  const { notebook } = state
+  const cards = cardsOf(state).filter(({ found }) => found)
+  const at = cards.find(({ ref }) => ref === notebook.card)
+  if (!at) return state
+  if (key === Key.CONFIRM) return propose(state, at.ref)
+  const next = STEP[key] && nearest(cards, at, STEP[key])
+  return next ? { ...state, notebook: { ...notebook, card: next.ref } } : state
+}
+
+// Links are proposed one pair of pages at a time, and checked in batches of three: the player learns how many are right, not which.
+// Only a batch that is all right makes its links firm. Any other batch is cleared.
+export const BATCH = 3
+const samePair = (pair, other) => pair.every((ref) => other.includes(ref))
+const linkOf = (pair) => LINKS.find(({ refs }) => samePair(pair, refs))
+
+function propose(state, ref) {
+  const { notebook, proposed, linked } = state
+  if (!notebook.picked || notebook.picked === ref) return { ...state, notebook: { ...notebook, picked: notebook.picked ? null : ref } }
+  const pair = [notebook.picked, ref]
+  const unpicked = { ...state, notebook: { ...notebook, picked: null } }
+  const taken = [...proposed, ...LINKS.filter(({ id }) => linked.includes(id)).map(({ refs }) => refs)]
+  if (taken.some((other) => samePair(pair, other))) return say(unpicked, PROPOSED_LINES, { mode: Mode.NOTEBOOK })
+  const batch = [...proposed, pair]
+  if (batch.length < BATCH) return { ...unpicked, proposed: batch }
+  const right = batch.map(linkOf).filter(Boolean)
+  const firm = right.length === BATCH ? right.map(({ id }) => id) : []
+  return say({ ...unpicked, proposed: [], linked: [...linked, ...firm] }, checkedLines({ right: right.length, batch: BATCH }), { mode: Mode.NOTEBOOK })
 }
 
 function choose(state, key) {
