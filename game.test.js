@@ -303,12 +303,13 @@ assert.deepEqual(turnedBack.dialogue.lines, CHAPTERS[MapId.FALL].guardedLines)
 // on the far bank two angels guard the tree of life across the river, and give its page
 assert.equal(positionsOf(MapId.FALL, 'V').length, 2)
 assert(readStone(exiled, 'V').read.includes('V'))
-// the dry land always leads back to the valley, and coming back after the bridge sank arrives on the far bank
+// the dry land always leads back to the valley, and once across, coming back arrives through that way out
 const dryExit = positionsOf(MapId.FALL, Tile.EXIT).find(({ y }) => y === rowsOf(MapId.FALL).length - 1)
-const outOfDry = update({ ...exiled, player: { x: dryExit.x, y: dryExit.y - 1 } }, Key.DOWN)
+const insideDryExit = { x: dryExit.x, y: dryExit.y - 1 }
+const outOfDry = update({ ...exiled, player: insideDryExit }, Key.DOWN)
 assert.equal(finishDialogue(outOfDry).map, MapId.VALLEY)
-assert.deepEqual(enter(finishDialogue(outOfDry), MapId.FALL).player, findTile(MapId.FALL, Tile.FAR_BANK))
-assert.deepEqual(restore({ ...exiled, player: positionsOf(MapId.FALL, 'c')[0] }).player, findTile(MapId.FALL, Tile.FAR_BANK))
+assert.deepEqual(enter(finishDialogue(outOfDry), MapId.FALL).player, insideDryExit)
+assert.deepEqual(restore({ ...exiled, player: positionsOf(MapId.FALL, 'c')[0] }).player, insideDryExit)
 
 // a sort puzzle gives each sentence to one of three, turn by turn, and its last row checks everything at once
 const sorting = finishDialogue(visitLandmark({ ...orchard, read: ['S', 'M', 'H'], opened: ['C', 'B'] }, 'd'))

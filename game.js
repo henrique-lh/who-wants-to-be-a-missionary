@@ -37,10 +37,11 @@ export const altarOf = (mapId) =>
 const trailsOf = (mapId) => CHAPTERS[mapId].trails ?? {}
 export const isTrail = (mapId, tile) => Object.hasOwn(trailsOf(mapId), tile)
 // The path tile next to the trail into an area: where the player comes back to the valley.
+const pathBeside = (mapId, { x, y }) =>
+  Object.values(STEP).map(([dx, dy]) => ({ x: x + dx, y: y + dy })).find((spot) => tileAt(mapId, spot.x, spot.y) === Tile.PATH)
 function besideTrail(area) {
   const [letter] = Object.entries(trailsOf(MapId.VALLEY)).find(([, trail]) => trail.map === area)
-  const { x, y } = findTile(MapId.VALLEY, letter)
-  return Object.values(STEP).map(([dx, dy]) => ({ x: x + dx, y: y + dy })).find((spot) => tileAt(MapId.VALLEY, spot.x, spot.y) === Tile.PATH)
+  return pathBeside(MapId.VALLEY, findTile(MapId.VALLEY, letter))
 }
 
 export const isNpc = (mapId, tile) => Object.hasOwn(puzzlesOf(mapId), tile)
@@ -203,9 +204,14 @@ function move(state, key, distance) {
   return { ...state, player: next }
 }
 
-// Once expelled from the orchard, the player comes back to the far bank, on the map that has one.
+// Once expelled from the orchard, the player comes back through the dry land's way out, the last exit of the map with a far bank.
 // shortcut: `expelled` is not kept per map, so only one map may have a bridge; key it by map once a second one does.
-const startOf = ({ expelled }, map) => findTile(map, expelled && rowsOf(map).some((row) => row.includes(Tile.FAR_BANK)) ? Tile.FAR_BANK : Tile.SPAWN)
+function lastExit(mapId) {
+  const y = rowsOf(mapId).findLastIndex((row) => row.includes(Tile.EXIT))
+  return { x: rowsOf(mapId)[y].lastIndexOf(Tile.EXIT), y }
+}
+const startOf = ({ expelled }, map) =>
+  expelled && rowsOf(map).some((row) => row.includes(Tile.FAR_BANK)) ? pathBeside(map, lastExit(map)) : findTile(map, Tile.SPAWN)
 const enter = (state, { map, closedLines }) =>
   map ? say({ ...state, map, player: startOf(state, map) }, CHAPTERS[map].introLines) : say(state, closedLines)
 

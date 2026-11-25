@@ -52,7 +52,7 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - The tree of life stands beside the tree of the knowledge of good and evil.
 - Once the tree is solved, a bridge crosses the river. As soon as you step on the far bank, two angels explain that sin closed the garden (Gênesis 3:24). Mist covers the orchard, a flaming sword guards its end of the bridge, and the angels never let you back over it.
 - Press Z beside the angels to read the tree of life's page (Gênesis 2:9). It is optional.
-- A path south from the far bank leads back to the valley at any time. When you come back to the area after the bridge sank, you arrive on the far bank.
+- A path south from the far bank leads back to the valley at any time. Once you have crossed, coming back to the area brings you in through that path.
 - Among the thorns, the cracked stone asks what was said to each one in Gênesis 3:14-19, once you read the three stones around it.
 - The cracked stone is the orchard's last lock. After the three stones it also asks for the orchard's three links, complete on the board: Gênesis 2:16-17 with 3:3, Gênesis 2:16-17 with 3:4, and Gênesis 2:7 with 3:19. Gênesis 2:7 is a page of the summit, so the stone waits until you have climbed there. Solving it opens the keeper's house, where the gem waits.
 
