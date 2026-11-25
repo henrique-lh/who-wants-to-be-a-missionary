@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { ATE_LINES, CHAPTERS, MapId, VERSES } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, isDoor, isNpc, isReading, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, isDoor, isNpc, isReading, linksOf, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -357,6 +357,9 @@ for (const area of AREAS) {
   assert.equal(pagesOf(home, area).length, Object.keys(CHAPTERS[area].readings).length + lockRefs(area).length)
   for (const ref of lockRefs(area)) assert(VERSES[ref], `${ref} in the verse file`)
 }
+// the margins: a page found names the page at the other end of its link, pending until that page is found too
+assert.deepEqual(linksOf({ ...home, read: ['O'] }, 'Gênesis 2:16-17').map(({ ref, found }) => [ref, found]), [['Gênesis 3:3', false]])
+assert.deepEqual(linksOf(home, 'Gênesis 1:3'), [])
 assert.equal(update({ ...opened, read: ['7', '1'] }, Key.DOWN).notebook.cursor, 1)
 assert.equal(update(opened, Key.DOWN).notebook.cursor, 0)
 // there is a gem slot for every area the valley leads to, built or not

@@ -1,7 +1,7 @@
 import { CHAPTERS, MapId, PuzzleType, quote } from './bible.js'
 import {
   BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
-  pagesOf, puzzleOf, puzzlesOf,
+  linksOf, pagesOf, puzzleOf, puzzlesOf,
   readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
@@ -537,13 +537,17 @@ function drawBook(state) {
   if (gem) ctx.fillText(gem, 202, 30)
   if (!pages.length) ctx.fillText('Nenhuma página ainda.', 10, 40)
   listed.forEach(({ title }, row) => ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${title}`, 10, 40 + row * LINE))
-  if (pages.length) drawText(quote(pages[cursor].ref), 10, 82, 220)
+  // shortcut: the margins sit under the verse on its sheet, which has room for one link under the longest linked verse; page the
+  // sheet once a page has more.
+  if (pages.length) linksOf(state, pages[cursor].ref).reduce((top, link) => drawText(marginOf(link), 10, top + 2, 220), drawText(quote(pages[cursor].ref), 10, 82, 220))
   listed.forEach((_, row) => drawPixels(PAGE, 17, 41 + row * LINE))
   const altar = altarOf(book)
   const needs = altar ? puzzlesOf(book)[altar].needs : []
   if (altar && !opened.includes(altar.toUpperCase()) && needs.some((need) => read.includes(need))) drawDayGems(needs, read, 14, 26)
   if (gem) drawAreaGem(state, book, 217, 19, 8)
 }
+
+const marginOf = ({ ref, note, found }) => (found ? `Margem, ${ref}: ${note}` : `Margem: falta a página de ${ref}.`)
 
 const gemOf = (map) => Object.values(puzzlesOf(map)).find((landmark) => landmark.gem)?.gem
 

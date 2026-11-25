@@ -29,6 +29,13 @@ export const VERSES = {
 
 export const quote = (ref) => `${ref}: "${VERSES[ref]}"`
 
+// The elder's notes in the margins. Each joins two pages, in one book or two, that the text itself joins: a quotation, a fulfilment
+// or the same image named in both.
+export const LINKS = [
+  { refs: ['Gênesis 2:16-17', 'Gênesis 3:3'], note: 'A ordem de Deus aparece duas vezes. Leia as duas com cuidado: não dizem a mesma coisa.' },
+  { refs: ['Gênesis 2:7', 'Gênesis 3:19'], note: 'O pó de onde o homem foi formado é o pó para onde ele volta.' },
+]
+
 export const DONE_LINES = ['Não há mais nada aqui.']
 export const ATE_LINES = ['Você comeu do fruto desta árvore.']
 

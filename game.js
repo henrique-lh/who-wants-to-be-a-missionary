@@ -1,4 +1,4 @@
-import { ATE_LINES, CHAPTERS, DONE_LINES, MapId, PuzzleType, quote } from './bible.js'
+import { ATE_LINES, CHAPTERS, DONE_LINES, LINKS, MapId, PuzzleType, quote } from './bible.js'
 import { ROWS as CREATION } from './creation.js'
 import { ROWS as FALL } from './fall.js'
 import { ROWS as HOUSE } from './house.js'
@@ -73,6 +73,14 @@ export const pagesOf = ({ read, opened }, book) => [
     (pages?.refs ?? []).map((ref) => ({ title: ref, ref, found: opened.includes(letter.toUpperCase()) }))),
 ].sort(inBibleOrder)
 export const foundPagesOf = (state, book) => pagesOf(state, book).filter(({ found }) => found)
+// A page's links name the page at their other end, which counts as found once it is found in any book.
+export function linksOf(state, ref) {
+  const found = BOOKS.flatMap((book) => foundPagesOf(state, book)).map((page) => page.ref)
+  return LINKS.filter(({ refs }) => refs.includes(ref)).map(({ refs, note }) => {
+    const other = refs.find((end) => end !== ref)
+    return { ref: other, note, found: found.includes(other) }
+  })
+}
 // One gem per area the valley leads to: the map of an area that is built, or nothing for one that is not.
 export const GEM_SLOTS = Object.values(CHAPTERS[MapId.VALLEY].trails).map(({ map }) => map ?? null)
 
