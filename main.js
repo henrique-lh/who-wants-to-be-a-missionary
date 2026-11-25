@@ -43,6 +43,8 @@ const OBJECTS = {
 // Landmarks, and the keepers' things beside their houses: a notebook of stars, a lamp, an axe in a stump, a barrel.
 const BIG_STONE = rpg(50, 16)
 const LANDMARKS = { a: rpg(48, 16), b: BIG_STONE, d: BIG_STONE, N: rpg(42, 15), L: rpg(52, 17), P: rpg(53, 21), Q: rpg(23, 0) }
+// The stump and the barrel are brown like the dry ground, so they stand on a patch of grass to be seen.
+const ON_GRASS = new Set(['P', 'Q'])
 // A landmark that takes a block of tiles is one image, cut into a cell per tile.
 const BIG_LANDMARKS = { c: sheet('assets/knowledge-tree.png', 4) }
 // A tall tree stands on two tiles of the same character: the upper one is its top.
@@ -215,7 +217,7 @@ function tileCells(state, tile, x, y) {
   if (tile === Tile.EXIT) return [EXIT]
   const ground = SURFACES[surfaceKind(map, x, y)][0]
   if (OBJECTS[tile]) return [...ground, variantOf(OBJECTS[tile], x, y)]
-  if (LANDMARKS[tile]) return [...ground, LANDMARKS[tile]]
+  if (LANDMARKS[tile]) return [...(ON_GRASS.has(tile) ? [GRASS] : ground), LANDMARKS[tile]]
   if (BIG_LANDMARKS[tile]) {
     const origin = findTile(map, tile)
     return [...ground, cell(BIG_LANDMARKS[tile], (y - origin.y) * BIG_LANDMARKS[tile].columns + x - origin.x)]
