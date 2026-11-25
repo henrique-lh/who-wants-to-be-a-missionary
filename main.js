@@ -1,7 +1,7 @@
 import { CHAPTERS, LINKS, MapId, PuzzleType, quote } from './bible.js'
 import {
-  BATCH, BOARD_COLUMNS, BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
-  cardsOf, KEEPERS_ROW, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
+  axisOf, isLinked, KEEPERS_ROW, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
   readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
@@ -551,68 +551,63 @@ function drawBook(state) {
   if (gem) drawAreaGem(state, book, 217, 19, 8)
 }
 
-// The board, after the Outer Wilds ship log: a block per book, a card per page found, a solid line for each firm link and a
-// dashed one for each proposal. Under it, the elder's notes on the card under the cursor.
-// shortcut: two blocks side by side fill the page; scroll the board once a third area is built.
-const AREA_COLORS = { [MapId.CREATION]: '#c8922a', [MapId.FALL]: '#b83248' }
-const CARD = { width: 32, height: 11, step: 36, rowStep: 20 }
-const shortRef = (ref) => ref.replace(/^\S+ /, '')
-const cardAt = ({ x, y }) => ({
-  left: 11 + Math.floor(x / BOARD_COLUMNS) * 116 + (x % BOARD_COLUMNS) * CARD.step,
-  top: 34 + y * CARD.rowStep,
-})
-const hookOf = (card) => ({ x: cardAt(card).left + CARD.width / 2, y: cardAt(card).top + CARD.height + 1 })
+// The board, after Chris Harrison's chart of the Bible's cross-references: every page in Bible order on one line, grey until found,
+// and an arc over each complete link, in a colour of the rainbow by how far apart its pages are. Under it, the page under the
+// cursor: its summary and its verse, or the elder's notes on it.
+const BOARD_SKY = '#141428'
+const DIM = '#5a5a78'
+const RAINBOW = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#3949ab', '#8e24aa']
+const AREA_COLORS = { [MapId.CREATION]: '#fdd835', [MapId.FALL]: '#e53935' }
+const AXIS = { left: 12, width: 216, y: 58, arcHeight: 42 }
 
-// A link hangs like a string from the bottom of one card to the bottom of the other, so it shows between cards side by side.
-function drawLink(from, to, dashed) {
-  const [start, end] = [hookOf(from), hookOf(to)]
-  ctx.strokeStyle = INK
-  ctx.fillStyle = INK
-  ctx.setLineDash(dashed ? [2, 2] : [])
+function drawArc(fromX, toX, color, width) {
+  const radius = Math.abs(toX - fromX) / 2
+  ctx.strokeStyle = color
+  ctx.lineWidth = width
   ctx.beginPath()
-  ctx.moveTo(start.x, start.y)
-  ctx.quadraticCurveTo((start.x + end.x) / 2, Math.max(start.y, end.y) + 14, end.x, end.y)
+  ctx.ellipse((fromX + toX) / 2, AXIS.y, radius, Math.min(radius, AXIS.arcHeight), 0, Math.PI, 2 * Math.PI)
   ctx.stroke()
-  ctx.setLineDash([])
-  for (const { x, y } of [start, end]) ctx.fillRect(x - 1, y - 1, 3, 2)
+  ctx.lineWidth = 1
 }
 
-function drawCard(card, { picked, under }) {
-  const { left, top } = cardAt(card)
-  const color = AREA_COLORS[card.book]
-  if (under) {
-    ctx.fillStyle = INK
-    ctx.fillRect(left - 2, top - 2, CARD.width + 4, CARD.height + 4)
-  }
-  ctx.fillStyle = color
-  ctx.fillRect(left - 1, top - 1, CARD.width + 2, CARD.height + 2)
-  ctx.fillStyle = picked ? color : card.found ? SHEET : PAPER
-  ctx.fillRect(left, top, CARD.width, CARD.height)
-  ctx.fillStyle = picked ? SHEET : card.found ? INK : color
-  ctx.fillText(card.found ? shortRef(card.ref) : '   ?', left + 2, top + 2)
-}
+const noteOf = (axis, { ref, note, found }) =>
+  (found ? `${axis.find((page) => page.ref === ref).title} (${ref}): ${note}` : `O ancião anotou: ${note}`)
 
 function drawBoard(state) {
-  const { notebook, proposed, linked } = state
-  const cards = cardsOf(state)
-  const byRef = (ref) => cards.find((card) => card.ref === ref)
+  const { notebook } = state
+  const axis = axisOf(state)
+  const xOf = (ref) => AXIS.left + (axis.findIndex((page) => page.ref === ref) * AXIS.width) / Math.max(1, axis.length - 1)
   drawPage()
-  ctx.fillText('Quadro (X: estante)', 10, 10)
-  ctx.fillText(notebook.picked ? `Ligar ${shortRef(notebook.picked)} a...` : `Z: ligar (${proposed.length} de ${BATCH})`, 130, 10)
-  BOOKS.forEach((book, block) => {
-    const left = 8 + block * 116
-    ctx.strokeStyle = AREA_COLORS[book]
-    ctx.strokeRect(left + 0.5, 22.5, 110, 86)
-    ctx.fillStyle = AREA_COLORS[book]
-    ctx.fillText(CHAPTERS[book].title, left + 3, 24)
+  ctx.fillStyle = BOARD_SKY
+  ctx.fillRect(5, 5, 230, 150)
+  ctx.fillStyle = SHEET
+  ctx.fillText('Quadro (X: estante)', 10, 8)
+  if (notebook.card) ctx.fillText(notebook.notes ? 'Z: versículo' : 'Z: notas', 176, 8)
+  LINKS.filter((link) => isLinked(state, link)).forEach(({ refs }) => {
+    const [from, to] = refs
+    const reach = Math.abs(xOf(to) - xOf(from)) / AXIS.width
+    drawArc(xOf(from), xOf(to), RAINBOW[Math.min(RAINBOW.length - 1, Math.floor(reach * RAINBOW.length))], refs.includes(notebook.card) ? 2 : 1)
   })
-  cards.forEach((card) => drawCard(card, { picked: card.ref === notebook.picked, under: card.ref === notebook.card }))
-  LINKS.filter(({ id }) => linked.includes(id)).forEach(({ refs: [from, to] }) => drawLink(byRef(from), byRef(to), false))
-  proposed.forEach(([from, to]) => drawLink(byRef(from), byRef(to), true))
-  ctx.fillStyle = INK
-  if (!notebook.card) return ctx.fillText('Nenhuma página ainda.', 10, 113)
-  const notes = linksOf(state, notebook.card).map(({ ref, note, firm }) => (firm ? `Ligada a ${ref}: ${note}` : `O ancião anotou: ${note}`))
-  notes.reduce((top, note) => drawText(note, 10, top + 2, 220), drawText(notebook.card, 10, 113, 220))
+  axis.forEach(({ ref, found }) => {
+    ctx.fillStyle = ref === notebook.card ? RAINBOW[2] : found ? SHEET : DIM
+    ctx.fillRect(Math.round(xOf(ref)), AXIS.y + 1, 1, ref === notebook.card ? 6 : found ? 4 : 2)
+  })
+  // Each area's name sits under its pages, grey until every page of it is found.
+  BOOKS.forEach((book) => {
+    const pages = axis.filter((page) => page.book === book)
+    ctx.fillStyle = pages.every(({ found }) => found) ? AREA_COLORS[book] : DIM
+    ctx.fillText(CHAPTERS[book].title, xOf(pages[0].ref), AXIS.y + 8)
+  })
+  ctx.fillStyle = SHEET
+  if (!notebook.card) return ctx.fillText('Nenhuma página ainda.', 10, 76)
+  const page = axis.find(({ ref }) => ref === notebook.card)
+  ctx.fillStyle = RAINBOW[2]
+  ctx.fillText(page.title, 10, 74)
+  ctx.fillStyle = SHEET
+  if (!notebook.notes) return drawText(quote(page.ref), 10, 84, 220)
+  const notes = linksOf(state, page.ref).map((link) => noteOf(axis, link))
+  if (!notes.length) return ctx.fillText('O ancião não anotou nada nesta página.', 10, 84)
+  notes.reduce((top, note) => drawText(note, 10, top, 220) + 2, 84)
 }
 
 const gemOf = (map) => Object.values(puzzlesOf(map)).find((landmark) => landmark.gem)?.gem

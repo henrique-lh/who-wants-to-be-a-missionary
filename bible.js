@@ -33,16 +33,23 @@ export const VERSES = {
 export const quote = (ref) => `${ref}: "${VERSES[ref]}"`
 
 // The elder's notes in the margins. Each joins two pages, in one book or two, that the text itself joins: a quotation, a fulfilment
-// or the same image named in both. A link's id is what the save keeps once the link is firm.
+// or the same image named in both. A link is complete once both its pages are found.
 export const LINKS = [
   { id: 'ordem', refs: ['Gênesis 2:16-17', 'Gênesis 3:3'], note: 'A ordem de Deus aparece duas vezes, mas as duas não dizem a mesma coisa.' },
   { id: 'morte', refs: ['Gênesis 2:16-17', 'Gênesis 3:4'], note: 'Duas vozes, um "certamente".' },
   { id: 'po', refs: ['Gênesis 2:7', 'Gênesis 3:19'], note: 'O pó de onde o homem foi formado é o pó para onde ele volta.' },
 ]
-export const PROPOSED_LINES = ['Essa ligação já está no caderno.']
-export const checkedLines = ({ right, batch }) => (right === batch
-  ? [`As ${batch} ligações estão certas e ficaram firmes no caderno.`]
-  : [`${right} de ${batch} ligações estão certas.`, 'O ancião não diz quais. As propostas foram apagadas do caderno.'])
+// The summary over each page a region lock hides. Stones carry their own title.
+export const PAGE_TITLES = {
+  'Gênesis 1:31': 'Tudo estava muito bom',
+  'Gênesis 2:7': 'O homem moldado do pó',
+  'Gênesis 2:23': 'Osso dos meus ossos',
+  'Gênesis 3:3': 'O que a mulher respondeu',
+  'Gênesis 3:4': 'O que a serpente respondeu',
+  'Gênesis 3:6': 'Eles comeram do fruto',
+  'Gênesis 3:7': 'Folhas de figueira',
+  'Gênesis 3:23': 'Expulsos do jardim',
+}
 
 export const DONE_LINES = ['Não há mais nada aqui.']
 export const ATE_LINES = ['Você comeu do fruto desta árvore.']
@@ -279,11 +286,11 @@ export const CHAPTERS = {
             fate: 'Preso na porta, um bilhete: "O ancião passou aqui na última noite, a caminho do passo. Dias depois os chefes vieram com tochas e não acharam livro nenhum. Fui morar com minha filha, do outro lado do vale."',
           },
         }),
-        // After its shards, the cherub asks for the orchard's links, firm in the notebook.
+        // After its shards, the cherub asks for the orchard's links, complete on the notebook's board.
         links: ['ordem', 'morte', 'po'],
         unlinkedLines: (count) => [
-          'O anjo não se move. Nas margens do caderno, o ancião ligou páginas do pomar a outras.',
-          count === 1 ? 'Ainda falta 1 ligação firme.' : `Ainda faltam ${count} ligações firmes.`,
+          'O anjo não se move. O ancião ligou páginas do pomar a outras, e o quadro do caderno ainda não tem todas.',
+          count === 1 ? 'Ainda falta 1 ligação.' : `Ainda faltam ${count} ligações.`,
         ],
         closedLines: ['Uma espada flamejante guarda a passagem.'],
       },
