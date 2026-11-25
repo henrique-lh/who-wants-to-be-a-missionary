@@ -2,9 +2,31 @@
 
 ## Start
 
-Run `python3 serve.py` in the project folder and open `localhost:8000`.
+### The desktop game (beta)
 
-Reloading the page picks up any change to the game and keeps your place. A new tab starts a new game.
+Download the file for your system and run it in place. There is nothing to install. The game is not signed, so each system warns you once:
+
+- **Windows 10 or 11:** double-click `missionario.exe`. When SmartScreen says Windows protected your PC, click **More info**, then **Run anyway**.
+- **macOS (Intel or Apple Silicon):** unzip `Missionario-macos.zip` and open `Missionario.app`. macOS refuses it the first time. Open System Settings, Privacy & Security, scroll down, click **Open Anyway** next to Missionario, and confirm.
+- **Linux (Ubuntu 22.04 or later):** mark the AppImage executable (`chmod +x Missionario_*.AppImage`, or Properties, Permissions, "Allow executing file as program") and run it. If it does not open and the error mentions FUSE, install it with `sudo apt install libfuse2` on Ubuntu 22.04, or `sudo apt install libfuse2t64` on 24.04 and later.
+
+The game opens on a start screen. **Continuar** takes you back to where you were; it only shows when there is a save. **Novo jogo** starts the prologue. When a save exists it asks first, because the new game replaces the save: Z starts over, X goes back. The build number, for example `beta 0.1`, is at the bottom left. Put it in every bug report.
+
+The game saves by itself whenever you read, examine, open, take or eat something and whenever you change maps, so closing the window, a crash or a reboot keeps your place. A puzzle, the notebook or a dialogue that was open comes back closed, with nothing you solved lost. There is one save, `save.json`, in a folder the system hides:
+
+| System | Save file |
+|---|---|
+| Windows | `%APPDATA%\com.missionario.jogo\save.json` (paste the folder into the Explorer address bar) |
+| macOS | `~/Library/Application Support/com.missionario.jogo/save.json` (Finder, Go, Go to Folder) |
+| Linux | `~/.local/share/com.missionario.jogo/save.json` |
+
+Attach that file to a bug report, so the author can load the exact situation. F11 toggles fullscreen; on a Mac, use the window's green button.
+
+### The browser (development)
+
+Run `python3 serve.py` in the project folder and open `localhost:8000`. Reloading the page picks up any change to the game, and Continuar on the start screen keeps your place. The browser keeps the save in the tab, so a new tab has no save.
+
+The three desktop files come from the Desktop build workflow on GitHub Actions: run it by hand from the Actions tab and download them from the run. It also runs whenever `src-tauri/` changes.
 
 ## Controls
 
