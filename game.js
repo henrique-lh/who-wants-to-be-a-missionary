@@ -238,9 +238,8 @@ function browse(state, key) {
   if (key === Key.CONFIRM && !book) return { ...state, notebook: { ...notebook, book: BOOKS[notebook.cursor], cursor: 0 } }
   const pages = book ? foundPagesOf(state, book) : BOOKS
   if (key === Key.CONFIRM && pages.length) return propose(state, pages[notebook.cursor].ref)
-  const rows = pages.length
-  if ((key !== Key.UP && key !== Key.DOWN) || !rows) return state
-  return { ...state, notebook: { ...notebook, cursor: (notebook.cursor + (key === Key.UP ? -1 : 1) + rows) % rows } }
+  if ((key !== Key.UP && key !== Key.DOWN) || !pages.length) return state
+  return { ...state, notebook: { ...notebook, cursor: (notebook.cursor + (key === Key.UP ? -1 : 1) + pages.length) % pages.length } }
 }
 
 // Links are proposed one pair of pages at a time, and checked in batches of three: the player learns how many are right, not which.

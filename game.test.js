@@ -397,6 +397,8 @@ assert.equal(oneProposed.notebook.picked, null)
 assert.deepEqual(oneProposed.linked, [])
 // the same pair again, either way round, is refused
 assert.deepEqual(proposeLink(oneProposed, ['Gênesis 3:19', 'Gênesis 2:7']).dialogue.lines, PROPOSED_LINES)
+// and so is a link already firm
+assert.deepEqual(proposeLink(summitFirst, ['Gênesis 2:7', 'Gênesis 3:19']).dialogue.lines, PROPOSED_LINES)
 // the third proposal checks the batch: with two right the game says how many, not which, and none is firm
 const twoRight = proposeLink(proposeLink(oneProposed, ['Gênesis 3:3', 'Gênesis 2:16-17']), ['Gênesis 1:3', 'Gênesis 3:23'])
 assert.equal(BATCH, 3)
