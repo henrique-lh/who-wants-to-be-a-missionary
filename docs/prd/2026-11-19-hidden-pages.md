@@ -84,7 +84,7 @@ Threads that the 1911 text supports word for word. Each thread is checked again 
 | Emmanuel | Is 7:14 → Mt 1:23 |
 | Belém | Mq 5:2 → Mt 2:6 |
 
-The player draws the links. They are confirmed in batches (three right at once, as in Return of the Obra Dinn and Chants of Sennaar), so guessing does not pay. Some locks need a link, not a verse: the healer's door asks which verse the trader at the pass is quoting.
+The player draws the links. They are confirmed in batches (three right at once, as in Return of the Obra Dinn and Chants of Sennaar), so guessing does not pay. Some locks need a link, not a verse: the healer's door asks which verse the trader at the pass is quoting. A batch is checked when its third link is proposed, and a batch that is not all right is cleared. The first lock that needs links is the orchard's cherub: Gn 2:16-17 with 3:3, Gn 2:16-17 with 3:4, and Gn 2:7 with 3:19. Gn 2:7 is a summit page, so the orchard's gem waits for the summit.
 
 ### B. The keepers' tongue (from Chants of Sennaar, Heaven's Vault and Tunic)
 
