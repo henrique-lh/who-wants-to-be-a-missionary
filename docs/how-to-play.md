@@ -33,7 +33,7 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - Grey stones hold verses. Stand next to one and press Z to read it. What you read goes into the notebook.
 - A landmark gives a puzzle. Some puzzles only start after you read the stones they need. Each one gives what its keeper hid there: the pages of a portion of Genesis and a shard of the area's gem.
 - Beside the keeper's house stand a few of the keeper's things. Stand next to one and press Z to examine it: it tells who the keeper was and what they feared, and goes into the notebook's Guardiões page.
-- The keeper's house has the main lock, and its door stays shut until the lock opens. Opening it tells what happened to the keeper after the elder left. The lock opens once you bring it the area's two shards; before that it says how many shards are still missing. Inside, the area's gem waits on the table: stand next to it and press Z (the box shows **Z: pegar**).
+- The keeper's house stays shut until the area's main lock opens. Opening it tells what happened to the keeper after the elder left. At the summit the lock is on the house and takes the area's two shards; in the orchard it is the cracked stone. Inside, the area's gem waits on the table: stand next to it and press Z (the box shows **Z: pegar**).
 - Standing next to a stone or landmark shows a small box at the bottom right with the button to press. Puzzles show their buttons the same way. When two things are next to you, Z acts on the one you face.
 - A big stone whose puzzle you solved shows lit lines carved on it.
 
@@ -49,11 +49,12 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 
 - You arrive in a green orchard. A river runs between it and the dry land to the east, where the rest of the area is.
 - The path goes around the tree of the knowledge of good and evil, and it asks one question. Examine it first: only then can you eat from the fruit trees around the orchard (stand next to one and press Z, the box shows **Z: comer**). Solving the tree gives God's command (Gênesis 2:16-17) with its pages.
-- Once the tree is solved, a bridge crosses the river. As soon as you step on the far bank the bridge sinks behind you, and you never go back into the orchard.
-- On the far bank, two angels guard the tree of life across the river. Press Z beside them to read its page (Gênesis 2:9).
+- The tree of life stands beside the tree of the knowledge of good and evil.
+- Once the tree is solved, a bridge crosses the river. As soon as you step on the far bank, two angels explain that sin closed the garden (Gênesis 3:24). Mist covers the orchard, a flaming sword guards its end of the bridge, and the angels never let you back over it.
+- Press Z beside the angels to read the tree of life's page (Gênesis 2:9). It is optional.
 - A path south from the far bank leads back to the valley at any time. When you come back to the area after the bridge sank, you arrive on the far bank.
 - Among the thorns, the cracked stone asks what was said to each one in Gênesis 3:14-19, once you read the three stones around it.
-- At the east end, an angel stands beside the keeper's house and a flaming sword closes the way out. The angel takes the two shards, then asks for the orchard's three links, complete on the board: Gênesis 2:16-17 with 3:3, Gênesis 2:16-17 with 3:4, and Gênesis 2:7 with 3:19. Gênesis 2:7 is a page of the summit, so the house and the way east stay shut until you have climbed there. With the shards and the links, the angel opens the house and the way east. The way east takes you back to the valley.
+- The cracked stone is the orchard's last lock. After the three stones it also asks for the orchard's three links, complete on the board: Gênesis 2:16-17 with 3:3, Gênesis 2:16-17 with 3:4, and Gênesis 2:7 with 3:19. Gênesis 2:7 is a page of the summit, so the stone waits until you have climbed there. Solving it opens the keeper's house, where the gem waits.
 
 ## Puzzles
 
