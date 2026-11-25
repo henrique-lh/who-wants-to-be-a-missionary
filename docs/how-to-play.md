@@ -48,7 +48,7 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - The path goes around the tree of the knowledge of good and evil. Fruit trees stand around the orchard: stand next to one and press Z to eat (the box shows **Z: comer**). The tall tree beside the big one is the tree of life, read like a stone from its east side.
 - Read God's command near the entrance. The big tree asks one question, and the command in your notebook tells you what to do.
 - Among the thorns, the cracked stone asks what was said to each one in Gênesis 3:14-19, once you read the three stones around it.
-- At the east end, an angel stands beside the keeper's house and a flaming sword closes the way out. The angel takes the two shards, which opens the house and the way east. The way east takes you back to the valley.
+- At the east end, an angel stands beside the keeper's house and a flaming sword closes the way out. The angel takes the two shards, then asks for the orchard's three links, firm in the notebook: Gênesis 2:16-17 with 3:3, Gênesis 2:16-17 with 3:4, and Gênesis 2:7 with 3:19. Gênesis 2:7 is a page of the summit, so the house and the way east stay shut until you have climbed there. With the shards and the links, the angel opens the house and the way east. The way east takes you back to the valley.
 
 ## Puzzles
 
