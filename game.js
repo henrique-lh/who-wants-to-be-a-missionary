@@ -44,7 +44,7 @@ export const isNpc = (mapId, tile) => Object.hasOwn(puzzlesOf(mapId), tile)
 export const isDoor = (mapId, tile) => tile === tile.toUpperCase() && isNpc(mapId, tile.toLowerCase())
 export const isReading = (mapId, tile) => Object.hasOwn(readingsOf(mapId), tile)
 const cluesOf = (mapId) => CHAPTERS[mapId].clues ?? {}
-export const isClue = (mapId, tile) => Object.hasOwn(cluesOf(mapId), tile)
+const isClue = (mapId, tile) => Object.hasOwn(cluesOf(mapId), tile)
 export const tileAt = (mapId, x, y) => rowsOf(mapId)[y]?.[x] ?? Tile.WALL
 const blocks = (mapId, tile) => SOLID.has(tile) || isNpc(mapId, tile) || isReading(mapId, tile) || isClue(mapId, tile)
 const spotsTouching = ({ x, y }) =>
@@ -216,7 +216,8 @@ export function interactable(state) {
   const altar = altarOf(state.map)
   const unlocked = !altar || state.visited.includes(altar)
   const stone = around.find((tile) => isReading(state.map, tile) && (unlocked || !readingsOf(state.map)[tile].puzzle))
-  return stone ?? around.find((tile) => isClue(state.map, tile)) ?? (fruitBeside(state) && Tile.FRUIT_TREE) ?? (gemOnTable(state) && around.includes(Tile.TABLE) ? Tile.TABLE : undefined)
+  const clue = around.find((tile) => isClue(state.map, tile))
+  return stone ?? clue ?? (fruitBeside(state) && Tile.FRUIT_TREE) ?? (gemOnTable(state) && around.includes(Tile.TABLE) ? Tile.TABLE : undefined)
 }
 
 function talk(state) {
