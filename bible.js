@@ -18,6 +18,7 @@ export const VERSES = {
   'Gênesis 2:16-17': 'O Senhor Deus ordenou à Adão: “Você pode comer livremente do fruto de todas as árvores do jardim, mas da árvore do conhecimento do bem e do mal você não pode comer, porque no dia em que dela comer, certamente morrerá”.',
   'Gênesis 2:23': '“Finalmente!” disse Adão. “Esta é osso dos meus ossos e carne da minha carne. Ela será chamada mulher, porque do homem foi tirada”.',
   'Gênesis 3:3': 'Deus nos disse: ‘Vocês não devem comer dele, nem mesmo tocá-lo, caso contrário vocês morrerão’”',
+  'Gênesis 3:4': '“Certamente vocês não morrerão”, disse a serpente à Eva.',
   'Gênesis 3:6': 'Eva viu que o fruto da árvore parecia bom para se comer e era extremamente atrativo; e ela desejou comer dele para que pudesse adquirir sabedoria. Então ela pegou o fruto e comeu, e deu ao seu marido, que estava com ela, e ele comeu também.',
   'Gênesis 3:7': 'Imediatamente eles começaram a ver tudo de modo diferente e perceberam que estavam nus. Então eles costuraram folhas de figueira para se cobrirem.',
   'Gênesis 3:14-15': 'Então o Senhor Deus disse à serpente: “Por causa do que você fez, maldita é mais do que qualquer outro animal. Você rastejará sobre o seu ventre e comerá pó enquanto viver. Farei que você e seus filhos, e a mulher e seus filhos, sejam inimigos. Um dos filhos da mulher vai esmagar a sua cabeça, e você vai ferir o seu calcanhar”.',
@@ -35,6 +36,7 @@ export const quote = (ref) => `${ref}: "${VERSES[ref]}"`
 // or the same image named in both. A link's id is what the save keeps once the link is firm.
 export const LINKS = [
   { id: 'ordem', refs: ['Gênesis 2:16-17', 'Gênesis 3:3'], note: 'A ordem de Deus aparece duas vezes, mas as duas não dizem a mesma coisa.' },
+  { id: 'morte', refs: ['Gênesis 2:16-17', 'Gênesis 3:4'], note: 'Duas vozes, um "certamente".' },
   { id: 'po', refs: ['Gênesis 2:7', 'Gênesis 3:19'], note: 'O pó de onde o homem foi formado é o pó para onde ele volta.' },
 ]
 export const PROPOSED_LINES = ['Essa ligação já está no caderno.']
@@ -213,7 +215,7 @@ export const CHAPTERS = {
           quote('Gênesis 3:7'),
           'O que você tinha comido das outras árvores se perdeu. Você está de volta à entrada do pomar.',
         ],
-        ...hiding('Gênesis 3:1-13', ['Gênesis 3:3', 'Gênesis 3:6', 'Gênesis 3:7'], [
+        ...hiding('Gênesis 3:1-13', ['Gênesis 3:3', 'Gênesis 3:4', 'Gênesis 3:6', 'Gênesis 3:7'], [
           'Você comeu de todas as outras árvores e não comeu desta.',
           'O relato conta o que Adão e Eva fizeram.',
         ]),
@@ -246,6 +248,12 @@ export const CHAPTERS = {
           missing: [quote('Gênesis 3:24'), 'Um anjo guarda a casa do guardião. Ele espera os fragmentos que o guardião escondeu no pomar.'],
           solved: [quote('Gênesis 3:21'), quote('Gênesis 3:15'), 'O anjo deixou passar. O caminho para o oriente está aberto.'],
         }),
+        // After its shards, the cherub asks for the orchard's links, firm in the notebook.
+        links: ['ordem', 'morte', 'po'],
+        unlinkedLines: (count) => [
+          'O anjo não se move. Nas margens do caderno, o ancião ligou páginas do pomar a outras.',
+          count === 1 ? 'Ainda falta 1 ligação firme.' : `Ainda faltam ${count} ligações firmes.`,
+        ],
         closedLines: ['Uma espada flamejante guarda a passagem.'],
       },
     },

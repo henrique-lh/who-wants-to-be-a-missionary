@@ -453,8 +453,8 @@ function drawChoices(definition, puzzle, afterPrompt) {
   rows.reduce((top, row, index) => drawText(`${index === puzzle.cursor ? '>' : ' '} ${row}`, 10, top + 2, 220), afterPicked + 2)
 }
 
-// Four titles leave room under the list for the longest verse, which takes seven rows.
-const NOTEBOOK_ROWS = 4
+// Three titles leave eight rows under the list: the longest verse takes seven, and Gênesis 2:16-17 five, plus its two margins.
+const NOTEBOOK_ROWS = 3
 const INK = '#000'
 const PAPER = '#f1e2b8'
 const SHEET = '#fffaf0'
@@ -531,19 +531,19 @@ function drawBook(state) {
   const listed = pages.slice(first, first + NOTEBOOK_ROWS)
   const gem = gemOf(book)
   drawPage()
-  if (pages.length) drawSheet(7, 78, 226, 70)
+  if (pages.length) drawSheet(7, 64, 226, 86)
   ctx.fillStyle = INK
   ctx.fillText(`${CHAPTERS[book].title} (X: livros)`, 10, 10)
   if (gem) ctx.fillText(gem, 202, 30)
-  if (!pages.length) ctx.fillText('Nenhuma página ainda.', 10, 40)
+  if (!pages.length) ctx.fillText('Nenhuma página ainda.', 10, 36)
   listed.forEach(({ title, ref }, row) =>
-    ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${title}${ref === notebook.picked ? ' *' : ''}`, 10, 40 + row * LINE))
+    ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${title}${ref === notebook.picked ? ' *' : ''}`, 10, 36 + row * LINE))
   ctx.fillText(proposalOf(state), 70, 24)
-  // shortcut: the margins sit under the verse on its sheet, which has room for one link under the longest linked verse; page the
-  // sheet once a page has more.
-  const belowVerse = pages.length ? drawText(quote(pages[cursor].ref), 10, 82, 220) : 0
+  // shortcut: the margins sit under the verse on its sheet, which has room for the two links of Gênesis 2:16-17; page the sheet once
+  // a linked page needs more rows.
+  const belowVerse = pages.length ? drawText(quote(pages[cursor].ref), 10, 68, 220) : 0
   if (pages.length) linksOf(state, pages[cursor].ref).reduce((top, link) => drawText(marginOf(link), 10, top + 2, 220), belowVerse)
-  listed.forEach((_, row) => drawPixels(PAGE, 17, 41 + row * LINE))
+  listed.forEach((_, row) => drawPixels(PAGE, 17, 37 + row * LINE))
   const altar = altarOf(book)
   const needs = altar ? puzzlesOf(book)[altar].needs : []
   if (altar && !opened.includes(altar.toUpperCase()) && needs.some((need) => read.includes(need))) drawDayGems(needs, read, 14, 26)

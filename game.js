@@ -224,6 +224,8 @@ function visit(before, letter) {
   if (state.opened.includes(letter.toUpperCase())) return say(state, DONE_LINES)
   const missing = missingOf(state, puzzle)
   if (missing.length) return say(state, puzzle.missingLines(missing.length))
+  const unlinked = (puzzle.links ?? []).filter((id) => !state.linked.includes(id))
+  if (unlinked.length) return say(state, puzzle.unlinkedLines(unlinked.length))
   if (!puzzle.type) return solve({ ...state, puzzle: { id: letter } }, puzzle)
   return say(state, puzzle.introLines, { mode: Mode.PUZZLE, puzzle: opening(letter, puzzle) })
 }
