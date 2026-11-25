@@ -43,8 +43,10 @@ function besideTrail(area) {
 export const isNpc = (mapId, tile) => Object.hasOwn(puzzlesOf(mapId), tile)
 export const isDoor = (mapId, tile) => tile === tile.toUpperCase() && isNpc(mapId, tile.toLowerCase())
 export const isReading = (mapId, tile) => Object.hasOwn(readingsOf(mapId), tile)
+const cluesOf = (mapId) => CHAPTERS[mapId].clues ?? {}
+export const isClue = (mapId, tile) => Object.hasOwn(cluesOf(mapId), tile)
 export const tileAt = (mapId, x, y) => rowsOf(mapId)[y]?.[x] ?? Tile.WALL
-const blocks = (mapId, tile) => SOLID.has(tile) || isNpc(mapId, tile) || isReading(mapId, tile)
+const blocks = (mapId, tile) => SOLID.has(tile) || isNpc(mapId, tile) || isReading(mapId, tile) || isClue(mapId, tile)
 const spotsTouching = ({ x, y }) =>
   [-HITBOX, HITBOX].flatMap((dy) => [-HITBOX, HITBOX].map((dx) => ({ x: Math.floor(x + 0.5 + dx), y: Math.floor(y + 0.5 + dy) })))
 const touching = (mapId, at) => spotsTouching(at).map(({ x, y }) => tileAt(mapId, x, y))
@@ -52,6 +54,13 @@ const touching = (mapId, at) => spotsTouching(at).map(({ x, y }) => tileAt(mapId
 export const isHouseDoor = (mapId, { x, y }) => tileAt(mapId, x, y - 1) === Tile.HOUSE && tileAt(mapId, x + 1, y) === Tile.HOUSE
 export const houseEntry = () => ({ ...findTile(MapId.HOUSE, Tile.EXIT), y: findTile(MapId.HOUSE, Tile.EXIT).y - 1 })
 const keeperOf = (mapId) => Object.keys(puzzlesOf(mapId)).find((letter) => puzzlesOf(mapId)[letter].gem)
+// A keeper is met once one of their things is examined or their lock opens. What is known is each thing examined and, once the lock
+// opens, what happened to them.
+export const keepersOf = ({ read, opened }) => BOOKS.filter(keeperOf).map((map) => {
+  const { keeper } = puzzlesOf(map)[keeperOf(map)]
+  const clues = Object.entries(cluesOf(map)).filter(([key]) => read.includes(key)).map(([, { text }]) => text)
+  return { name: keeper.name, known: [...clues, ...(opened.includes(keeperOf(map).toUpperCase()) ? [keeper.fate] : [])] }
+}).filter(({ known }) => known.length)
 // shortcut: every house of an area with a keeper lock is the keeper's; tie a lock to its house once such an area has two houses.
 export const isShut = ({ opened }, mapId) => Boolean(keeperOf(mapId)) && !opened.includes(keeperOf(mapId).toUpperCase())
 // In the keeper's house, the area's gem waits on the table until the player takes it.
@@ -198,7 +207,7 @@ export const isEaten = (state, spot) => state.eaten.includes(fruitKey(spot))
 const fruitBeside = (state) => besides(state).find((spot) => tileAt(state.map, spot.x, spot.y) === Tile.FRUIT_TREE && !isEaten(state, spot))
 const fruitLeft = ({ map, eaten }) => rowsOf(map).join('').split(Tile.FRUIT_TREE).length - 1 > eaten.length
 
-// The landmark, stone, fruit tree or keeper's table next to the player, in that order.
+// The landmark, stone, keeper's thing, fruit tree or keeper's table next to the player, in that order.
 // Day stones (readings with a puzzle) only answer once the player has examined the altar that holds the gems.
 export function interactable(state) {
   const around = besides(state).map(({ x, y }) => tileAt(state.map, x, y))
@@ -207,7 +216,7 @@ export function interactable(state) {
   const altar = altarOf(state.map)
   const unlocked = !altar || state.visited.includes(altar)
   const stone = around.find((tile) => isReading(state.map, tile) && (unlocked || !readingsOf(state.map)[tile].puzzle))
-  return stone ?? (fruitBeside(state) && Tile.FRUIT_TREE) ?? (gemOnTable(state) && around.includes(Tile.TABLE) ? Tile.TABLE : undefined)
+  return stone ?? around.find((tile) => isClue(state.map, tile)) ?? (fruitBeside(state) && Tile.FRUIT_TREE) ?? (gemOnTable(state) && around.includes(Tile.TABLE) ? Tile.TABLE : undefined)
 }
 
 function talk(state) {
@@ -215,7 +224,14 @@ function talk(state) {
   if (!tile) return state
   if (tile === Tile.FRUIT_TREE) return say({ ...state, eaten: [...state.eaten, fruitKey(fruitBeside(state))] }, ATE_LINES)
   if (tile === Tile.TABLE) return say({ ...state, gems: [...state.gems, gemOnTable(state).gem] }, gemOnTable(state).takenLines)
+  if (isClue(state.map, tile)) return examine(state, tile)
   return isNpc(state.map, tile) ? visit(state, tile) : read(state, tile)
+}
+
+// A keeper's thing is kept in `read`, like a stone, so the notebook knows it was examined.
+function examine(state, key) {
+  const { title, text } = cluesOf(state.map)[key]
+  return say(state.read.includes(key) ? state : { ...state, read: [...state.read, key] }, [`${title}.`, text])
 }
 
 export const linesOf = ({ title, ref }) => [`${title}.`, quote(ref)]
@@ -240,18 +256,23 @@ function visit(before, letter) {
   return say(state, puzzle.introLines, { mode: Mode.PUZZLE, puzzle: opening(letter, puzzle) })
 }
 
-// The shelf lists the books and, under them, the board.
+// The shelf lists the books and, under them, the board and the keepers.
+export const KEEPERS_ROW = BOOKS.length + 1
 function browse(state, key) {
   const { notebook } = state
-  const { book, board } = notebook
-  if (key === Key.NOTEBOOK || (key === Key.CANCEL && !book && !board)) return { ...state, mode: notebook.back, notebook: null }
-  if (key === Key.CANCEL) return { ...state, notebook: { ...notebook, book: null, board: false, cursor: board ? BOOKS.length : BOOKS.indexOf(book) } }
+  const { book, board, keepers } = notebook
+  const shelf = !book && !board && !keepers
+  if (key === Key.NOTEBOOK || (key === Key.CANCEL && shelf)) return { ...state, mode: notebook.back, notebook: null }
+  if (key === Key.CANCEL) {
+    return { ...state, notebook: { ...notebook, book: null, board: false, keepers: false, cursor: board ? BOOKS.length : keepers ? KEEPERS_ROW : BOOKS.indexOf(book) } }
+  }
   if (board) return onBoard(state, key)
-  if (key === Key.CONFIRM && !book && notebook.cursor === BOOKS.length) {
+  if (key === Key.CONFIRM && shelf && notebook.cursor === BOOKS.length) {
     return { ...state, notebook: { ...notebook, board: true, card: cardsOf(state).find(({ found }) => found)?.ref ?? null } }
   }
-  if (key === Key.CONFIRM && !book) return { ...state, notebook: { ...notebook, book: BOOKS[notebook.cursor], cursor: 0 } }
-  const rows = book ? foundPagesOf(state, book).length : BOOKS.length + 1
+  if (key === Key.CONFIRM && shelf && notebook.cursor === KEEPERS_ROW) return { ...state, notebook: { ...notebook, keepers: true, cursor: 0 } }
+  if (key === Key.CONFIRM && shelf) return { ...state, notebook: { ...notebook, book: BOOKS[notebook.cursor], cursor: 0 } }
+  const rows = book ? foundPagesOf(state, book).length : keepers ? keepersOf(state).length : KEEPERS_ROW + 1
   if ((key !== Key.UP && key !== Key.DOWN) || !rows) return state
   return { ...state, notebook: { ...notebook, cursor: (notebook.cursor + (key === Key.UP ? -1 : 1) + rows) % rows } }
 }

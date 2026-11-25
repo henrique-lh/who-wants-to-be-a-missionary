@@ -1,7 +1,7 @@
 import { CHAPTERS, LINKS, MapId, PuzzleType, quote } from './bible.js'
 import {
   BATCH, BOARD_COLUMNS, BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isDoor, isEaten, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
-  cardsOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
+  cardsOf, KEEPERS_ROW, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
   readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
@@ -40,7 +40,8 @@ const OBJECTS = {
   [Tile.DEAD_TREE]: [rpg(27, 9)],
   [Tile.TABLE]: [rpg(20, 6)],
 }
-const LANDMARKS = { a: rpg(48, 16), b: rpg(50, 16), d: rpg(50, 16) }
+// Landmarks, and the keepers' things beside their houses: a notebook of stars, a lamp, an axe in a stump, a barrel.
+const LANDMARKS = { a: rpg(48, 16), b: rpg(50, 16), d: rpg(50, 16), N: rpg(42, 15), L: rpg(52, 17), P: rpg(53, 21), Q: rpg(23, 0) }
 // A landmark that takes a block of tiles is one image, cut into a cell per tile.
 const BIG_LANDMARKS = { c: sheet('assets/knowledge-tree.png', 4) }
 // A tall tree stands on two tiles of the same character: the upper one is its top.
@@ -466,6 +467,7 @@ const PAGE = ['ooo.', 'owoo', 'owwo', 'owwo', 'oooo']
 const MISSING_PAGE = ['ppp.', 'p.pp', 'p..p', 'p..p', 'pppp']
 const BOOK = ['oooooo', 'obbbbo', 'obwwbo', 'obbbbo', 'oooooo']
 const BOARD_ICON = ['oooooo', 'ow..wo', 'o.ww.o', 'ow..wo', 'oooooo']
+const KEEPER_ICON = ['..ss..', '..ss..', '.bbbb.', 'b.bb.b', '.b..b.']
 
 // A sheet of paper with a shadow under it and a torn bottom edge.
 function drawSheet(x, y, width, height) {
@@ -514,9 +516,10 @@ function drawShelf(state) {
   ctx.fillText('Caderno (C fecha)', 10, 10)
   ctx.fillText('Gemas', 10, 24)
   ctx.fillText('Livros', 10, 56)
-  const shelved = [...BOOKS.map((book) => CHAPTERS[book].title), 'Quadro de ligações']
+  const shelved = [...BOOKS.map((book) => CHAPTERS[book].title), 'Quadro de ligações', 'Guardiões']
   shelved.forEach((title, row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '}    ${title}`, 10, 68 + row * 20))
   drawPixels(BOARD_ICON, 17, 69 + BOOKS.length * 20)
+  drawPixels(KEEPER_ICON, 17, 69 + KEEPERS_ROW * 20)
   ctx.fillText('Z: abrir', 10, 144)
   GEM_SLOTS.forEach((map, slot) => drawAreaGem(state, map, 16 + slot * 14, 41, 5))
   BOOKS.forEach((book, row) => {
@@ -614,7 +617,23 @@ function drawBoard(state) {
 
 const gemOf = (map) => Object.values(puzzlesOf(map)).find((landmark) => landmark.gem)?.gem
 
-const drawNotebook = (state) => (state.notebook.board ? drawBoard(state) : state.notebook.book ? drawBook(state) : drawShelf(state))
+// The keepers met so far, and on a sheet what is known of the one under the cursor.
+function drawKeepers(state) {
+  const keepers = keepersOf(state)
+  drawPage()
+  ctx.fillText('Guardiões (X: estante)', 10, 10)
+  if (!keepers.length) return ctx.fillText('Nenhum guardião ainda.', 10, 26)
+  keepers.forEach(({ name }, row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '} ${name}`, 10, 24 + row * LINE))
+  const top = 28 + keepers.length * LINE
+  drawSheet(7, top, 226, 150 - top)
+  ctx.fillStyle = INK
+  keepers[state.notebook.cursor].known.reduce((y, text) => drawText(text, 10, y, 220) + 3, top + 4)
+}
+
+const drawNotebook = (state) => {
+  const { board, keepers, book } = state.notebook
+  return board ? drawBoard(state) : keepers ? drawKeepers(state) : book ? drawBook(state) : drawShelf(state)
+}
 
 // The dialogue box holds five rows. A longer line is shown a page at a time, and Z turns the page.
 const DIALOGUE_ROWS = 5

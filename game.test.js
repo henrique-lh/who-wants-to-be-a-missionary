@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { ATE_LINES, CHAPTERS, LINKS, MapId, PROPOSED_LINES, VERSES, checkedLines } from './bible.js'
 import {
-  BATCH, BOOKS, GEM_SLOTS, cardsOf, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, isDoor, isNpc, isReading, linksOf, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
+  BATCH, BOOKS, GEM_SLOTS, cardsOf, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, KEEPERS_ROW, keepersOf, isDoor, isNpc, isReading, linksOf, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -9,16 +9,17 @@ const AREAS = [MapId.CREATION, MapId.FALL]
 for (const area of AREAS) {
   const rows = rowsOf(area)
   const tiles = rows.join('')
-  const { puzzles, readings } = CHAPTERS[area]
+  const { puzzles, readings, clues } = CHAPTERS[area]
   assert(rows.every((row) => row.length === rows[0].length), `${area} rows must have equal length`)
   for (const letter of Object.keys(puzzles)) assert(tiles.includes(letter), `landmark ${letter} on ${area}`)
   for (const door of new Set([...tiles].filter((tile) => isDoor(area, tile)))) assert(puzzles[door.toLowerCase()].closedLines, `door ${door} says why it is closed`)
   for (const key of Object.keys(readings)) assert(tiles.includes(key), `reading ${key} on ${area}`)
+  for (const key of Object.keys(clues)) assert(tiles.includes(key), `clue ${key} on ${area}`)
   for (const { ref } of Object.values(readings)) assert(VERSES[ref], `${ref} in the verse file`)
   assert(tiles.includes(Tile.SPAWN) && tiles.includes(Tile.EXIT), `${area} has a start and a way out`)
 }
-// what is read and opened is not kept per map, so no two maps share a landmark letter or a reading key, and no door is a tile
-const keys = AREAS.flatMap((area) => [...Object.keys(CHAPTERS[area].puzzles), ...Object.keys(CHAPTERS[area].readings)].map((key) => key.toUpperCase()))
+// what is read and opened is not kept per map, so no two maps share a landmark letter, a reading or a clue key, and no door is a tile
+const keys = AREAS.flatMap((area) => ['puzzles', 'readings', 'clues'].flatMap((kind) => Object.keys(CHAPTERS[area][kind])).map((key) => key.toUpperCase()))
 assert.equal(new Set(keys).size, keys.length)
 assert(keys.every((key) => !Object.values(Tile).includes(key)), 'no door or reading is a tile character')
 const valley = rowsOf(MapId.VALLEY)
@@ -212,6 +213,16 @@ const gemTaken = update(atTable(keeperInside), Key.CONFIRM)
 assert.deepEqual(gemTaken.dialogue.lines, summitPuzzles.k.takenLines)
 assert.deepEqual(gemTaken.gems, ['Criação'])
 assert.equal(interactable(finishDialogue(gemTaken)), undefined)
+// beside the keeper's house, the keeper's things tell who he was before the lock opens; the lock tells what happened to him
+const { N: starBook } = CHAPTERS[MapId.CREATION].clues
+assert.deepEqual(keepersOf(summit), [])
+const examined = update(besideStone(summit, 'N'), Key.CONFIRM)
+assert.deepEqual(examined.dialogue.lines, [`${starBook.title}.`, starBook.text])
+assert.deepEqual(keepersOf(examined), [{ name: summitPuzzles.k.keeper.name, known: [starBook.text] }])
+assert.deepEqual(readStone(settle(examined), 'N').read, ['N'])
+assert.equal(summitPuzzles.k.solvedLines.at(-1), summitPuzzles.k.keeper.fate)
+assert.deepEqual(keepersOf({ ...unlocked, read: [...unlocked.read, 'N'] })[0].known, [starBook.text, summitPuzzles.k.keeper.fate])
+assert.deepEqual(keepersOf(unlocked)[0].known, [summitPuzzles.k.keeper.fate])
 const climb = (state) =>
   takeGem(['a', 'b', 'k'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), Object.keys(dayStones).reduce(readStone, visitAltar(state))))
 const summitDone = climb(summit)
@@ -337,6 +348,9 @@ assert.deepEqual(update(finishDialogue(left), Key.RIGHT).opened, orchardDone.ope
 const summitFirst = guard(harvest(enter(climb(summit), MapId.FALL)))
 const orchardFirst = orchardDone
 assert.deepEqual(summitFirst.gems, ['Criação', 'Queda'])
+// with both locks open, the notebook knows both keepers and what happened to them
+assert.deepEqual(keepersOf(summitFirst).map(({ known }) => known.at(-1)), [summitPuzzles.k.keeper.fate, orchardPuzzles.e.keeper.fate])
+assert.deepEqual(keepersOf(readStone(orchard, 'Q')).map(({ name }) => name), [orchardPuzzles.e.keeper.name])
 for (const done of [summitFirst, orchardFirst]) {
   for (const area of AREAS) assert.equal(foundRefs(done, area).length, pagesOf(done, area).length, `${area} book complete`)
   assert.equal(shardsOf(done), 4)
@@ -364,14 +378,20 @@ assert.equal(update(press(shelf, Key.DOWN), Key.CONFIRM).notebook.book, MapId.FA
 assert.equal(update(opened, Key.CANCEL).notebook.book, null)
 assert.equal(update(update(opened, Key.CANCEL), Key.CANCEL).mode, Mode.MAP)
 assert.equal(update(opened, Key.NOTEBOOK).mode, Mode.MAP)
-assert.equal(press(shelf, Key.DOWN, Key.DOWN, Key.DOWN).notebook.cursor, 0)
+assert.equal(press(shelf, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN).notebook.cursor, 0)
 // under the books the shelf holds the board, which opens on the first card and goes back to the shelf with X
-const boardOpen = press({ ...shelf, read: summitFirst.read, opened: summitFirst.opened }, Key.UP, Key.CONFIRM)
+const boardOpen = press({ ...shelf, read: summitFirst.read, opened: summitFirst.opened }, Key.UP, Key.UP, Key.CONFIRM)
 assert.equal(boardOpen.notebook.board, true)
 assert.equal(boardOpen.notebook.card, 'Gênesis 1:3')
 assert.equal(update(boardOpen, Key.CANCEL).notebook.board, false)
 assert.equal(update(boardOpen, Key.CANCEL).notebook.cursor, BOOKS.length)
-assert.equal(press(update(shelf, Key.UP), Key.CONFIRM, Key.RIGHT, Key.CONFIRM).notebook.card, null)
+assert.equal(press(update(shelf, Key.UP), Key.UP, Key.CONFIRM, Key.RIGHT, Key.CONFIRM).notebook.card, null)
+// last on the shelf, the keepers' page lists each keeper met, and X goes back to the shelf
+const keepersOpen = press({ ...shelf, read: summitFirst.read, opened: summitFirst.opened }, Key.UP, Key.CONFIRM)
+assert.equal(keepersOpen.notebook.keepers, true)
+assert.equal(update(keepersOpen, Key.DOWN).notebook.cursor, 1)
+assert.equal(update(keepersOpen, Key.CANCEL).notebook.keepers, false)
+assert.equal(update(keepersOpen, Key.CANCEL).notebook.cursor, KEEPERS_ROW)
 // a book holds the pages found in its area, in Bible order whatever the order they were read in
 assert.deepEqual(foundRefs({ ...home, read: ['7', '3', '1'] }, MapId.CREATION), ['Gênesis 1:3', 'Gênesis 1:9', 'Gênesis 2:2'])
 assert.deepEqual(foundRefs({ ...home, read: ['S', 'O'] }, MapId.FALL), ['Gênesis 2:16-17', 'Gênesis 3:14-15'])
