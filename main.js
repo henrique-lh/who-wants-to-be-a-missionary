@@ -68,14 +68,11 @@ const CHERUB = [
 ]
 // Landmarks drawn by hand: the cherub that guards the orchard's keeper.
 const DRAWN_LANDMARKS = { e: CHERUB }
-// A lock that is the door tile of a house: the house is drawn over it, with a padlock that glows on the door until it opens.
-const PADLOCK = ['..ll..', '.l..l.', '.l..l.', 'yyyyyy', 'yyooyy', 'yyooyy', 'yyyyyy']
-const DOOR_LOCKS = { k: PADLOCK }
+// A lock that is the door tile of a house: the house is drawn over it, boarded up until the lock opens.
+const DOOR_LOCKS = new Set(['k'])
 // Wooden planks over the doorway of the house's bottom-left quarter, while the keeper's house is shut.
 const CLOSED_DOOR = ['bbbb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bbbb']
 const CLOSED_DOOR_AT = { x: 6, y: 4 }
-const PADLOCK_AT = { x: 5, y: 7 }
-const GLOW_MS = 500
 const FLAMING_SWORD = [
   '.......rr.......', '......ryyr......', '.....ryllyr.....', '......rllr......', '.....ryllyr.....', '......rllr......',
   '.....ryllyr.....', '......rllr......', '.......ll.......', '.......ll.......', '....oooooooo....', '.......oo.......',
@@ -138,7 +135,7 @@ const SIGNPOST = [
   '..ooooooooooo...', '......obo.......', '......obo.......', '......obo.......', '......obo.......', '......obo.......', '.....ooooo......', '................',
 ]
 // A door lock is a landmark letter, so it only counts on a map where that letter is a landmark (the valley's k is a trail).
-const isHouse = (map, tile) => tile === Tile.HOUSE || (Boolean(DOOR_LOCKS[tile]) && isNpc(map, tile))
+const isHouse = (map, tile) => tile === Tile.HOUSE || (DOOR_LOCKS.has(tile) && isNpc(map, tile))
 const houseQuarter = (map, x, y) => {
   const column = isHouse(map, tileAt(map, x - 1, y)) ? TILE : 0
   const row = isHouse(map, tileAt(map, x, y - 1)) ? TILE : 0
@@ -383,19 +380,6 @@ function drawMap(state) {
     ctx.fillStyle = NIGHT
     ctx.fillRect(0, 0, VIEW_W * TILE, VIEW_H * TILE)
   }
-  drawDoorLocks(state, camX, camY)
-}
-
-// Drawn after the night, so a locked door glows in the dark.
-function drawDoorLocks({ map, opened }, camX, camY) {
-  Object.entries(DOOR_LOCKS).filter(([letter]) => isNpc(map, letter) && !opened.includes(letter.toUpperCase())).forEach(([letter, lock]) => {
-    const door = findTile(map, letter)
-    const left = snap((door.x - camX) * TILE) + PADLOCK_AT.x
-    const top = snap((door.y - camY) * TILE) + PADLOCK_AT.y
-    ctx.fillStyle = `rgba(255, 213, 79, ${0.3 + 0.25 * Math.sin(performance.now() / GLOW_MS)})`
-    ctx.fillRect(left - 1, top - 1, lock[0].length + 2, lock.length + 2)
-    drawPixels(lock, left, top)
-  })
 }
 
 // A small box at the right edge names the buttons for what the player can do now.

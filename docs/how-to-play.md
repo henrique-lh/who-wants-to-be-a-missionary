@@ -42,7 +42,7 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - Seven day stones each give a hint about one day and ask what God made on it. No passage is named: the inscription on the pedestals ("No princípio...") points to where to look in your own Bible. The right word lights the stone, gives you that day's gem (shown at the top left) and puts the verse in the notebook.
 - Bring all seven gems to the pedestals and press Z: they fly into the ring of sockets, and you get the pages of Gênesis 1.
 - The large stone asks for the account of Gênesis 2 in order, and gives the pages of Gênesis 2.
-- A padlock glows on the keeper's house door. It takes the two shards, comes off, and the door opens.
+- The keeper's house door is boarded up. Press Z at it: it takes the two shards and the door opens.
 
 ## The orchard (Queda)
 
