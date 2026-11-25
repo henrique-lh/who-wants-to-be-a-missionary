@@ -1,7 +1,7 @@
 // Verse texts are the Bíblia Livre Para Todos (BLT, CC BY-SA 4.0, Free Bible Ministry), copied as the author supplies
 // each verse. Puzzles that quote the text must match it.
 export const PuzzleType = Object.freeze({ ORDER: 'order', SORT: 'sort', TYPE: 'type', CHOICE: 'choice' })
-export const MapId = Object.freeze({ VALLEY: 'valley', EDEN: 'eden' })
+export const MapId = Object.freeze({ VALLEY: 'valley', CREATION: 'creation', FALL: 'fall', HOUSE: 'house' })
 
 export const VERSES = {
   'Gênesis 1:3': 'Deus disse: “Haja luz e houve luz”.',
@@ -40,12 +40,17 @@ const hiding = (portion, refs, lines = []) => ({
     ...lines,
     ...refs.map(quote),
     `O guardião escondeu aqui as páginas de ${portion}, junto com um fragmento de uma gema maior. As páginas foram para o seu caderno.`,
-    'Uma ponte se ergueu sobre o rio.',
   ],
 })
-const DEEP_RIVER = 'O rio é fundo demais para atravessar aqui.'
-// Doors of the region puzzles. Each one opens with a shard of the Genesis gem, and the gate needs all of them.
-const SHARDS = ['A', 'B', 'C', 'D']
+// The lock at the keeper's house takes the shards of the area's region locks and opens the house, where the area's gem waits on
+// the table.
+const keeperLock = ({ shards, gem, missing, solved = [] }) => ({
+  needs: shards,
+  missingLines: (count) => [...missing, count === 1 ? 'Ainda falta 1 fragmento.' : `Ainda faltam ${count} fragmentos.`],
+  gem,
+  solvedLines: ['Os fragmentos se encaixaram na tranca, e a porta da casa do guardião se abriu.', ...solved],
+  takenLines: [`Na mesa do guardião, os fragmentos se uniram na gema da ${gem}. Ela tem o seu lugar na estante do caderno.`],
+})
 
 // A day stone asks what happened on its day, with a hint and no passage named. The right word lights the stone,
 // gives the player that day's gem and puts the verse in the notebook.
@@ -65,14 +70,15 @@ const dayStone = (day, ref, hint, answer, keywords) => ({
 // A trail with a `map` leads into that area; the others only say where they go.
 const unbuilt = (place) => ({ closedLines: [`Esta trilha leva ${place}. Ainda não dá para seguir por ela.`] })
 
-// Landmarks give puzzles, keyed by their lowercase letter; the uppercase letter is the door they open.
+// Landmarks give puzzles, keyed by their lowercase letter; the uppercase letter marks them opened, and is the door they open
+// when the map has one. Letters and reading keys are unique across maps, because what is read and opened is not kept per map.
 // Readings are stones the player reads into the notebook. A puzzle only starts once its `needs` are
-// read (reading keys) or opened (door letters). A landmark without a puzzle type opens its door when visited with its needs met. ORDER items are listed in the correct order and shuffled
+// read (reading keys) or opened (door letters). A landmark without a puzzle type opens when visited with its needs met. ORDER items are listed in the correct order and shuffled
 // on screen; every pick is taken in silence and the order is checked once the last item is placed. A SORT puzzle gives each item to
 // one of its `groups` and checks them all at once, without saying which is wrong. TYPE items are filled in order by
 // typing one of the item's keywords (lowercase, no accents); the slot shows the item once it is right.
 // A CHOICE asks once, in the order listed: the first item refuses, and solves the puzzle only when the player has eaten from
-// every fruit tree of the map; any other item takes the fruit, which loses what was eaten and puts the player at the `fallTo` door.
+// every fruit tree of the map; any other item takes the fruit, which loses what was eaten and puts the player back at the entrance.
 // Event labels are paraphrases, not quotes.
 export const CHAPTERS = {
   [MapId.VALLEY]: {
@@ -90,7 +96,8 @@ export const CHAPTERS = {
     puzzles: {},
     shards: [],
     trails: {
-      e: { map: MapId.EDEN },
+      e: { map: MapId.CREATION },
+      q: { map: MapId.FALL },
       f: unbuilt('à vila de pescadores, abaixo da represa'),
       h: unbuilt('ao mercado na boca do vale'),
       i: unbuilt('ao acampamento dos pastores, na estrada velha'),
@@ -103,11 +110,11 @@ export const CHAPTERS = {
       p: unbuilt('ao cume, onde o sol nasce'),
     },
   },
-  [MapId.EDEN]: {
-    title: 'Jardim do Éden',
-    introLines: ['A trilha termina num jardim.', quote('Gênesis 2:8')],
-    exitLines: ['Você deixou o jardim e voltou ao vale.'],
-    shards: SHARDS,
+  [MapId.CREATION]: {
+    title: 'Criação',
+    introLines: ['A trilha sobe até o cume. É noite, e o céu está aberto sobre você.'],
+    exitLines: ['Você desceu do cume e voltou ao vale.'],
+    shards: ['A', 'B'],
     readings: {
       1: dayStone('primeiro', 'Gênesis 1:3', 'Primeiro dia. Trevas cobriam o abismo, até a primeira palavra.', 'Luz', ['luz']),
       2: dayStone('segundo', 'Gênesis 1:7', 'Segundo dia. Águas em cima, águas embaixo.', 'Céus', [
@@ -129,11 +136,6 @@ export const CHAPTERS = {
         'descansou', 'descansar', 'descansa', 'descanso', 'descansando', 'descansado', 'descansaram', 'descansara', 'repousou', 'repouso',
         'repousar', 'cessou', 'concluiu', 'nada',
       ]),
-      V: { title: 'A árvore da vida', ref: 'Gênesis 2:9' },
-      O: { title: 'A ordem de Deus', ref: 'Gênesis 2:16-17' },
-      S: { title: 'O que foi dito à serpente', ref: 'Gênesis 3:14-15' },
-      M: { title: 'O que foi dito à mulher', ref: 'Gênesis 3:16' },
-      H: { title: 'O que foi dito ao homem', ref: 'Gênesis 3:19' },
     },
     puzzles: {
       a: {
@@ -142,13 +144,11 @@ export const CHAPTERS = {
           'Sete pedestais formam um círculo. Na base, uma inscrição: "No princípio..."',
           `Cada pedestal espera a gema de um dia. Ainda faltam ${count}.`,
         ],
-        closedLines: [DEEP_RIVER],
         ...hiding('Gênesis 1', ['Gênesis 1:31'], ['As sete gemas encontraram seus lugares.']),
       },
       b: {
         type: PuzzleType.ORDER,
         needs: [],
-        closedLines: [DEEP_RIVER],
         prompt: 'Ponha o relato de Gênesis 2 na ordem.',
         introLines: ['Uma pedra grande conta como o homem e a mulher foram feitos, mas as frases estão fora de ordem.'],
         items: [
@@ -161,11 +161,30 @@ export const CHAPTERS = {
         ],
         ...hiding('Gênesis 2', ['Gênesis 2:23']),
       },
+      k: keeperLock({
+        shards: ['A', 'B'],
+        gem: 'Criação',
+        missing: ['Uma tranca com dois encaixes fecha a casa do guardião. Ela espera os fragmentos que ele escondeu no cume.'],
+      }),
+    },
+  },
+  [MapId.FALL]: {
+    title: 'Queda',
+    introLines: ['A trilha termina num pomar abandonado.', quote('Gênesis 2:8')],
+    exitLines: ['Você deixou o pomar e voltou ao vale.'],
+    shards: ['C', 'D'],
+    readings: {
+      V: { title: 'A árvore da vida', ref: 'Gênesis 2:9' },
+      O: { title: 'A ordem de Deus', ref: 'Gênesis 2:16-17' },
+      S: { title: 'O que foi dito à serpente', ref: 'Gênesis 3:14-15' },
+      M: { title: 'O que foi dito à mulher', ref: 'Gênesis 3:16' },
+      H: { title: 'O que foi dito ao homem', ref: 'Gênesis 3:19' },
+    },
+    puzzles: {
       c: {
         type: PuzzleType.CHOICE,
         needs: ['O'],
         missingLines: () => ['Uma árvore maior que todas as outras, com uma serpente entre os galhos. Você ainda não leu o que Deus ordenou.'],
-        closedLines: [DEEP_RIVER],
         // The serpent says only its own words, from Gênesis 3:1 and 3:4.
         introLines: [
           'A árvore do conhecimento do bem e do mal.',
@@ -174,14 +193,13 @@ export const CHAPTERS = {
         ],
         prompt: 'Comer do fruto?',
         items: ['Não', 'Sim'],
-        earlyLines: ['Você não comeu. O rio continua fundo.', 'A ordem de Deus diz mais do que isso. Ela está no seu caderno.'],
+        earlyLines: ['Você não comeu.', 'A ordem de Deus diz mais do que isso. Ela está no seu caderno.'],
         fallLines: [
           'Você comeu do fruto.',
           quote('Gênesis 3:6'),
           quote('Gênesis 3:7'),
-          'O que você tinha comido das outras árvores se perdeu. Você está de volta à ponte.',
+          'O que você tinha comido das outras árvores se perdeu. Você está de volta à entrada do pomar.',
         ],
-        fallTo: 'B',
         ...hiding('Gênesis 3:1-13', ['Gênesis 3:6', 'Gênesis 3:7'], [
           'Você comeu de todas as outras árvores e não comeu desta.',
           'O relato conta o que Adão e Eva fizeram.',
@@ -191,7 +209,6 @@ export const CHAPTERS = {
         type: PuzzleType.SORT,
         needs: ['S', 'M', 'H'],
         missingLines: (count) => ['Uma pedra rachada pergunta o que foi dito a cada um.', `Você ainda não conhece ${count} das respostas.`],
-        closedLines: [DEEP_RIVER],
         prompt: 'A quem foi dita cada sentença de Gênesis 3:14-19?',
         introLines: ['Uma pedra rachada pergunta: o que foi dito a cada um?'],
         items: [
@@ -210,26 +227,16 @@ export const CHAPTERS = {
         ...hiding('Gênesis 3:14-24', ['Gênesis 3:23']),
       },
       e: {
-        type: PuzzleType.ORDER,
-        needs: SHARDS,
-        missingLines: () => ['Os anjos guardam o caminho.'],
+        ...keeperLock({
+          shards: ['C', 'D'],
+          gem: 'Queda',
+          missing: [quote('Gênesis 3:24'), 'Um anjo guarda a casa do guardião. Ele espera os fragmentos que o guardião escondeu no pomar.'],
+          solved: [quote('Gênesis 3:21'), quote('Gênesis 3:15'), 'O anjo deixou passar. O caminho para o oriente está aberto.'],
+        }),
         closedLines: ['Uma espada flamejante guarda a passagem.'],
-        prompt: 'Cada fragmento tem uma frase gravada. Encaixe-os na ordem do relato.',
-        introLines: [quote('Gênesis 3:24')],
-        items: [
-          '"No princípio Deus criou os céus e a terra."',
-          '"O Senhor Deus moldou o homem, Adão, do pó da terra..."',
-          '"A serpente era mais astuta do que qualquer outro animal selvagem..."',
-          '"Mais tarde, quando a brisa soprava ao entardecer..."',
-        ],
-        gem: 'Gênesis',
-        solvedLines: [
-          'Os quatro fragmentos se uniram na gema do Gênesis. Ela tem o seu lugar na estante do caderno.',
-          quote('Gênesis 3:21'),
-          quote('Gênesis 3:15'),
-          'O caminho para o oriente está aberto.',
-        ],
       },
     },
   },
+  // The room inside every house. It has no stones and no gem slot of its own.
+  [MapId.HOUSE]: { title: 'Casa', readings: {}, puzzles: {}, shards: [] },
 }

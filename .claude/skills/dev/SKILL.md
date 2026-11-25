@@ -29,7 +29,7 @@ Search and read the files you are about to touch. The game is plain JavaScript m
 - `bible.js` holds every word the player reads: verses (`VERSES`, keyed by reference), story lines, and each map's readings and puzzles as data. The author reviews all Bible content there without reading game code.
 - `game.js` holds the rules as pure functions over an immutable state: `initialState()` and `update(state, key)` return a new state, never mutate. Closed sets are frozen objects (`Mode`, `Key`, `Tile`, and `PuzzleType`, `MapId` in `bible.js`).
 - `main.js` draws the state on a canvas (240x160, scaled) and turns keys into `update` calls. No game rules live here.
-- A map is a text grid, one character per tile (`eden.js`). Its legend is the comment at the top and `Tile` in `game.js`.
+- A map is a text grid, one character per tile (`creation.js`, `fall.js`). Its legend is the comment at the top and `Tile` in `game.js`.
 - `game.test.js` is one `node:assert` script run with `node game.test.js`. It drives `update` with keys, the way the player does.
 
 Match the density and structure of the file next to yours.

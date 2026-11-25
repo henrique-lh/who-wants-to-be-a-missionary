@@ -25,7 +25,7 @@ Flag:
 - State mutated in place. `update` returns a new state.
 - A loose string compared where a frozen set (`Mode`, `Key`, `Tile`, `PuzzleType`, `MapId`) already names the value.
 - A new `PuzzleType` whose behavior an existing type (ORDER, FIND, TYPE) can already carry.
-- A map whose rows differ in length, or a landmark without its door or reading. `game.test.js` checks the Eden map this way; a new map gets the same checks.
+- A map whose rows differ in length, or a landmark without its door or reading. `game.test.js` checks every area map this way; a new map joins `AREAS` there.
 
 ### 4. Scripture
 

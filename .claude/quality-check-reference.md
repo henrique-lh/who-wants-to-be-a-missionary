@@ -5,7 +5,7 @@ Shared scope, tooling, and report templates for `/quality-check` and its sub-com
 ## Scope
 
 1. Use `git status` and `git diff` (staged, unstaged, and untracked) to list changed files.
-2. The game is plain JavaScript modules in the project root: `bible.js` (all text and puzzle data), `game.js` (pure rules), `main.js` (canvas and input), map grids such as `eden.js`, and `game.test.js`. Art lives in `assets/`. Product decisions live in `docs/prd/`, and play is described in `docs/how-to-play.md`.
+2. The game is plain JavaScript modules in the project root: `bible.js` (all text and puzzle data), `game.js` (pure rules), `main.js` (canvas and input), map grids such as `creation.js`, and `game.test.js`. Art lives in `assets/`. Product decisions live in `docs/prd/`, and play is described in `docs/how-to-play.md`.
 3. Limit code fixes to those files. Step 6 (blast-radius and docs sync) may also update the docs listed in that step.
 4. If nothing in those files changed, say so and stop.
 

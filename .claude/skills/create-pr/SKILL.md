@@ -58,7 +58,7 @@ Steps that exercise the change in the game. No shell commands beyond starting it
 ```markdown
 ## Test plan
 
-- [ ] Abrir `localhost:8000`, sair da casa do ancião e entrar na trilha do Éden
+- [ ] Abrir `localhost:8000`, sair da casa do ancião e entrar na trilha do cume
 ```
 
 For a change with no screen to exercise, one line is enough: `- [ ] N/A: sem interface. Conferir os arquivos da skill.`
