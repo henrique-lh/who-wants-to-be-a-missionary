@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { ATE_LINES, CHAPTERS, LINKS, MapId, PAGE_TITLES, VERSES } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, axisOf, isLinked, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, KEEPERS_ROW, keepersOf, isDoor, isNpc, isReading, linksOf, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
+  BOOKS, GEM_SLOTS, axisOf, isLinked, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, KEEPERS_ROW, keepersOf, isNpc, isReading, linksOf, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -12,7 +12,6 @@ for (const area of AREAS) {
   const { puzzles, readings, clues } = CHAPTERS[area]
   assert(rows.every((row) => row.length === rows[0].length), `${area} rows must have equal length`)
   for (const letter of Object.keys(puzzles)) assert(tiles.includes(letter), `landmark ${letter} on ${area}`)
-  for (const door of new Set([...tiles].filter((tile) => isDoor(area, tile)))) assert(puzzles[door.toLowerCase()].closedLines, `door ${door} says why it is closed`)
   for (const key of Object.keys(readings)) assert(tiles.includes(key), `reading ${key} on ${area}`)
   for (const key of Object.keys(clues)) assert(tiles.includes(key), `clue ${key} on ${area}`)
   for (const { ref } of Object.values(readings)) assert(VERSES[ref], `${ref} in the verse file`)
@@ -38,11 +37,11 @@ const around = ({ x, y }) => [[0, 1], [0, -1], [-1, 0], [1, 0]].map(([dx, dy]) =
 // Open ground next to a spot, below it first. A landmark or a tree may take several tiles.
 const openAround = (map, spot) => around(spot).filter(({ x, y }) => [Tile.PATH, Tile.GRASS, Tile.CRACKED].includes(tileAt(map, x, y)))
 const openBeside = (map, spot) => openAround(map, spot)[0]
-// Beside a stone or landmark, away from any other landmark, which Z would reach first.
+// Beside a stone or landmark, away from any other stone or landmark, which Z would reach first.
 const besideStone = (state, key) => ({
   ...state,
   player: positionsOf(state.map, key).flatMap((spot) => openAround(state.map, spot))
-    .find((spot) => !around(spot).some(({ x, y }) => tileAt(state.map, x, y) !== key && isNpc(state.map, tileAt(state.map, x, y)))),
+    .find((spot) => !around(spot).some(({ x, y }) => tileAt(state.map, x, y) !== key && (isNpc(state.map, tileAt(state.map, x, y)) || isReading(state.map, tileAt(state.map, x, y))))),
 })
 const visitLandmark = (state, letter) => update(besideStone(state, letter), Key.CONFIRM)
 
@@ -289,8 +288,8 @@ assert.deepEqual(orchardPuzzles.c.introLines.filter((line) => line.startsWith('A
   'A serpente: "Certamente vocês não morrerão"',
 ])
 
-// the river parts the orchard from the dry land: its bridge rises once the big tree is solved, and sinks behind the player on the
-// far bank, so the orchard is never reached again
+// the river parts the orchard from the dry land: its bridge rises once the big tree is solved; on the far bank the angels explain
+// that sin closed the garden, and they stop the player from walking back over the bridge, so the orchard is never reached again
 const bridge = positionsOf(MapId.FALL, Tile.BRIDGE)
 const beforeBridge = { x: bridge[0].x - 1, y: bridge[0].y }
 assert.deepEqual(update({ ...orchard, player: beforeBridge }, Key.RIGHT).player, beforeBridge)
@@ -298,7 +297,9 @@ const crossed = walkTo({ ...refused, mode: Mode.MAP, dialogue: null, player: bef
 assert.deepEqual(crossed.dialogue.lines, CHAPTERS[MapId.FALL].expelledLines)
 assert.equal(crossed.expelled, true)
 const exiled = finishDialogue(crossed)
-assert.deepEqual(update(exiled, Key.LEFT).player, exiled.player)
+const turnedBack = update(exiled, Key.LEFT)
+assert.deepEqual(turnedBack.player, exiled.player)
+assert.deepEqual(turnedBack.dialogue.lines, CHAPTERS[MapId.FALL].guardedLines)
 // on the far bank two angels guard the tree of life across the river, and give its page
 assert.equal(positionsOf(MapId.FALL, 'V').length, 2)
 assert(readStone(exiled, 'V').read.includes('V'))
@@ -310,7 +311,7 @@ assert.deepEqual(enter(finishDialogue(outOfDry), MapId.FALL).player, findTile(Ma
 assert.deepEqual(restore({ ...exiled, player: positionsOf(MapId.FALL, 'c')[0] }).player, findTile(MapId.FALL, Tile.FAR_BANK))
 
 // a sort puzzle gives each sentence to one of three, turn by turn, and its last row checks everything at once
-const sorting = finishDialogue(visitLandmark({ ...orchard, read: ['S', 'M', 'H'] }, 'd'))
+const sorting = finishDialogue(visitLandmark({ ...orchard, read: ['S', 'M', 'H'], opened: ['C', 'B'] }, 'd'))
 assert.equal(sorting.mode, Mode.PUZZLE)
 assert.equal(moveTo(sorting, orchardPuzzles.d.items.length).puzzle.cursor, orchardPuzzles.d.items.length)
 assert.equal(update(moveTo(sorting, orchardPuzzles.d.items.length), Key.DOWN).puzzle.cursor, 0)
@@ -324,54 +325,51 @@ assert.equal(visibleItems(unchecked.puzzle).length, orchardPuzzles.d.items.lengt
 assert.equal(give(unchecked, 1, 0).puzzle.wrong, false)
 const sortedOut = sortAll(unchecked)
 assert.deepEqual(sortedOut.dialogue.lines, orchardPuzzles.d.solvedLines)
-assert.deepEqual(sortedOut.opened, ['D'])
+assert.deepEqual(sortedOut.opened, ['C', 'B', 'D'])
 
-// the way east is closed by the flaming sword until the cherub at the keeper's house has the orchard's two shards
-const sword = findTile(MapId.FALL, 'E')
-const beforeSword = { ...orchard, player: { x: sword.x - 1, y: sword.y } }
-const bumped = update(beforeSword, Key.RIGHT)
-assert.deepEqual(bumped.player, beforeSword.player)
-assert.deepEqual(bumped.dialogue.lines, orchardPuzzles.e.closedLines)
-assert.equal(visitLandmark(orchard, 'e').dialogue.lines.at(-1), 'Ainda faltam 2 fragmentos.')
+// the stone is the orchard's last lock: after its three readings it waits for the orchard's three links, which complete themselves
+// as their pages are found; opening it tells what happened to the keeper and opens her house, where the gem waits
 const examineTree = (state) => update(finishDialogue(visitLandmark(state, 'c')), Key.CANCEL)
 const harvest = (state) =>
   ['c', 'd'].reduce((solving, letter) => settle(visitLandmark(solving, letter)), eatAll(examineTree(Object.keys(orchardStones).reduce(readStone, state))))
-const guard = (state) => takeGem(settle(visitLandmark(state, 'e')))
-// Z acts on what the player faces first: below the barrel, beside the cherub, facing up reads the barrel
+// Z acts on what the player faces first: below the barrel, beside a stone, facing up reads the barrel
 const belowBarrel = { ...orchard, player: { x: findTile(MapId.FALL, 'Q').x, y: findTile(MapId.FALL, 'Q').y + 1 } }
-assert.equal(interactable(belowBarrel), 'e')
+assert.equal(interactable(belowBarrel), 'M')
 assert.equal(interactable(update(belowBarrel, Key.UP)), 'Q')
-// with both shards, the cherub asks for the orchard's three links, which complete themselves as their pages are found
 const harvested = harvest(orchard)
 assert.deepEqual(LINKS.filter((link) => isLinked(harvested, link)).map(({ id }) => id), ['ordem', 'morte'])
-// the third ends on Gênesis 2:7, a page of the summit, so the orchard is guarded until the summit's account is found
-assert.deepEqual(visitLandmark(harvested, 'e').dialogue.lines, orchardPuzzles.e.unlinkedLines(1))
+// the third ends on Gênesis 2:7, a page of the summit, so the stone and the house wait for the summit's account
+assert.deepEqual(visitLandmark(harvested, 'd').dialogue.lines, orchardPuzzles.d.unlinkedLines(1))
+assert.deepEqual(harvested.opened, ['C'])
 assert.equal(goInside(harvested).map, MapId.FALL)
 assert.equal(bookOf(harvested, 'Gênesis 2:7'), undefined)
 const withSummit = enter(climb(enter(harvested, MapId.CREATION)), MapId.FALL)
-assert.equal(visitLandmark(withSummit, 'e').dialogue.lines.at(-1), orchardPuzzles.e.solvedLines.at(-1))
-const orchardDone = guard(withSummit)
-assert.deepEqual(orchardDone.opened, ['C', 'D', 'A', 'B', 'K', 'E'])
+const sorted = settle(visitLandmark(withSummit, 'd'))
+assert.equal(orchardPuzzles.d.solvedLines.at(-1), orchardPuzzles.d.keeper.fate)
+assert.equal(goInside(sorted).map, MapId.HOUSE)
+const orchardDone = takeGem(sorted)
+assert.deepEqual(orchardDone.opened, ['C', 'A', 'B', 'K', 'D'])
 assert.deepEqual(orchardDone.gems, ['Criação', 'Queda'])
 assert.equal(shardsOf(orchardDone), 4)
 // the orchard's locks hand over God's command and the pages of Gênesis 3
 assert.deepEqual(lockRefs(MapId.FALL), ['Gênesis 2:16-17', 'Gênesis 3:3', 'Gênesis 3:4', 'Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:23'])
 assert(lockRefs(MapId.FALL).every((ref) => foundRefs(orchardDone, MapId.FALL).includes(ref)))
 assert(!isNpc(MapId.FALL, Tile.EXIT) && !isReading(MapId.FALL, Tile.EXIT))
-// leaving through the opened way east comes back to the valley beside the orchard's trail, and the trail leads back to a solved orchard
-const left = walkTo({ ...orchardDone, player: beforeSword.player }, rowsOf(MapId.FALL)[sword.y].lastIndexOf(Tile.EXIT))
+// the dry land's only way out comes back to the valley beside the orchard's trail, and the trail leads back to a solved orchard
+assert.deepEqual(positionsOf(MapId.FALL, Tile.EXIT).filter(({ x }) => x > bridge[0].x), [dryExit])
+const left = update({ ...orchardDone, player: { x: dryExit.x, y: dryExit.y - 1 } }, Key.DOWN)
 assert.deepEqual(left.dialogue.lines, CHAPTERS[MapId.FALL].exitLines)
 assert.equal(finishDialogue(left).map, MapId.VALLEY)
 assert.deepEqual(finishDialogue(left).player, besideTrail(MapId.FALL))
 assert.deepEqual(update(finishDialogue(left), Key.RIGHT).opened, orchardDone.opened)
 
-// --- both areas, in either order; the orchard's cherub waits for the summit either way ---
-const summitFirst = guard(harvest(enter(climb(summit), MapId.FALL)))
+// --- both areas, in either order; the orchard's stone waits for the summit either way ---
+const summitFirst = takeGem(harvest(enter(climb(summit), MapId.FALL)))
 const orchardFirst = orchardDone
 assert.deepEqual(summitFirst.gems, ['Criação', 'Queda'])
 // with both locks open, the notebook knows both keepers and what happened to them
-assert.deepEqual(keepersOf(summitFirst).map(({ known }) => known.at(-1)), [summitPuzzles.k.keeper.fate, orchardPuzzles.e.keeper.fate])
-assert.deepEqual(keepersOf(readStone(orchard, 'Q')).map(({ name }) => name), [orchardPuzzles.e.keeper.name])
+assert.deepEqual(keepersOf(summitFirst).map(({ known }) => known.at(-1)), [summitPuzzles.k.keeper.fate, orchardPuzzles.d.keeper.fate])
+assert.deepEqual(keepersOf(readStone(orchard, 'Q')).map(({ name }) => name), [orchardPuzzles.d.keeper.name])
 for (const done of [summitFirst, orchardFirst]) {
   for (const area of AREAS) assert.equal(foundRefs(done, area).length, pagesOf(done, area).length, `${area} book complete`)
   assert.equal(shardsOf(done), 4)
