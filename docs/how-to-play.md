@@ -64,5 +64,6 @@ The notebook (C) has two pages.
 
 - **The shelf.** A row of gem slots, one for every area the valley leads to. A slot stays empty until its area gives a gem, so the row shows how much is left to explore. Below it is one book per area you can read stones in, with a small page for each page it can hold: filled once found, hollow until then. Z opens the book under the cursor.
 - **A book.** The pages you found in that area, from stones you read and from region puzzles you solved, in Bible order whatever order you found them in, with the verse of the page under the cursor on a sheet of paper. Its top shows the area's gem in two halves, one per shard, that join and shine once the keeper's lock gives the gem, and the day gems you still carry. X goes back to the shelf.
+- **The margins.** Under a verse, the elder's notes join it to another page that the text itself links to, sometimes in another area's book. Once both pages are found, the note reads "Margem, <referência>: <nota>". While the other page is still missing, it reads "Margem: falta a página de <referência>.", which points to where to look next.
 
 Inside an area, C opens that area's book directly. In the valley it opens the shelf. C closes the notebook from either page.

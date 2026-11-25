@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { ATE_LINES, CHAPTERS, MapId, VERSES } from './bible.js'
+import { ATE_LINES, CHAPTERS, LINKS, MapId, VERSES } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, isDoor, isNpc, isReading, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, isDoor, isNpc, isReading, linksOf, pagesOf, restore, shardsOf, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -213,7 +213,7 @@ assert.deepEqual(summitDone.opened, ['A', 'B', 'K'])
 assert.deepEqual(summitDone.gems, ['Criação'])
 assert.equal(shardsOf(summitDone), 2)
 // the summit's locks hand over the pages of Gênesis 1 and 2, and its book holds Gênesis 1 to 2 only
-assert.deepEqual(lockRefs(MapId.CREATION), ['Gênesis 1:31', 'Gênesis 2:23'])
+assert.deepEqual(lockRefs(MapId.CREATION), ['Gênesis 1:31', 'Gênesis 2:7', 'Gênesis 2:23'])
 assert(foundRefs(summitDone, MapId.CREATION).every((ref) => /^Gênesis [12]:/.test(ref)))
 assert.equal(foundRefs(summitDone, MapId.CREATION).length, pagesOf(summitDone, MapId.CREATION).length)
 
@@ -302,7 +302,7 @@ assert.deepEqual(orchardDone.opened, ['C', 'D', 'E'])
 assert.deepEqual(orchardDone.gems, ['Queda'])
 assert.equal(shardsOf(orchardDone), 2)
 // the orchard's locks hand over the pages of Gênesis 3
-assert.deepEqual(lockRefs(MapId.FALL), ['Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:23'])
+assert.deepEqual(lockRefs(MapId.FALL), ['Gênesis 3:3', 'Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:23'])
 assert(lockRefs(MapId.FALL).every((ref) => foundRefs(orchardDone, MapId.FALL).includes(ref)))
 assert(!isNpc(MapId.FALL, Tile.EXIT) && !isReading(MapId.FALL, Tile.EXIT))
 // leaving through the opened way east comes back to the valley beside the orchard's trail, and the trail leads back to a solved orchard
@@ -350,13 +350,22 @@ assert.deepEqual(foundRefs({ ...home, read: ['7', '3', '1'] }, MapId.CREATION), 
 assert.deepEqual(foundRefs({ ...home, read: ['S', 'O'] }, MapId.FALL), ['Gênesis 2:16-17', 'Gênesis 3:14-15'])
 assert.deepEqual(foundRefs(home, MapId.CREATION), [])
 // the pages a lock hands over sit among the stones in Bible order
-assert.deepEqual(foundRefs({ ...home, read: ['7', '1'], opened: ['B'] }, MapId.CREATION), ['Gênesis 1:3', 'Gênesis 2:2', 'Gênesis 2:23'])
-assert.deepEqual(foundRefs({ ...home, read: ['S', 'O'], opened: ['C'] }, MapId.FALL), ['Gênesis 2:16-17', 'Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:14-15'])
+assert.deepEqual(foundRefs({ ...home, read: ['7', '1'], opened: ['B'] }, MapId.CREATION), ['Gênesis 1:3', 'Gênesis 2:2', 'Gênesis 2:7', 'Gênesis 2:23'])
+assert.deepEqual(foundRefs({ ...home, read: ['S', 'O'], opened: ['C'] }, MapId.FALL), ['Gênesis 2:16-17', 'Gênesis 3:3', 'Gênesis 3:6', 'Gênesis 3:7', 'Gênesis 3:14-15'])
 // a book knows every page it can hold, found or not: its stones and the pages of its region locks
 for (const area of AREAS) {
   assert.equal(pagesOf(home, area).length, Object.keys(CHAPTERS[area].readings).length + lockRefs(area).length)
   for (const ref of lockRefs(area)) assert(VERSES[ref], `${ref} in the verse file`)
 }
+// the margins: a page found names the page at the other end of its link, pending until that page is found too
+assert.deepEqual(linksOf({ ...home, read: ['O'] }, 'Gênesis 2:16-17').map(({ ref, found }) => [ref, found]), [['Gênesis 3:3', false]])
+assert.deepEqual(linksOf(home, 'Gênesis 1:3'), [])
+assert.deepEqual(linksOf({ ...home, read: ['O'], opened: ['C'] }, 'Gênesis 3:3').map(({ ref, found }) => [ref, found]), [['Gênesis 2:16-17', true]])
+// a link joins pages of two books: the dust of the orchard's stone and the dust of the summit's account
+assert.deepEqual(linksOf({ ...home, read: ['H'], opened: ['B'] }, 'Gênesis 3:19').map(({ ref, found }) => [ref, found]), [['Gênesis 2:7', true]])
+// every end of a link is a page some book holds
+const holdable = BOOKS.flatMap((book) => pagesOf(home, book)).map(({ ref }) => ref)
+for (const { refs } of LINKS) for (const ref of refs) assert(holdable.includes(ref), `${ref} is a page`)
 assert.equal(update({ ...opened, read: ['7', '1'] }, Key.DOWN).notebook.cursor, 1)
 assert.equal(update(opened, Key.DOWN).notebook.cursor, 0)
 // there is a gem slot for every area the valley leads to, built or not

@@ -12,10 +12,12 @@ export const VERSES = {
   'Gênesis 1:27': 'Assim Deus criou os seres humanos à sua própria imagem. Ele os criou à imagem de Deus. Ele os criou macho e fêmea',
   'Gênesis 1:31': 'Deus olhou para todas as coisas que havia criado, e sim, tudo estava muito bom. Então houve tarde e manhã, surgindo assim o sexto dia.',
   'Gênesis 2:2': 'Quando chegou o sétimo dia, Deus havia concluído o trabalho que tinha feito e descansou no sétimo dia de toda obra que realizara.',
+  'Gênesis 2:7': 'O Senhor Deus moldou o homem, Adão, do pó da terra e soprou em suas narinas o fôlego de vida, e Adão se tornou um ser vivente.',
   'Gênesis 2:8': 'O Senhor plantou um jardim no Éden, na direção do Oriente. Ali ele colocou Adão, o homem que havia criado.',
   'Gênesis 2:9': 'O Senhor Deus fez crescer no jardim todos os tipos de árvores, árvores lindas de se ver e árvores que produziam frutos bons para comer. A árvore da vida estava no meio do jardim, junto à árvore do conhecimento do bem e do mal.',
   'Gênesis 2:16-17': 'O Senhor Deus ordenou à Adão: “Você pode comer livremente do fruto de todas as árvores do jardim, mas da árvore do conhecimento do bem e do mal você não pode comer, porque no dia em que dela comer, certamente morrerá”.',
   'Gênesis 2:23': '“Finalmente!” disse Adão. “Esta é osso dos meus ossos e carne da minha carne. Ela será chamada mulher, porque do homem foi tirada”.',
+  'Gênesis 3:3': 'Deus nos disse: ‘Vocês não devem comer dele, nem mesmo tocá-lo, caso contrário vocês morrerão’”',
   'Gênesis 3:6': 'Eva viu que o fruto da árvore parecia bom para se comer e era extremamente atrativo; e ela desejou comer dele para que pudesse adquirir sabedoria. Então ela pegou o fruto e comeu, e deu ao seu marido, que estava com ela, e ele comeu também.',
   'Gênesis 3:7': 'Imediatamente eles começaram a ver tudo de modo diferente e perceberam que estavam nus. Então eles costuraram folhas de figueira para se cobrirem.',
   'Gênesis 3:14-15': 'Então o Senhor Deus disse à serpente: “Por causa do que você fez, maldita é mais do que qualquer outro animal. Você rastejará sobre o seu ventre e comerá pó enquanto viver. Farei que você e seus filhos, e a mulher e seus filhos, sejam inimigos. Um dos filhos da mulher vai esmagar a sua cabeça, e você vai ferir o seu calcanhar”.',
@@ -28,6 +30,13 @@ export const VERSES = {
 }
 
 export const quote = (ref) => `${ref}: "${VERSES[ref]}"`
+
+// The elder's notes in the margins. Each joins two pages, in one book or two, that the text itself joins: a quotation, a fulfilment
+// or the same image named in both.
+export const LINKS = [
+  { refs: ['Gênesis 2:16-17', 'Gênesis 3:3'], note: 'A ordem de Deus aparece duas vezes, mas as duas não dizem a mesma coisa.' },
+  { refs: ['Gênesis 2:7', 'Gênesis 3:19'], note: 'O pó de onde o homem foi formado é o pó para onde ele volta.' },
+]
 
 export const DONE_LINES = ['Não há mais nada aqui.']
 export const ATE_LINES = ['Você comeu do fruto desta árvore.']
@@ -159,7 +168,7 @@ export const CHAPTERS = {
           'Fez cair um sono pesado sobre o homem.',
           'Da costela, formou a mulher.',
         ],
-        ...hiding('Gênesis 2', ['Gênesis 2:23']),
+        ...hiding('Gênesis 2', ['Gênesis 2:7', 'Gênesis 2:23']),
       },
       k: keeperLock({
         shards: ['A', 'B'],
@@ -200,7 +209,7 @@ export const CHAPTERS = {
           quote('Gênesis 3:7'),
           'O que você tinha comido das outras árvores se perdeu. Você está de volta à entrada do pomar.',
         ],
-        ...hiding('Gênesis 3:1-13', ['Gênesis 3:6', 'Gênesis 3:7'], [
+        ...hiding('Gênesis 3:1-13', ['Gênesis 3:3', 'Gênesis 3:6', 'Gênesis 3:7'], [
           'Você comeu de todas as outras árvores e não comeu desta.',
           'O relato conta o que Adão e Eva fizeram.',
         ]),
