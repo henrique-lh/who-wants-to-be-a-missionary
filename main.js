@@ -1,8 +1,8 @@
 import { CHAPTERS, LINKS, MapId, PuzzleType, quote } from './bible.js'
 import {
   BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isEaten, isBridgeUp, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
-  axisOf, concordanceOf, isLinked, KEEPERS_ROW, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
-  readingsOf, readSave, rowsOf, SEARCH_ROW, StartOption, startMenu, chooseStart, tileAt, typeText, update, visibleItems,
+  axisOf, concordanceOf, isLinked, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
+  readingsOf, readSave, rowsOf, StartOption, startMenu, chooseStart, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
 // Shown on the start screen and kept in the save, so every bug report names its build.
@@ -522,22 +522,28 @@ function drawPage() {
   ctx.fillStyle = INK
 }
 
-// The shelf: a slot for the gem of every area, found or not, and a book per map with a small page for each page it can hold.
+// The shelf: a slot for the gem of every area, found or not, and under it the Bible, the board, the keepers and the concordance.
+// In the order of the shelf rows in game.js: the Bible first, then BOARD_ROW, KEEPERS_ROW and SEARCH_ROW.
+const SHELVED = [['Bíblia', BOOK], ['Quadro de ligações', BOARD_ICON], ['Guardiões', KEEPER_ICON], ['Concordância', LENS_ICON]]
 function drawShelf(state) {
   drawPage()
   ctx.fillText('Caderno (C fecha)', 10, 10)
-  ctx.fillText('Z: abrir', 196, 10)
   ctx.fillText('Gemas', 10, 24)
-  ctx.fillText('Livros', 10, 56)
-  const shelved = [...BOOKS.map((book) => CHAPTERS[book].title), 'Quadro de ligações', 'Guardiões', 'Concordância']
-  shelved.forEach((title, row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '}    ${title}`, 10, 68 + row * 20))
-  drawPixels(BOARD_ICON, 17, 69 + BOOKS.length * 20)
-  drawPixels(KEEPER_ICON, 17, 69 + KEEPERS_ROW * 20)
-  drawPixels(LENS_ICON, 17, 69 + SEARCH_ROW * 20)
+  ctx.fillText('Z: abrir', 10, 144)
+  SHELVED.forEach(([title], row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '}    ${title}`, 10, 60 + row * 20))
+  SHELVED.forEach(([, icon], row) => drawPixels(icon, 17, 61 + row * 20))
   GEM_SLOTS.forEach((map, slot) => drawAreaGem(state, map, 16 + slot * 14, 41, 5))
+}
+
+// The Bible: a book per map with a small page for each page it can hold, filled once found.
+function drawBible(state) {
+  drawPage()
+  ctx.fillText('Bíblia (X: estante)', 10, 10)
+  ctx.fillText('Z: abrir', 10, 144)
+  BOOKS.forEach((book, row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '}    ${CHAPTERS[book].title}`, 10, 24 + row * 20))
   BOOKS.forEach((book, row) => {
-    drawPixels(BOOK, 17, 69 + row * 20)
-    pagesOf(state, book).forEach(({ found }, page) => drawPixels(found ? PAGE : MISSING_PAGE, 27 + page * 6, 78 + row * 20))
+    drawPixels(BOOK, 17, 25 + row * 20)
+    pagesOf(state, book).forEach(({ found }, page) => drawPixels(found ? PAGE : MISSING_PAGE, 27 + page * 6, 34 + row * 20))
   })
 }
 
@@ -667,9 +673,10 @@ function drawStart({ options, cursor, confirming }) {
 }
 
 const drawNotebook = (state) => {
-  const { board, keepers, book, search } = state.notebook
+  const { bible, board, keepers, book, search } = state.notebook
   if (search != null) return drawConcordance(state)
-  return board ? drawBoard(state) : keepers ? drawKeepers(state) : book ? drawBook(state) : drawShelf(state)
+  if (book) return drawBook(state)
+  return bible ? drawBible(state) : board ? drawBoard(state) : keepers ? drawKeepers(state) : drawShelf(state)
 }
 
 // The dialogue box holds five rows. A longer line is shown a page at a time, and Z turns the page.

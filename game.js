@@ -316,28 +316,31 @@ function visit(before, letter) {
   return say(state, puzzle.introLines, { mode: Mode.PUZZLE, puzzle: opening(letter, puzzle) })
 }
 
-// The shelf lists the books and, under them, the board, the keepers and the concordance.
-export const KEEPERS_ROW = BOOKS.length + 1
-export const SEARCH_ROW = KEEPERS_ROW + 1
+// The shelf lists the Bible, which holds one book per area, and under it the board, the keepers and the concordance.
+export const BOARD_ROW = 1
+export const KEEPERS_ROW = 2
+export const SEARCH_ROW = 3
 function browse(state, key) {
   const { notebook } = state
-  const { book, board, keepers, search } = notebook
+  const { bible, book, board, keepers, search } = notebook
   const searching = isSearching(state)
-  const shelf = !book && !board && !keepers && !searching
+  const shelf = !bible && !board && !keepers && !searching
   if (key === Key.NOTEBOOK || (key === Key.CANCEL && shelf)) return { ...state, mode: notebook.back, notebook: null }
+  if (key === Key.CANCEL && book) return { ...state, notebook: { ...notebook, book: null, cursor: BOOKS.indexOf(book) } }
   if (key === Key.CANCEL) {
-    const cursor = board ? BOOKS.length : keepers ? KEEPERS_ROW : searching ? SEARCH_ROW : BOOKS.indexOf(book)
-    return { ...state, notebook: { ...notebook, book: null, board: false, keepers: false, search: null, cursor } }
+    const cursor = board ? BOARD_ROW : keepers ? KEEPERS_ROW : searching ? SEARCH_ROW : 0
+    return { ...state, notebook: { ...notebook, bible: false, board: false, keepers: false, search: null, cursor } }
   }
   if (searching && key === Key.ERASE) return { ...state, notebook: { ...notebook, search: search.slice(0, -1), cursor: 0 } }
   if (board) return onBoard(state, key)
-  if (key === Key.CONFIRM && shelf && notebook.cursor === BOOKS.length) {
+  if (key === Key.CONFIRM && bible && !book) return { ...state, notebook: { ...notebook, book: BOOKS[notebook.cursor], cursor: 0 } }
+  if (key === Key.CONFIRM && shelf && notebook.cursor === BOARD_ROW) {
     return { ...state, notebook: { ...notebook, board: true, notes: false, card: axisOf(state).find(({ found }) => found)?.ref ?? null } }
   }
   if (key === Key.CONFIRM && shelf && notebook.cursor === KEEPERS_ROW) return { ...state, notebook: { ...notebook, keepers: true, cursor: 0 } }
   if (key === Key.CONFIRM && shelf && notebook.cursor === SEARCH_ROW) return { ...state, notebook: { ...notebook, search: '', cursor: 0 } }
-  if (key === Key.CONFIRM && shelf) return { ...state, notebook: { ...notebook, book: BOOKS[notebook.cursor], cursor: 0 } }
-  const rows = book ? foundPagesOf(state, book).length : keepers ? keepersOf(state).length : searching ? concordanceOf(state).length : SEARCH_ROW + 1
+  if (key === Key.CONFIRM && shelf) return { ...state, notebook: { ...notebook, bible: true, cursor: 0 } }
+  const rows = book ? foundPagesOf(state, book).length : bible ? BOOKS.length : keepers ? keepersOf(state).length : searching ? concordanceOf(state).length : SEARCH_ROW + 1
   if ((key !== Key.UP && key !== Key.DOWN) || !rows) return state
   return { ...state, notebook: { ...notebook, cursor: (notebook.cursor + (key === Key.UP ? -1 : 1) + rows) % rows } }
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { ATE_LINES, CHAPTERS, LINKS, MapId, PAGE_TITLES, VERSES } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, axisOf, concordanceOf, isLinked, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, KEEPERS_ROW, keepersOf, isNpc, isTyping, SEARCH_ROW, isReading, linksOf, pagesOf, readSave, restore, shardsOf, StartOption, startMenu, chooseStart, puzzleOf, rowsOf, tileAt, typeText, update,
+  BOOKS, GEM_SLOTS, axisOf, concordanceOf, isLinked, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, BOARD_ROW, KEEPERS_ROW, keepersOf, isNpc, isTyping, SEARCH_ROW, isReading, linksOf, pagesOf, readSave, restore, shardsOf, StartOption, startMenu, chooseStart, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -385,26 +385,34 @@ const back = update(update(reading, Key.DOWN), Key.NOTEBOOK)
 assert.equal(back.mode, Mode.PUZZLE)
 assert.deepEqual(back.puzzle, puzzle.puzzle)
 
-// the notebook is a shelf with one book per area; C always opens it on the shelf
+// the notebook is a shelf whose Bible holds one book per area; C always opens it on the shelf
 assert.deepEqual(BOOKS, AREAS)
 assert.equal(reading.notebook.book, null)
 assert.equal(update(orchard, Key.NOTEBOOK).notebook.book, null)
 const shelf = update(home, Key.NOTEBOOK)
 assert.equal(shelf.notebook.book, null)
-// Z opens the book under the cursor, X goes back to the shelf and then out, C closes from anywhere
-const opened = update(shelf, Key.CONFIRM)
+// first on the shelf, Z opens the Bible and Z the book under the cursor; X goes back a page at a time and then out, C closes from anywhere
+const bible = update(shelf, Key.CONFIRM)
+assert.equal(bible.notebook.bible, true)
+assert.equal(bible.notebook.book, null)
+assert.equal(press(bible, Key.DOWN, Key.DOWN).notebook.cursor, 0)
+const opened = update(bible, Key.CONFIRM)
 assert.equal(opened.notebook.book, MapId.CREATION)
-assert.equal(update(press(shelf, Key.DOWN), Key.CONFIRM).notebook.book, MapId.FALL)
+assert.equal(press(bible, Key.DOWN, Key.CONFIRM).notebook.book, MapId.FALL)
 assert.equal(update(opened, Key.CANCEL).notebook.book, null)
-assert.equal(update(update(opened, Key.CANCEL), Key.CANCEL).mode, Mode.MAP)
+assert.equal(update(opened, Key.CANCEL).notebook.bible, true)
+assert.equal(press(bible, Key.DOWN, Key.CONFIRM, Key.CANCEL).notebook.cursor, 1)
+assert.equal(update(bible, Key.CANCEL).notebook.bible, false)
+assert.equal(update(bible, Key.CANCEL).notebook.cursor, 0)
+assert.equal(press(opened, Key.CANCEL, Key.CANCEL, Key.CANCEL).mode, Mode.MAP)
 assert.equal(update(opened, Key.NOTEBOOK).mode, Mode.MAP)
-assert.equal(press(shelf, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN).notebook.cursor, 0)
-// under the books the shelf holds the board, which opens on the first card and goes back to the shelf with X
+assert.equal(press(shelf, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN).notebook.cursor, 0)
+// under the Bible the shelf holds the board, which opens on the first card and goes back to the shelf with X
 const boardOpen = press({ ...shelf, read: summitFirst.read, opened: summitFirst.opened }, Key.UP, Key.UP, Key.UP, Key.CONFIRM)
 assert.equal(boardOpen.notebook.board, true)
 assert.equal(boardOpen.notebook.card, 'Gênesis 1:3')
 assert.equal(update(boardOpen, Key.CANCEL).notebook.board, false)
-assert.equal(update(boardOpen, Key.CANCEL).notebook.cursor, BOOKS.length)
+assert.equal(update(boardOpen, Key.CANCEL).notebook.cursor, BOARD_ROW)
 assert.equal(press(update(shelf, Key.UP), Key.UP, Key.UP, Key.CONFIRM, Key.RIGHT, Key.CONFIRM).notebook.card, null)
 // under the board, the keepers' page lists each keeper met, and X goes back to the shelf
 const keepersOpen = press({ ...shelf, read: summitFirst.read, opened: summitFirst.opened }, Key.UP, Key.UP, Key.CONFIRM)
