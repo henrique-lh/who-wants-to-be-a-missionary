@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { ATE_LINES, CHAPTERS, LINKS, MapId, PAGE_TITLES, VERSES } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, axisOf, isLinked, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, KEEPERS_ROW, keepersOf, isNpc, isReading, linksOf, pagesOf, readSave, restore, shardsOf, StartOption, startMenu, chooseStart, puzzleOf, rowsOf, tileAt, typeText, update,
+  BOOKS, GEM_SLOTS, axisOf, concordanceOf, isLinked, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, KEEPERS_ROW, keepersOf, isNpc, isTyping, SEARCH_ROW, isReading, linksOf, pagesOf, readSave, restore, shardsOf, StartOption, startMenu, chooseStart, puzzleOf, rowsOf, tileAt, typeText, update,
   visibleItems,
 } from './game.js'
 
@@ -398,20 +398,38 @@ assert.equal(update(press(shelf, Key.DOWN), Key.CONFIRM).notebook.book, MapId.FA
 assert.equal(update(opened, Key.CANCEL).notebook.book, null)
 assert.equal(update(update(opened, Key.CANCEL), Key.CANCEL).mode, Mode.MAP)
 assert.equal(update(opened, Key.NOTEBOOK).mode, Mode.MAP)
-assert.equal(press(shelf, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN).notebook.cursor, 0)
+assert.equal(press(shelf, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN, Key.DOWN).notebook.cursor, 0)
 // under the books the shelf holds the board, which opens on the first card and goes back to the shelf with X
-const boardOpen = press({ ...shelf, read: summitFirst.read, opened: summitFirst.opened }, Key.UP, Key.UP, Key.CONFIRM)
+const boardOpen = press({ ...shelf, read: summitFirst.read, opened: summitFirst.opened }, Key.UP, Key.UP, Key.UP, Key.CONFIRM)
 assert.equal(boardOpen.notebook.board, true)
 assert.equal(boardOpen.notebook.card, 'Gênesis 1:3')
 assert.equal(update(boardOpen, Key.CANCEL).notebook.board, false)
 assert.equal(update(boardOpen, Key.CANCEL).notebook.cursor, BOOKS.length)
-assert.equal(press(update(shelf, Key.UP), Key.UP, Key.CONFIRM, Key.RIGHT, Key.CONFIRM).notebook.card, null)
-// last on the shelf, the keepers' page lists each keeper met, and X goes back to the shelf
-const keepersOpen = press({ ...shelf, read: summitFirst.read, opened: summitFirst.opened }, Key.UP, Key.CONFIRM)
+assert.equal(press(update(shelf, Key.UP), Key.UP, Key.UP, Key.CONFIRM, Key.RIGHT, Key.CONFIRM).notebook.card, null)
+// under the board, the keepers' page lists each keeper met, and X goes back to the shelf
+const keepersOpen = press({ ...shelf, read: summitFirst.read, opened: summitFirst.opened }, Key.UP, Key.UP, Key.CONFIRM)
 assert.equal(keepersOpen.notebook.keepers, true)
 assert.equal(update(keepersOpen, Key.DOWN).notebook.cursor, 1)
 assert.equal(update(keepersOpen, Key.CANCEL).notebook.keepers, false)
 assert.equal(update(keepersOpen, Key.CANCEL).notebook.cursor, KEEPERS_ROW)
+// last on the shelf, the concordance: a typed word finds every found page that holds it, from any book, whatever its accents and case
+const searchOpen = press({ ...shelf, read: ['V', '7', '3', '1'], opened: ['C'] }, Key.UP, Key.CONFIRM)
+const searchFor = (state, word) => concordanceOf(typeText(state, word)).map(({ ref }) => ref)
+assert(isTyping(searchOpen))
+assert.deepEqual(concordanceOf(searchOpen), [])
+assert.deepEqual(searchFor(searchOpen, 'Árvore'), ['Gênesis 2:9', 'Gênesis 2:16-17', 'Gênesis 3:6'])
+assert.deepEqual(searchFor(press({ ...shelf, opened: ['C'] }, Key.UP, Key.CONFIRM), 'arvore'), ['Gênesis 2:16-17', 'Gênesis 3:6'])
+assert.deepEqual(searchFor(searchOpen, 'DEUS'), ['Gênesis 1:3', 'Gênesis 1:9', 'Gênesis 2:2', 'Gênesis 2:9', 'Gênesis 2:16-17', 'Gênesis 3:3'])
+// a word must be whole, and one in nothing found finds nothing
+assert.deepEqual(searchFor(searchOpen, 'arv'), [])
+assert.deepEqual(searchFor(searchOpen, 'cordeiro'), [])
+// Backspace erases, Up and Down pick a match, a new letter starts the list again, and X goes back to the shelf
+const searched = typeText(searchOpen, 'arvorex')
+assert.equal(update(searched, Key.ERASE).notebook.search, 'arvore')
+assert.equal(press(searched, Key.ERASE, Key.DOWN, Key.DOWN).notebook.cursor, 2)
+assert.equal(typeText(press(searched, Key.ERASE, Key.DOWN), ' ').notebook.cursor, 0)
+assert.equal(update(searched, Key.CANCEL).notebook.cursor, SEARCH_ROW)
+assert(!isTyping(update(searched, Key.CANCEL)))
 // a book holds the pages found in its area, in Bible order whatever the order they were read in
 assert.deepEqual(foundRefs({ ...home, read: ['7', '3', '1'] }, MapId.CREATION), ['Gênesis 1:3', 'Gênesis 1:9', 'Gênesis 2:2'])
 assert.deepEqual(foundRefs({ ...home, read: ['S', 'V'] }, MapId.FALL), ['Gênesis 2:9', 'Gênesis 3:14-15'])

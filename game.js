@@ -1,4 +1,4 @@
-import { ATE_LINES, CHAPTERS, DONE_LINES, LINKS, MapId, PAGE_TITLES, PuzzleType, quote } from './bible.js'
+import { ATE_LINES, CHAPTERS, DONE_LINES, LINKS, MapId, PAGE_TITLES, PuzzleType, quote, VERSES } from './bible.js'
 import { ROWS as CREATION } from './creation.js'
 import { ROWS as FALL } from './fall.js'
 import { ROWS as HOUSE } from './house.js'
@@ -128,9 +128,18 @@ function typedPick(definition, { picked, typed }) {
   return definition.keywords[index].some((keyword) => words.includes(keyword)) ? index : -1
 }
 
-export const isTyping = (state) => state.mode === Mode.PUZZLE && puzzleOf(state).type === PuzzleType.TYPE
-export const typeText = (state, text) =>
-  isTyping(state) ? { ...state, puzzle: { ...state.puzzle, typed: state.puzzle.typed + text, wrong: false } } : state
+// The concordance lists every found page, from any book, whose verse holds the typed word whole.
+export function concordanceOf(state) {
+  const word = normalized(state.notebook.search.trim())
+  return word ? axisOf(state).filter(({ found, ref }) => found && normalized(VERSES[ref]).split(/[^\p{L}\d]+/u).includes(word)) : []
+}
+
+const isSearching = (state) => state.mode === Mode.NOTEBOOK && state.notebook.search != null
+export const isTyping = (state) => isSearching(state) || (state.mode === Mode.PUZZLE && puzzleOf(state).type === PuzzleType.TYPE)
+export function typeText(state, text) {
+  if (isSearching(state)) return { ...state, notebook: { ...state.notebook, search: state.notebook.search + text, cursor: 0 } }
+  return isTyping(state) ? { ...state, puzzle: { ...state.puzzle, typed: state.puzzle.typed + text, wrong: false } } : state
+}
 
 const shuffled = (count) =>
   [...Array(count).keys()].map((index) => [Math.random(), index]).sort(([a], [b]) => a - b).map(([, index]) => index)
@@ -307,23 +316,28 @@ function visit(before, letter) {
   return say(state, puzzle.introLines, { mode: Mode.PUZZLE, puzzle: opening(letter, puzzle) })
 }
 
-// The shelf lists the books and, under them, the board and the keepers.
+// The shelf lists the books and, under them, the board, the keepers and the concordance.
 export const KEEPERS_ROW = BOOKS.length + 1
+export const SEARCH_ROW = KEEPERS_ROW + 1
 function browse(state, key) {
   const { notebook } = state
-  const { book, board, keepers } = notebook
-  const shelf = !book && !board && !keepers
+  const { book, board, keepers, search } = notebook
+  const searching = search != null
+  const shelf = !book && !board && !keepers && !searching
   if (key === Key.NOTEBOOK || (key === Key.CANCEL && shelf)) return { ...state, mode: notebook.back, notebook: null }
   if (key === Key.CANCEL) {
-    return { ...state, notebook: { ...notebook, book: null, board: false, keepers: false, cursor: board ? BOOKS.length : keepers ? KEEPERS_ROW : BOOKS.indexOf(book) } }
+    const cursor = board ? BOOKS.length : keepers ? KEEPERS_ROW : searching ? SEARCH_ROW : BOOKS.indexOf(book)
+    return { ...state, notebook: { ...notebook, book: null, board: false, keepers: false, search: null, cursor } }
   }
+  if (searching && key === Key.ERASE) return { ...state, notebook: { ...notebook, search: search.slice(0, -1), cursor: 0 } }
   if (board) return onBoard(state, key)
   if (key === Key.CONFIRM && shelf && notebook.cursor === BOOKS.length) {
     return { ...state, notebook: { ...notebook, board: true, notes: false, card: axisOf(state).find(({ found }) => found)?.ref ?? null } }
   }
   if (key === Key.CONFIRM && shelf && notebook.cursor === KEEPERS_ROW) return { ...state, notebook: { ...notebook, keepers: true, cursor: 0 } }
+  if (key === Key.CONFIRM && shelf && notebook.cursor === SEARCH_ROW) return { ...state, notebook: { ...notebook, search: '', cursor: 0 } }
   if (key === Key.CONFIRM && shelf) return { ...state, notebook: { ...notebook, book: BOOKS[notebook.cursor], cursor: 0 } }
-  const rows = book ? foundPagesOf(state, book).length : keepers ? keepersOf(state).length : KEEPERS_ROW + 1
+  const rows = book ? foundPagesOf(state, book).length : keepers ? keepersOf(state).length : searching ? concordanceOf(state).length : SEARCH_ROW + 1
   if ((key !== Key.UP && key !== Key.DOWN) || !rows) return state
   return { ...state, notebook: { ...notebook, cursor: (notebook.cursor + (key === Key.UP ? -1 : 1) + rows) % rows } }
 }

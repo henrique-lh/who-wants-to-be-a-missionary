@@ -1,8 +1,8 @@
 import { CHAPTERS, LINKS, MapId, PuzzleType, quote } from './bible.js'
 import {
   BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isEaten, isBridgeUp, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
-  axisOf, isLinked, KEEPERS_ROW, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
-  readingsOf, readSave, rowsOf, StartOption, startMenu, chooseStart, tileAt, typeText, update, visibleItems,
+  axisOf, concordanceOf, isLinked, KEEPERS_ROW, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
+  readingsOf, readSave, rowsOf, SEARCH_ROW, StartOption, startMenu, chooseStart, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
 // Shown on the start screen and kept in the save, so every bug report names its build.
@@ -479,6 +479,7 @@ const MISSING_PAGE = ['ppp.', 'p.pp', 'p..p', 'p..p', 'pppp']
 const BOOK = ['oooooo', 'obbbbo', 'obwwbo', 'obbbbo', 'oooooo']
 const BOARD_ICON = ['oooooo', 'ow..wo', 'o.ww.o', 'ow..wo', 'oooooo']
 const KEEPER_ICON = ['..ss..', '..ss..', '.bbbb.', 'b.bb.b', '.b..b.']
+const LENS_ICON = ['.ooo..', 'owwwo.', 'owwwo.', '.oooo.', '....oo']
 
 // A sheet of paper with a shadow under it and a torn bottom edge.
 function drawSheet(x, y, width, height) {
@@ -525,13 +526,14 @@ function drawPage() {
 function drawShelf(state) {
   drawPage()
   ctx.fillText('Caderno (C fecha)', 10, 10)
+  ctx.fillText('Z: abrir', 196, 10)
   ctx.fillText('Gemas', 10, 24)
   ctx.fillText('Livros', 10, 56)
-  const shelved = [...BOOKS.map((book) => CHAPTERS[book].title), 'Quadro de ligações', 'Guardiões']
+  const shelved = [...BOOKS.map((book) => CHAPTERS[book].title), 'Quadro de ligações', 'Guardiões', 'Concordância']
   shelved.forEach((title, row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '}    ${title}`, 10, 68 + row * 20))
   drawPixels(BOARD_ICON, 17, 69 + BOOKS.length * 20)
   drawPixels(KEEPER_ICON, 17, 69 + KEEPERS_ROW * 20)
-  ctx.fillText('Z: abrir', 10, 144)
+  drawPixels(LENS_ICON, 17, 69 + SEARCH_ROW * 20)
   GEM_SLOTS.forEach((map, slot) => drawAreaGem(state, map, 16 + slot * 14, 41, 5))
   BOOKS.forEach((book, row) => {
     drawPixels(BOOK, 17, 69 + row * 20)
@@ -636,6 +638,23 @@ function drawKeepers(state) {
   keepers[state.notebook.cursor].known.reduce((y, text) => drawText(text, 10, y, 220) + 3, top + 4)
 }
 
+// The concordance: the word typed so far, the found pages that hold it, and on a sheet the verse of the one under the cursor.
+function drawConcordance(state) {
+  const { search, cursor } = state.notebook
+  const pages = concordanceOf(state)
+  const first = clamp(cursor - 2, 0, Math.max(0, pages.length - NOTEBOOK_ROWS))
+  const listed = pages.slice(first, first + NOTEBOOK_ROWS)
+  drawPage()
+  if (pages.length) drawSheet(7, 78, 226, 70)
+  ctx.fillStyle = INK
+  ctx.fillText('Concordância (X: estante)', 10, 10)
+  ctx.fillText(`Palavra: ${search}_`, 10, 24)
+  if (search.trim() && !pages.length) ctx.fillText('Nada encontrado.', 10, 40)
+  listed.forEach(({ title }, row) => ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${title}`, 10, 40 + row * LINE))
+  if (pages.length) drawText(quote(pages[cursor].ref), 10, 82, 220)
+  listed.forEach((_, row) => drawPixels(PAGE, 17, 41 + row * LINE))
+}
+
 const START_LABELS = { [StartOption.CONTINUE]: 'Continuar', [StartOption.NEW]: 'Novo jogo' }
 
 function drawStart({ options, cursor, confirming }) {
@@ -648,7 +667,8 @@ function drawStart({ options, cursor, confirming }) {
 }
 
 const drawNotebook = (state) => {
-  const { board, keepers, book } = state.notebook
+  const { board, keepers, book, search } = state.notebook
+  if (search != null) return drawConcordance(state)
   return board ? drawBoard(state) : keepers ? drawKeepers(state) : book ? drawBook(state) : drawShelf(state)
 }
 
