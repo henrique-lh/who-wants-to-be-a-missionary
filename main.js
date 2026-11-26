@@ -769,4 +769,6 @@ addEventListener('blur', () => {
   held = []
 })
 addEventListener('pagehide', () => state && writeSave(state))
+// Closing the window fires no pagehide in a desktop web view, so the walk since the last step forward is saved here. Tauri closes once the save is written.
+tauri?.window.getCurrentWindow().onCloseRequested(() => state && writeSave(state))
 requestAnimationFrame(frame)
