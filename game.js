@@ -162,6 +162,31 @@ export function restore(stored) {
   return { ...state, mode: Mode.MAP, dialogue: null, puzzle: null, notebook: null, player }
 }
 
+// The save file as a game to continue. A missing, empty or broken file is no save.
+export function readSave(text) {
+  try {
+    const stored = JSON.parse(text)
+    return stored?.constructor === Object ? restore(stored) : null
+  } catch {
+    return null
+  }
+}
+
+export const StartOption = Object.freeze({ CONTINUE: 'continue', NEW: 'new' })
+export const startMenu = (saved) =>
+  ({ saved, options: saved ? [StartOption.CONTINUE, StartOption.NEW] : [StartOption.NEW], cursor: 0, confirming: false })
+
+// Novo jogo over a save asks first, since the new game replaces it. A picked game is in `chosen`.
+export function chooseStart(menu, key) {
+  if (menu.confirming) {
+    return key === Key.CONFIRM ? { ...menu, chosen: initialState() } : key === Key.CANCEL ? { ...menu, confirming: false } : menu
+  }
+  if (key === Key.UP || key === Key.DOWN) return { ...menu, cursor: (menu.cursor + 1) % menu.options.length }
+  if (key !== Key.CONFIRM) return menu
+  if (menu.options[menu.cursor] === StartOption.CONTINUE) return { ...menu, chosen: menu.saved }
+  return menu.saved ? { ...menu, confirming: true } : { ...menu, chosen: initialState() }
+}
+
 export function update(state, key, distance = 1) {
   if (key === Key.NOTEBOOK && (state.mode === Mode.MAP || state.mode === Mode.PUZZLE)) {
     return { ...state, mode: Mode.NOTEBOOK, notebook: { book: null, cursor: 0, back: state.mode } }

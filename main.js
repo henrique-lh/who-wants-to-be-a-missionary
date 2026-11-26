@@ -2,9 +2,11 @@ import { CHAPTERS, LINKS, MapId, PuzzleType, quote } from './bible.js'
 import {
   BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isEaten, isBridgeUp, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
   axisOf, isLinked, KEEPERS_ROW, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
-  readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
+  readingsOf, readSave, rowsOf, StartOption, startMenu, chooseStart, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
+// Shown on the start screen and kept in the save, so every bug report names its build.
+const BUILD = 'beta 0.1'
 const SCALE = 6
 const STEP_MS = 350
 const TILE = 16
@@ -634,6 +636,17 @@ function drawKeepers(state) {
   keepers[state.notebook.cursor].known.reduce((y, text) => drawText(text, 10, y, 220) + 3, top + 4)
 }
 
+const START_LABELS = { [StartOption.CONTINUE]: 'Continuar', [StartOption.NEW]: 'Novo jogo' }
+
+function drawStart({ options, cursor, confirming }) {
+  drawPage()
+  ctx.fillText(document.title, 10, 10)
+  options.forEach((option, row) => ctx.fillText(`${row === cursor ? '>' : ' '} ${START_LABELS[option]}`, 10, 40 + row * LINE))
+  if (confirming) drawText('O novo jogo apaga o jogo salvo. Começar de novo?', 10, 70, 220)
+  ctx.fillText(BUILD, 10, 144)
+  drawHint(confirming ? 'Z: sim  X: não' : 'Z: escolher', 140)
+}
+
 const drawNotebook = (state) => {
   const { board, keepers, book } = state.notebook
   return board ? drawBoard(state) : keepers ? drawKeepers(state) : book ? drawBook(state) : drawShelf(state)
@@ -663,23 +676,51 @@ const MAX_FRAME_MS = 50
 // Switching maps fades the old one to black, then the new one in.
 const FADE_MS = 400
 
-// A reload continues where the player was. A new tab starts a new game.
+// The desktop build keeps the game in a save file through Tauri. The browser keeps it in the tab, for development.
+const tauri = window.__TAURI__
 const SAVE_KEY = 'state'
-let state = restore(JSON.parse(sessionStorage.getItem(SAVE_KEY)))
-// What was already open when the page loaded is drawn finished. Only what opens during play is animated.
-seenAt = Object.fromEntries(state.opened.flatMap((door) => [door, door.toLowerCase()]).map((tile) => [tile, -Infinity]))
+const loadSave = () => (tauri ? tauri.core.invoke('load_save') : sessionStorage.getItem(SAVE_KEY))
+function writeSave(game) {
+  const text = JSON.stringify({ ...game, build: BUILD })
+  return tauri ? tauri.core.invoke('write_save', { text }).catch(console.error) : sessionStorage.setItem(SAVE_KEY, text)
+}
+// A desktop window can close or be killed without a pagehide, so every step forward is saved as it happens.
+const PROGRESS = ['map', 'read', 'opened', 'visited', 'gems', 'eaten', 'expelled']
+let menu = startMenu(readSave(await loadSave()))
+let state = null
+let savedState = null
 let held = []
 let lastFrame = 0
 let fade = null
 let page = 0
 
+function saveProgress() {
+  if (PROGRESS.every((field) => state[field] === savedState[field])) return
+  savedState = state
+  writeSave(state)
+}
+
+function begin(game) {
+  menu = null
+  state = game
+  savedState = game
+  writeSave(game)
+  // What was already open when the game loaded is drawn finished. Only what opens during play is animated.
+  seenAt = Object.fromEntries(state.opened.flatMap((door) => [door, door.toLowerCase()]).map((tile) => [tile, -Infinity]))
+}
+
 function frame(now) {
+  if (menu) {
+    drawStart(menu)
+    return requestAnimationFrame(frame)
+  }
   const elapsed = Math.min(now - lastFrame, MAX_FRAME_MS)
   lastFrame = now
   const direction = held.at(-1)
   const before = state
   if (direction && state.mode === Mode.MAP) {
     state = update(state, direction, elapsed / STEP_MS)
+    saveProgress()
   }
   if (state.map !== before.map) fade = { from: before, at: now }
   const progress = fade ? (now - fade.at) / FADE_MS : 1
@@ -692,7 +733,13 @@ function frame(now) {
 }
 
 addEventListener('keydown', (event) => {
-  if (isTyping(state) && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+  if (event.key === 'F11' && tauri) {
+    event.preventDefault()
+    const appWindow = tauri.window.getCurrentWindow()
+    appWindow.isFullscreen().then((full) => appWindow.setFullscreen(!full))
+    return
+  }
+  if (!menu && isTyping(state) && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
     event.preventDefault()
     state = typeText(state, event.key)
     return
@@ -701,6 +748,11 @@ addEventListener('keydown', (event) => {
   if (!key) return
   event.preventDefault()
   if (event.repeat && key !== Key.ERASE) return
+  if (menu) {
+    menu = chooseStart(menu, key)
+    if (menu.chosen) begin(menu.chosen)
+    return
+  }
   const isDirection = DIRECTIONS.includes(key)
   if (isDirection) held = [...held.filter((heldKey) => heldKey !== key), key]
   if (state.mode === Mode.DIALOGUE && key === Key.CONFIRM) {
@@ -708,6 +760,7 @@ addEventListener('keydown', (event) => {
     if (page) return
   }
   if (!isDirection || state.mode !== Mode.MAP) state = update(state, key)
+  saveProgress()
 })
 addEventListener('keyup', (event) => {
   held = held.filter((key) => key !== KEYS[event.key])
@@ -715,5 +768,7 @@ addEventListener('keyup', (event) => {
 addEventListener('blur', () => {
   held = []
 })
-addEventListener('pagehide', () => sessionStorage.setItem(SAVE_KEY, JSON.stringify(state)))
+addEventListener('pagehide', () => state && writeSave(state))
+// Closing the window fires no pagehide in a desktop web view, so the walk since the last step forward is saved here. Tauri closes once the save is written.
+tauri?.window.getCurrentWindow().onCloseRequested(() => state && writeSave(state))
 requestAnimationFrame(frame)

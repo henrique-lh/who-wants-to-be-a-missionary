@@ -1,0 +1,42 @@
+# Builds the game for each operating system on its own runner, with no installer: a portable .exe, a universal .app in a .zip,
+# and an AppImage. Runs by hand, and whenever the desktop shell changes.
+name: Desktop build
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['src-tauri/**', '.github/workflows/desktop.yml']
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: --no-bundle
+            path: src-tauri/target/release/missionario.exe
+          - os: macos-latest
+            args: --target universal-apple-darwin --bundles app
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+            path: Missionario-macos.zip
+          - os: ubuntu-22.04
+            args: --bundles appimage
+            path: src-tauri/target/release/bundle/appimage/*.AppImage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: npx --yes @tauri-apps/cli@2 build ${{ matrix.args }}
+      # ditto keeps the .app's symlinks and executable bits, which the artifact's own zip would drop.
+      - if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent src-tauri/target/universal-apple-darwin/release/bundle/macos/Missionario.app Missionario-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: missionario-${{ runner.os }}
+          path: ${{ matrix.path }}
+          if-no-files-found: error
