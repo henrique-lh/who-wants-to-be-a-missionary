@@ -123,4 +123,4 @@ The notebook (C) has six pages.
 - **The keepers (Guardiões).** Each keeper you met, by a thing of theirs you examined or by their lock. Up and Down pick a keeper, and a sheet shows what you know of them: what their things told you and, once their lock opens, what happened to them. X goes back to the shelf.
 - **The concordance (Concordância).** A search box over every page you found, in every book. Type a word (accents and case do not matter) and it lists, in Bible order, each found page whose verse holds the whole word, with the verse of the one under the cursor on a sheet. A word in nothing found says "Nada encontrado.". Backspace erases, Up and Down pick a page, X goes back to the shelf, and Tab closes the notebook, since letters go into the search.
 
-C always opens the shelf. C closes the notebook from either page.
+C always opens the shelf and closes the notebook from any page but the concordance, where letters go into the search and Tab closes it.
