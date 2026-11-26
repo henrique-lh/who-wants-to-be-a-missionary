@@ -322,7 +322,7 @@ export const SEARCH_ROW = KEEPERS_ROW + 1
 function browse(state, key) {
   const { notebook } = state
   const { book, board, keepers, search } = notebook
-  const searching = search != null
+  const searching = isSearching(state)
   const shelf = !book && !board && !keepers && !searching
   if (key === Key.NOTEBOOK || (key === Key.CANCEL && shelf)) return { ...state, mode: notebook.back, notebook: null }
   if (key === Key.CANCEL) {
