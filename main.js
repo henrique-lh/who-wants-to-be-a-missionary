@@ -1,8 +1,8 @@
-import { CHAPTERS, LINKS, MapId, PuzzleType, quote } from './bible.js'
+import { CHAPTERS, LINKS, MapId, PuzzleType, quote, Water } from './bible.js'
 import {
   BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, colourOf, findTile, foundPagesOf, gemOnTable, interactable, isEaten, isBridgeUp, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
   axisOf, concordanceOf, isLinked, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
-  readingsOf, readSave, rowsOf, StartOption, startMenu, chooseStart, tileAt, typeText, update, visibleItems,
+  readingsOf, readSave, rowsOf, StartOption, startMenu, chooseStart, tileAt, typeText, update, visibleItems, isFlooded, isGateOpen, waterOf,
 } from './game.js'
 
 // Shown on the start screen and kept in the save, so every bug report names its build.
@@ -34,6 +34,9 @@ const SURFACES = {
   [Tile.CRACKED]: [[rpg(6, 0)]],
   [Tile.FLOOR]: [[rpg(8, 2)]],
   [Tile.WALL]: [[rpg(34, 16)]],
+  [Tile.GATE]: [[rpg(34, 16)]],
+  // The reservoir's bed, dry once most of its water is let down.
+  [Tile.SHORE]: [[rpg(6, 0)]],
 }
 // Objects stand on the ground around them, in variants picked by position.
 const OBJECTS = {
@@ -44,7 +47,8 @@ const OBJECTS = {
 }
 // Landmarks, and the keepers' things beside their houses: a notebook of stars, a lamp, an axe in a stump, a barrel.
 const BIG_STONE = rpg(50, 16)
-const LANDMARKS = { a: rpg(48, 16), b: BIG_STONE, d: BIG_STONE, N: rpg(42, 15), L: rpg(52, 17), P: rpg(53, 21), Q: rpg(23, 0) }
+const OLIVE_LETTER = 'x'
+const LANDMARKS = { a: rpg(48, 16), b: BIG_STONE, d: BIG_STONE, z: BIG_STONE, [OLIVE_LETTER]: rpg(16, 9), N: rpg(42, 15), L: rpg(52, 17), P: rpg(53, 21), Q: rpg(23, 0) }
 // The stump and the barrel are brown like the dry ground, so they stand on a patch of grass to be seen.
 const ON_GRASS = new Set(['P', 'Q'])
 // A landmark that takes a block of tiles is one image, cut into a cell per tile.
@@ -58,6 +62,8 @@ const PLANKS = ['', '', 'oooooooooooooooo', ...Array(10).fill('pbppbppbppbppbpp'
 const FRUIT_TREE = rpg(23, 9)
 // Ripe fruit drawn over a fruit tree that was not eaten from, so the trees stand out in the orchard.
 const FRUITS = ['', '', '', '', '..........rw....', '...rw.....rr....', '...rr...........', '.......rw.......', '.......rr...rw..', '............rr..']
+// Dark olives on the keeper's olive tree.
+const OLIVES = ['', '', '', '....o.....o.....', '.......o.....o..', '..o.....o.......', '.....o......o...', '.........o......']
 const EATEN_TREE = rpg(13, 9)
 const WATER_SHALLOW = '#6fb8ee'
 const WATER_DEEP = '#4d97dd'
@@ -68,20 +74,58 @@ const RIPPLE_MS = 700
 // The summit is seen at night.
 const NIGHT = 'rgba(20, 24, 70, 0.45)'
 const MIST = 'rgba(235, 240, 245, 0.85)'
+const SPRAY = 'rgba(255, 255, 255, 0.6)'
 const NEIGHBORS = [[0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]]
 // Hand-drawn pixels, one character per pixel. '.' is transparent.
 const PIXEL_COLORS = {
   o: '#47324b', y: '#ffd54f', w: '#ffffff', s: '#f0c8a0', r: '#e5533d', l: '#d8e2ee', b: '#7a5230', g: '#5d7a2e', p: '#c8925a',
+  u: WATER_SHALLOW,
 }
 const CHERUB = [
   '................', '.yy..........yy.', 'yyyy..oooo..yyyy', 'yyyyyossssoyyyyy', '.yyyyossssoyyyy.', '.yyyyoossooyyyy.',
   '..yyyowwwwoyyy..', '..yyowwwwwwoyy..', '...yowwwwwwoy...', '....owwwwwwo....', '....owwwwwwo....', '...owwwwwwwwo...',
   '...owwwwwwwwo...', '...oooooooooo...', '....oo....oo....',
 ]
-// Stones drawn by hand: the angels on the orchard's far bank.
-const DRAWN_LANDMARKS = { V: CHERUB }
+// The village's boathouse, dovecote, the keeper's net, his holed boat and his note on a post.
+const BOATHOUSE = [
+  '................', '.......oo.......', '.....obbbbo.....', '...obbbbbbbbo...', '.obbbbbbbbbbbbo.', 'oooooooooooooooo', '.oppppppppppppo.',
+  '.oppppppppppppo.', '.opoooooooooopo.', '.opobbbbbbbbopo.', '.opobbbbbbbbopo.', '.opobbbbbbbbopo.', '.opobbbbbbbbopo.', '.opobbbbbbbbopo.',
+  '.oooooooooooooo.',
+]
+const DOVECOTE = [
+  '................', '.....oooooo.....', '....obbbbbbo....', '...obbbbbbbbo...', '...oppppppppo...', '...opoooooopo...', '...opoooooopo...',
+  '...oppppppppo...', '...oooooooooo...', '.......ob.......', '.......ob.......', '.......ob.......', '.......ob.......', '.......ob.......',
+  '......oooo......',
+]
+const NET = [
+  '................', '................', '.o............o.', '.oooooooooooooo.', '.ol.l.l.l.l.l.o.', '.o.l.l.l.l.l.lo.', '.ol.l.l.l.l.l.o.',
+  '.o.l.l.l.l.l.lo.', '.ol.l.l.l.l.l.o.', '.o.l.l.l.l.l.lo.', '.ol.l.l.l.l.l.o.', '.o............o.', '.o............o.', '.o............o.',
+  'oo............oo',
+]
+const BOAT = [
+  '', '', '', '', '', '..oooooooooooo..', '.obbbbbbbbbbbbo.', 'obbbbbbbbbbbbbbo', 'obpbpbpbpbpbpbbo', 'obbbbbobbbbbbbbo', 'obbbbbbbbbbbbbbo',
+  '.oooooooooooooo.',
+]
+const NOTE = [
+  '................', '................', '....oooooooo....', '....owwwwwwo....', '....owoowowo....', '....owwwwwwo....', '....owooowwo....',
+  '....owwwwwwo....', '....oooooooo....', '.......ob.......', '.......ob.......', '.......ob.......', '.......ob.......', '.......ob.......',
+  '......oooo......',
+]
+// The dove sits on its dovecote, with an olive leaf in its beak once it came back with one.
+const DOVECOTE_LETTER = 'w'
+const DOVE = ['....ww...', '.wwwwwy..', 'wwwww....', '..o.o....']
+const DOVE_WITH_LEAF = ['....ww...', '.wwwwwygg', 'wwwww..g.', '..o.o....']
+// A gate in the dam, under the wheel that turns it: its planks down, or raised with the water running under them.
+const GATE_WHEEL = ['.....oooooo.....', '....ob....bo....', '....o.bbbb.o....', '....ob....bo....', '.....oooooo.....', '.......oo.......']
+const GATE_SHUT = [...GATE_WHEEL, '..oooooooooooo..', ...Array(8).fill('..obpbpbpbpbpo..'), '..oooooooooooo..']
+const GATE_OPEN = [
+  ...GATE_WHEEL, '..oooooooooooo..', '..obpbpbpbpbpo..', '..oooooooooooo..', '..ouuwuuuuwuuo..', '..ouuuuwuuuuuo..', '..owuuuuuwuuuo..',
+  '..ouuuwuuuuuwo..', '..ouwuuuuwuuuo..', '..ouuuuuuuuuuo..',
+]
+// Stones drawn by hand: the angels on the orchard's far bank. And the village's things.
+const DRAWN_LANDMARKS = { V: CHERUB, u: BOATHOUSE, [DOVECOTE_LETTER]: DOVECOTE, E: NET, I: BOAT, G: NOTE }
 // A lock that is the door tile of a house: the house is drawn over it, boarded up until the lock opens.
-const DOOR_LOCKS = new Set(['k'])
+const DOOR_LOCKS = new Set(['k', 'j'])
 // Wooden planks over the doorway of the house's bottom-left quarter, while the keeper's house is shut.
 const CLOSED_DOOR = ['bbbb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bobb', 'bbbb']
 const CLOSED_DOOR_AT = { x: 6, y: 4 }
@@ -209,14 +253,15 @@ function surfaceKind(map, x, y) {
   return kinds.find((tile) => tile === Tile.GRASS || tile === Tile.CRACKED || tile === Tile.FLOOR) ?? Tile.GRASS
 }
 
-const isWet = (map, x, y) => tileAt(map, x, y) === Tile.WATER || tileAt(map, x, y) === Tile.BRIDGE
+const isWet = (state, x, y) =>
+  tileAt(state.map, x, y) === Tile.WATER || tileAt(state.map, x, y) === Tile.BRIDGE || isFlooded(state, { x, y })
 const variantOf = (cells, x, y) => cells[mix(x, y, 0) % cells.length]
 
 function tileCells(state, tile, x, y) {
   const { map } = state
-  if (isWet(map, x, y)) return []
+  if (isWet(state, x, y)) return []
   if (SURFACES[tile]) return variantOf(SURFACES[tile], x, y)
-  if (tile === Tile.PATH || tile === Tile.SPAWN || tile === Tile.FAR_BANK || isTrail(map, tile)) return [PATH]
+  if (tile === Tile.PATH || tile === Tile.SPAWN || tile === Tile.FAR_BANK || tile === Tile.FORD || isTrail(map, tile)) return [PATH]
   if (tile === Tile.EXIT) return [EXIT]
   const ground = SURFACES[surfaceKind(map, x, y)][0]
   if (OBJECTS[tile]) return [...ground, variantOf(OBJECTS[tile], x, y)]
@@ -241,9 +286,9 @@ function drawPixels(pattern, left, top, width = Infinity) {
   }))
 }
 
-function drawWater(map, mapX, mapY, left, top) {
+function drawWater(state, mapX, mapY, left, top) {
   const [up, right, down, west, northWest, northEast, southEast, southWest] = NEIGHBORS.map(
-    ([dx, dy]) => !isWet(map, mapX + dx, mapY + dy),
+    ([dx, dy]) => !isWet(state, mapX + dx, mapY + dy),
   )
   const paint = (color, [x, y, width, height]) => {
     ctx.fillStyle = color
@@ -366,6 +411,23 @@ function drawClosedGarden(map, camX, camY) {
   drawPixels(FLAMING_SWORD, snap((bridge.x - 1 - camX) * TILE), snap((bridge.y - camY) * TILE))
 }
 
+// With every gate open, the water throws up a cloud below the dam, and the bow shows in it (Gênesis 9:13).
+const BOW_RADIUS = 26
+function drawCloud(map, camX, camY) {
+  const first = findTile(map, Tile.GATE)
+  const left = snap((first.x - camX) * TILE)
+  const right = snap((rowsOf(map)[first.y].lastIndexOf(Tile.GATE) + 1 - camX) * TILE)
+  const top = snap((first.y + 1 - camY) * TILE)
+  ctx.fillStyle = SPRAY
+  ctx.fillRect(left, top, right - left, TILE)
+  RAINBOW.forEach((color, band) => {
+    ctx.strokeStyle = color
+    ctx.beginPath()
+    ctx.arc((left + right) / 2, top + TILE / 2, BOW_RADIUS - band, Math.PI, 2 * Math.PI)
+    ctx.stroke()
+  })
+}
+
 function drawMap(state) {
   const { map, opened, player } = state
   const rows = rowsOf(map)
@@ -378,7 +440,7 @@ function drawMap(state) {
       const tile = tileAt(map, mapX, mapY)
       const left = snap((mapX - camX) * TILE)
       const top = snap((mapY - camY) * TILE)
-      if (isWet(map, mapX, mapY)) drawWater(map, mapX, mapY, left, top)
+      if (isWet(state, mapX, mapY)) drawWater(state, mapX, mapY, left, top)
       tileCells(state, tile, mapX, mapY).forEach((layer) => drawCell(layer, left, top))
       if (tile === Tile.CRACKED && mix(mapX, mapY, 1) % 2) drawPixels(CRACKS, left, top)
       if (tile === Tile.THORNS) drawPixels(THORNS, left, top)
@@ -388,7 +450,10 @@ function drawMap(state) {
       if (isLit(state, tile)) drawPixels(LIT, left, top)
       if (tile === Tile.FRUIT_TREE && !isEaten(state, { x: mapX, y: mapY })) drawPixels(FRUITS, left, top)
       if (LANDMARKS[tile] === BIG_STONE && opened.includes(tile.toUpperCase())) drawPixels(INSCRIBED, left, top)
-      if ((isNpc(map, tile) || isReading(map, tile)) && DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
+      if (DRAWN_LANDMARKS[tile]) drawPixels(DRAWN_LANDMARKS[tile], left, top)
+      if (tile === DOVECOTE_LETTER) drawPixels(opened.includes(DOVECOTE_LETTER.toUpperCase()) ? DOVE_WITH_LEAF : DOVE, left + 4, top - 2)
+      if (tile === OLIVE_LETTER) drawPixels(OLIVES, left, top)
+      if (tile === Tile.GATE) drawPixels(isGateOpen(state, { x: mapX, y: mapY }) ? GATE_OPEN : GATE_SHUT, left, top)
       if (tile === Tile.LIFE_TREE) drawPixels(GOLDEN_FRUITS, left, top)
       if (tile === Tile.BRIDGE && isBridgeUp(state)) drawPixels(PLANKS, left, top)
     }
@@ -402,6 +467,7 @@ function drawMap(state) {
     ctx.fillRect(0, 0, VIEW_W * TILE, VIEW_H * TILE)
     ctx.restore()
   }
+  if (map === MapId.FLOOD && waterOf(state) === Water.LOW) drawCloud(map, camX, camY)
   drawSerpents(map, camX, camY)
   if (state.expelled && isBridgeUp(state)) drawClosedGarden(map, camX, camY)
   const playerLeft = snap((player.x - camX) * TILE)
@@ -425,8 +491,8 @@ function drawHint(text, top) {
   ctx.fillText(text, 242 - width, top + 4)
 }
 
-// What Z does beside a fruit tree or the keeper's table; any other stone reads and any landmark is examined.
-const ACTION_HINTS = { [Tile.FRUIT_TREE]: 'Z: comer', [Tile.TABLE]: 'Z: pegar' }
+// What Z does beside a fruit tree, a gate or the keeper's table; any other stone reads and any landmark is examined.
+const ACTION_HINTS = { [Tile.FRUIT_TREE]: 'Z: comer', [Tile.TABLE]: 'Z: pegar', [Tile.GATE]: 'Z: girar' }
 const HINTS = {
   [PuzzleType.ORDER]: 'Z: escolher  X: sair  C: caderno',
   [PuzzleType.SORT]: 'Z: trocar  X: sair  C: caderno',
@@ -585,7 +651,7 @@ function drawBook(state) {
 const BOARD_SKY = '#141428'
 const DIM = '#5a5a78'
 const RAINBOW = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#3949ab', '#8e24aa']
-const AREA_COLORS = { [MapId.CREATION]: '#fdd835', [MapId.FALL]: '#e53935' }
+const AREA_COLORS = { [MapId.CREATION]: '#fdd835', [MapId.FALL]: '#e53935', [MapId.FLOOD]: '#1e88e5' }
 const AXIS = { left: 12, width: 216, y: 58, arcHeight: 42 }
 
 function drawArc(fromX, toX, color, width) {
@@ -720,7 +786,7 @@ function writeSave(game) {
   return tauri ? tauri.core.invoke('write_save', { text }).catch(console.error) : sessionStorage.setItem(SAVE_KEY, text)
 }
 // A desktop window can close or be killed without a pagehide, so every step forward is saved as it happens.
-const PROGRESS = ['map', 'read', 'opened', 'visited', 'gems', 'eaten', 'expelled']
+const PROGRESS = ['map', 'read', 'opened', 'visited', 'gems', 'eaten', 'expelled', 'gates']
 let menu = startMenu(readSave(await loadSave()))
 let state = null
 let savedState = null

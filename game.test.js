@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { ATE_LINES, CHAPTERS, LINKS, MapId, PAGE_TITLES, VERSES } from './bible.js'
+import { ATE_LINES, BIBLE_BOOKS, CHAPTERS, LINKS, MapId, PAGE_TITLES, VERSES, Water } from './bible.js'
 import {
   BOOKS, GEM_SLOTS, axisOf, colourOf, concordanceOf, isLinked, Key, Mode, Tile, currentStep, findTile, foundPagesOf, houseEntry, initialState, interactable, BOARD_ROW, KEEPERS_ROW, keepersOf, isNpc, isTyping, SEARCH_ROW, isReading, linksOf, pagesOf, readSave, restore, shardsOf, StartOption, startMenu, chooseStart, puzzleOf, rowsOf, tileAt, typeText, update,
-  visibleItems,
+  visibleItems, waterOf,
 } from './game.js'
 
-const AREAS = [MapId.CREATION, MapId.FALL]
+const AREAS = [MapId.CREATION, MapId.FALL, MapId.FLOOD]
 for (const area of AREAS) {
   const rows = rowsOf(area)
   const tiles = rows.join('')
@@ -372,13 +372,79 @@ assert.deepEqual(summitFirst.gems, ['Criação', 'Queda'])
 assert.deepEqual(keepersOf(summitFirst).map(({ known }) => known.at(-1)), [summitPuzzles.k.keeper.fate, orchardPuzzles.d.keeper.fate])
 assert.deepEqual(keepersOf(readStone(orchard, 'Q')).map(({ name }) => name), [orchardPuzzles.d.keeper.name])
 for (const done of [summitFirst, orchardFirst]) {
-  for (const area of AREAS) assert.equal(foundRefs(done, area).length, pagesOf(done, area).length, `${area} book complete`)
+  for (const area of [MapId.CREATION, MapId.FALL]) assert.equal(foundRefs(done, area).length, pagesOf(done, area).length, `${area} book complete`)
   assert.equal(shardsOf(done), 4)
 }
 // the orchard is grey with none of its pages found, partly coloured with some, and in full colour once its book is complete
 assert.equal(colourOf(orchard, MapId.FALL), 0)
 assert(colourOf(harvested, MapId.FALL) > 0 && colourOf(harvested, MapId.FALL) < 1)
 assert.equal(colourOf(orchardDone, MapId.FALL), 1)
+
+// --- Dilúvio, the village below the dam ---
+const village = enter(home, MapId.FLOOD)
+const { puzzles: villagePuzzles, gateLines, waterLines } = CHAPTERS[MapId.FLOOD]
+const gates = positionsOf(MapId.FLOOD, Tile.GATE)
+const belowGate = (state, gate) => ({ ...state, player: { x: gate.x, y: gate.y + 1 }, facing: Key.UP })
+// Turn a gate from the walk below the dam, and come back.
+const turnGate = (state, gate) => ({ ...finishDialogue(update(belowGate(state, gate), Key.CONFIRM)), player: state.player })
+const turnGates = (state, count) => gates.slice(0, count).reduce(turnGate, state)
+const ford = positionsOf(MapId.FLOOD, Tile.FORD)[0]
+const shore = positionsOf(MapId.FLOOD, Tile.SHORE).find(({ x, y }) => tileAt(MapId.FLOOD, x + 1, y) === Tile.GRASS)
+// Whether a step left from beside a tile lands on it.
+const stepsOnto = (state, { x, y }) => update({ ...state, player: { x: x + 1, y } }, Key.LEFT).player.x === x
+
+// the dam has three gates; Z below one turns it, and the line says where the water stands, pointing to Gênesis 8 when it is wrong
+assert.equal(gates.length, 3)
+assert.deepEqual(village.gates, [])
+assert.equal(interactable(belowGate(village, gates[0])), Tile.GATE)
+const oneOpen = update(belowGate(village, gates[0]), Key.CONFIRM)
+assert.deepEqual(oneOpen.dialogue.lines, [gateLines.opened, ...waterLines[Water.HIGH]])
+assert(waterLines[Water.HIGH].some((line) => line.includes('Gênesis 8')))
+assert(waterLines[Water.LOW].some((line) => line.includes('Gênesis 8')))
+assert.deepEqual(update(belowGate(finishDialogue(oneOpen), gates[0]), Key.CONFIRM).dialogue.lines, [gateLines.closed, ...waterLines[Water.HIGH]])
+assert.deepEqual(turnGate(turnGate(village, gates[0]), gates[0]).gates, [])
+// too little let down, the reservoir covers its bed; most of it down, the bed and the ford are dry; every gate open, the river covers the ford
+assert.deepEqual([0, 1, 2, 3].map((count) => waterOf(turnGates(village, count))), [Water.HIGH, Water.HIGH, Water.ABATED, Water.LOW])
+assert.deepEqual([0, 1, 2, 3].map((count) => stepsOnto(turnGates(village, count), shore)), [false, false, true, true])
+assert.deepEqual([0, 1, 2, 3].map((count) => stepsOnto(turnGates(village, count), ford)), [true, true, true, false])
+assert.deepEqual(update(belowGate(turnGates(village, 1), gates[1]), Key.CONFIRM).dialogue.lines, [gateLines.opened, ...waterLines[Water.ABATED]])
+const abated = turnGates(village, 2)
+
+// the boathouse on the dried bank gives Gênesis 7 and a shard
+const boathouse = settle(visitLandmark(abated, 'u'))
+assert.deepEqual(boathouse.opened, ['U'])
+assert.deepEqual(foundRefs(boathouse, MapId.FLOOD), ['Gênesis 7:13'])
+// the dove comes back with nothing until the boathouse is open, then with an olive leaf, and only then the olive tree gives Gênesis 8
+assert.deepEqual(visitLandmark(abated, 'w').dialogue.lines, villagePuzzles.w.missingLines(1))
+assert.deepEqual(visitLandmark(boathouse, 'x').dialogue.lines, villagePuzzles.x.missingLines(1))
+const doveBack = settle(visitLandmark(boathouse, 'w'))
+assert.deepEqual(doveBack.opened, ['U', 'W'])
+const olive = settle(visitLandmark(doveBack, 'x'))
+assert.deepEqual(olive.opened, ['U', 'W', 'X'])
+assert(foundRefs(olive, MapId.FLOOD).includes('Gênesis 8:11'))
+// the bow stone opens only in the cloud every open gate throws up, and gives Gênesis 9
+assert.deepEqual(visitLandmark(olive, 'z').dialogue.lines, villagePuzzles.z.clearLines)
+const bow = settle(visitLandmark(turnGate(olive, gates[2]), 'z'))
+assert(bow.opened.includes('Z'))
+assert(foundRefs(bow, MapId.FLOOD).includes('Gênesis 9:13'))
+// the keeper's house takes the three shards, then waits for the link between his note and Gênesis 7:13
+assert.equal(visitLandmark(olive, 'j').dialogue.lines.at(-1), 'Ainda falta 1 fragmento.')
+assert.deepEqual(visitLandmark(bow, 'j').dialogue.lines, villagePuzzles.j.unlinkedLines(1))
+assert.equal(goInside(bow).map, MapId.FLOOD)
+const noted = readStone(bow, 'G')
+assert(isLinked(noted, LINKS.find(({ id }) => id === 'oito')))
+const villageDone = takeGem(settle(visitLandmark(noted, 'j')))
+assert.deepEqual(villageDone.gems, ['Dilúvio'])
+assert.deepEqual(keepersOf(villageDone).map(({ known }) => known.at(-1)), [villagePuzzles.j.keeper.fate])
+// the book holds Gênesis 6 to 9 and the keeper's note from 1 Pedro, in Bible order, and the gem fills its slot
+assert.deepEqual(foundRefs(villageDone, MapId.FLOOD), ['Gênesis 7:13', 'Gênesis 8:11', 'Gênesis 9:13', '1 Pedro 3:19-20'])
+assert.equal(foundRefs(villageDone, MapId.FLOOD).length, pagesOf(villageDone, MapId.FLOOD).length)
+for (const { ref } of axisOf(home)) assert(BIBLE_BOOKS.some((book) => ref.startsWith(`${book} `)), `${ref} names a ranked book`)
+// the gates stay as they were left across a reload, and a save from before the village starts it with every gate shut
+assert.deepEqual(restore(JSON.parse(JSON.stringify(abated))).gates, abated.gates)
+const { gates: _gates, ...beforeVillage } = summitDone
+assert.deepEqual(readSave(JSON.stringify(beforeVillage)).gates, [])
+assert.equal(waterOf(enter(readSave(JSON.stringify(beforeVillage)), MapId.FLOOD)), Water.HIGH)
 
 // --- the notebook ---
 // it opens inside a puzzle and closes back to it without losing progress
@@ -399,7 +465,7 @@ assert.equal(shelf.notebook.book, null)
 const bible = update(shelf, Key.CONFIRM)
 assert.equal(bible.notebook.bible, true)
 assert.equal(bible.notebook.book, null)
-assert.equal(press(bible, Key.DOWN, Key.DOWN).notebook.cursor, 0)
+assert.equal(press(bible, ...BOOKS.map(() => Key.DOWN)).notebook.cursor, 0)
 const opened = update(bible, Key.CONFIRM)
 assert.equal(opened.notebook.book, MapId.CREATION)
 assert.equal(press(bible, Key.DOWN, Key.CONFIRM).notebook.book, MapId.FALL)

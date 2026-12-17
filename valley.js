@@ -6,7 +6,7 @@ export const ROWS = [
   'Tgggg.gggggg.gggggg.gggggg.ggggR',
   'RgTTg.gg^^gg.gggggg.TR^^gg.gTggT',
   'RggTg.gg^^gg.ggggTg.gg^^Tg.ggggT',
-  'Rgggg.ggggTg.gggggg.gTgggg.....i',
+  'Rgggg.ggggTg.gggggg.gTgggg.....f',
   'RggRg.ggRggg.gTgRgT.TgRggg.gRggR',
   'Rgggg.RRggTg.gggggg.gggggg.ggggR',
   'RgTTg.gggggg.gg^^gg.gggggg.....q',
@@ -19,5 +19,5 @@ export const ROWS = [
   'Rgggg.ggggTg.Tg^^gg.gg^^gg.ggggR',
   'Rgggg.gggggg.gggggg.gg^^gg.ggggR',
   'Rgggg.gggggg.gggggg.gggggg.ggggR',
-  'RRRRRfRTTTRTmRTRRRRjTRRRRRkTRTTR',
+  'RRRRRiRTTTRTmRTRRRRjTRRRRRkTRTTR',
 ]

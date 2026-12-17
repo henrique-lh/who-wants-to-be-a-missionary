@@ -1,7 +1,11 @@
 // Verse texts are the Bíblia Livre Para Todos (BLT, CC BY-SA 4.0, Free Bible Ministry), copied as the author supplies
 // each verse. Puzzles that quote the text must match it.
 export const PuzzleType = Object.freeze({ ORDER: 'order', SORT: 'sort', TYPE: 'type', CHOICE: 'choice' })
-export const MapId = Object.freeze({ VALLEY: 'valley', CREATION: 'creation', FALL: 'fall', HOUSE: 'house' })
+export const MapId = Object.freeze({ VALLEY: 'valley', CREATION: 'creation', FALL: 'fall', FLOOD: 'flood', HOUSE: 'house' })
+// How far the dam's gates let the reservoir down: still over its shore, most of it down, or all of it in the river.
+export const Water = Object.freeze({ HIGH: 'high', ABATED: 'abated', LOW: 'low' })
+// The Bible's books the pages come from, in Bible order.
+export const BIBLE_BOOKS = ['Gênesis', '1 Pedro']
 
 export const VERSES = {
   'Gênesis 1:3': 'Deus disse: “Haja luz e houve luz”.',
@@ -28,6 +32,10 @@ export const VERSES = {
   'Gênesis 3:21': 'O Senhor Deus fez roupas para Adão e Eva de peles de animais, e os vestiu.',
   'Gênesis 3:23': 'Então o Senhor Deus os expulsou do Jardim do Éden, e Adão passou a cultivar o solo do qual tinha sido formado.',
   'Gênesis 3:24': 'Depois que os expulsou, o Senhor Deus colocou anjos no lado leste do Jardim do Éden e uma espada flamejante que se movia em todas as direções, para impedir o acesso à árvore da vida.',
+  'Gênesis 7:13': 'Esse foi o dia exato em que Noé, sua esposa, seus filhos, Sem, Cão e Jafé, juntamente com suas três esposas, entraram na arca.',
+  'Gênesis 8:11': 'Quando ela voltou para ele à noite, trazia no bico uma folha de oliveira recém-colhida, assim Noé entendeu que a maior parte das águas do dilúvio havia baixado sobre terra.',
+  'Gênesis 9:13': 'Porei o meu arco-íris nas nuvens, e este será o sinal do meu acordo com vocês e com toda a vida na terra.',
+  '1 Pedro 3:19-20': 'E, no Espírito, ele foi e pregou àqueles “aprisionados”, que se recusaram a crer, quando Deus, pacientemente, aguardou, na época de Noé, enquanto a arca estava sendo construída. Apenas poucas pessoas, na verdade, oito, foram salvas “pela água.”',
 }
 
 export const quote = (ref) => `${ref}: "${VERSES[ref]}"`
@@ -38,6 +46,7 @@ export const LINKS = [
   { id: 'ordem', refs: ['Gênesis 2:16-17', 'Gênesis 3:3'], note: 'A ordem de Deus aparece duas vezes, mas as duas não dizem a mesma coisa.' },
   { id: 'morte', refs: ['Gênesis 2:16-17', 'Gênesis 3:4'], note: 'Duas vozes, um "certamente".' },
   { id: 'po', refs: ['Gênesis 2:7', 'Gênesis 3:19'], note: 'O pó de onde o homem foi formado é o pó para onde ele volta.' },
+  { id: 'oito', refs: ['Gênesis 7:13', '1 Pedro 3:19-20'], note: 'Gênesis diz quem entrou na arca. Pedro diz quantos foram salvos.' },
 ]
 // The summary over each page a region lock hides. Stones carry their own title.
 export const PAGE_TITLES = {
@@ -50,6 +59,9 @@ export const PAGE_TITLES = {
   'Gênesis 3:6': 'Eles comeram do fruto',
   'Gênesis 3:7': 'Folhas de figueira',
   'Gênesis 3:23': 'Expulsos do jardim',
+  'Gênesis 7:13': 'Entraram na arca',
+  'Gênesis 8:11': 'A folha de oliveira',
+  'Gênesis 9:13': 'O arco nas nuvens',
 }
 
 export const DONE_LINES = ['Não há mais nada aqui.']
@@ -67,19 +79,19 @@ const hiding = (portion, refs, lines = []) => ({
 })
 // The area's last lock opens the keeper's house, where the area's gem waits on the table. Opening it tells what happened to the
 // keeper after the elder left. The keeper's story is fiction and claims nothing about the Bible.
-const keeperHouse = ({ solvedLines, ...lock }, { gem, keeper, opened }) => ({
+const keeperHouse = ({ solvedLines, ...lock }, { gem, of = 'da', keeper, opened }) => ({
   ...lock,
   gem,
   keeper,
   solvedLines: [...solvedLines, opened, keeper.fate],
-  takenLines: [`Na mesa do guardião, os fragmentos se uniram na gema da ${gem}. Ela tem o seu lugar na estante do caderno.`],
+  takenLines: [`Na mesa do guardião, os fragmentos se uniram na gema ${of} ${gem}. Ela tem o seu lugar na estante do caderno.`],
 })
 // A lock on the house itself takes the shards of the area's region locks, with no question of its own.
-const keeperLock = ({ shards, gem, missing, keeper }) => keeperHouse({
+const keeperLock = ({ shards, gem, of, missing, keeper }) => keeperHouse({
   needs: shards,
   missingLines: (count) => [...missing, count === 1 ? 'Ainda falta 1 fragmento.' : `Ainda faltam ${count} fragmentos.`],
   solvedLines: [],
-}, { gem, keeper, opened: 'Os fragmentos se encaixaram na tranca, e a porta da casa do guardião se abriu.' })
+}, { gem, of, keeper, opened: 'Os fragmentos se encaixaram na tranca, e a porta da casa do guardião se abriu.' })
 
 // A day stone asks what happened on its day, with a hint and no passage named. The right word lights the stone,
 // gives the player that day's gem and puts the verse in the notebook.
@@ -109,6 +121,7 @@ const unbuilt = (place) => ({ closedLines: [`Esta trilha leva ${place}. Ainda n�
 // typing one of the item's keywords (lowercase, no accents); the slot shows the item once it is right.
 // A CHOICE asks once, in the order listed: the first item refuses, and solves the puzzle only when the player has eaten from
 // every fruit tree of the map; any other item takes the fruit, which loses what was eaten and puts the player back at the entrance.
+// A landmark with `cloud` only opens while every gate of its map is open; until then it says its `clearLines`.
 // Event labels are paraphrases, not quotes.
 export const CHAPTERS = {
   [MapId.VALLEY]: {
@@ -128,7 +141,7 @@ export const CHAPTERS = {
     trails: {
       e: { map: MapId.CREATION },
       q: { map: MapId.FALL },
-      f: unbuilt('à vila de pescadores, abaixo da represa'),
+      f: { map: MapId.FLOOD },
       h: unbuilt('ao mercado na boca do vale'),
       i: unbuilt('ao acampamento dos pastores, na estrada velha'),
       j: unbuilt('à fazenda de ovelhas'),
@@ -298,6 +311,67 @@ export const CHAPTERS = {
         },
         opened: 'A porta da casa da guardiã se abriu.',
       }),
+    },
+  },
+  [MapId.FLOOD]: {
+    title: 'Dilúvio',
+    introLines: ['A trilha desce até uma vila de pescadores, abaixo de uma represa. A água da represa cobre a margem do outro lado.'],
+    exitLines: ['Você deixou a vila e voltou ao vale.'],
+    // What the reservoir does once a gate turns. The keeper's carving points to the chapter where the waters go down.
+    gateLines: { opened: 'Você girou a roda, e a comporta se abriu.', closed: 'Você girou a roda, e a comporta se fechou.' },
+    waterLines: {
+      [Water.HIGH]: ['A represa ainda cobre a margem.', 'Na comporta, o guardião entalhou: "Gênesis 8."'],
+      [Water.ABATED]: ['A água da represa baixou, e a margem secou. O vau do rio continua seco.'],
+      [Water.LOW]: ['A represa baixou toda, mas a água desceu pelo rio e cobriu o vau.', 'Na comporta, o guardião entalhou: "Gênesis 8."'],
+    },
+    shards: ['U', 'X', 'Z'],
+    clues: {
+      E: {
+        title: 'Uma rede remendada',
+        text: 'Tião pescava na represa desde menino. A rede tem mais remendo do que fio, e ele nunca quis outra.',
+      },
+      I: {
+        title: 'Um barco virado',
+        text: 'O fundo foi furado de propósito. Num bilhete: "Barco que boia, os chefes revistam. Barco furado ninguém olha."',
+      },
+    },
+    readings: {
+      G: { title: 'O bilhete do guardião', ref: '1 Pedro 3:19-20' },
+    },
+    puzzles: {
+      // Reachable only over the reservoir's bed and the river's ford, so only once most of the water is down.
+      u: { needs: [], ...hiding('Gênesis 7', ['Gênesis 7:13'], ['Com a margem seca, a porta do galpão de barcos ficou à vista.']) },
+      w: {
+        needs: ['U'],
+        missingLines: () => ['Você soltou a pomba. Ela voltou sem nada: não achou onde pousar.'],
+        solvedLines: ['Você soltou a pomba. Ela voltou com uma folha de oliveira no bico.'],
+      },
+      x: {
+        needs: ['W'],
+        missingLines: () => ['Uma oliveira velha na margem. No tronco, o guardião entalhou uma pomba.'],
+        ...hiding('Gênesis 8', ['Gênesis 8:11'], ['É a oliveira de onde a pomba colheu a folha.']),
+      },
+      // Opens only in the cloud the open gates throw up.
+      z: {
+        needs: [],
+        cloud: true,
+        clearLines: ['Uma pedra com um arco entalhado. Embaixo, na letra do guardião: "Gênesis 9:13."'],
+        ...hiding('Gênesis 9', ['Gênesis 9:13'], ['As três comportas abertas levantam uma nuvem de água, e um arco-íris aparece na nuvem.']),
+      },
+      j: {
+        ...keeperLock({
+          shards: ['U', 'X', 'Z'],
+          gem: 'Dilúvio',
+          of: 'do',
+          missing: ['Uma tranca com três encaixes fecha a casa do guardião. Ela espera os fragmentos que ele escondeu na vila.'],
+          keeper: {
+            name: 'Tião, o pescador da represa',
+            fate: 'Atrás da porta, um bilhete: "Quando os chefes vieram, abri as comportas e o caminho sumiu debaixo d\'água. Eles voltaram sem nada. Desci o rio no dia seguinte e não voltei."',
+          },
+        }),
+        links: ['oito'],
+        unlinkedLines: () => ['Os fragmentos se encaixaram, mas a tranca não gira. O ancião ligou duas páginas desta vila, e o quadro do caderno ainda não tem a ligação.'],
+      },
     },
   },
   // The room inside every house. It has no stones and no gem slot of its own.
