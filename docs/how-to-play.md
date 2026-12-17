@@ -95,7 +95,8 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 
 ## The orchard (Queda)
 
-- You arrive in a green orchard. A river runs between it and the dry land to the east, where the rest of the area is.
+- You arrive in an orchard. A river runs between it and the dry land to the east, where the rest of the area is.
+- The whole area is drawn in grey. Each page of its book you find brings some colour back, and it is in full colour once the book is complete, the moment its name lights up on the board.
 - The path goes around the tree of the knowledge of good and evil, and it asks one question. Examine it first: only then can you eat from the fruit trees around the orchard (stand next to one and press Z, the box shows **Z: comer**). Solving the tree gives God's command (Gênesis 2:16-17) with its pages.
 - The tree of life stands beside the tree of the knowledge of good and evil.
 - Once the tree is solved, a bridge crosses the river. As soon as you step on the far bank, two angels explain that sin closed the garden (Gênesis 3:24). Mist covers the orchard, a flaming sword guards its end of the bridge, and the angels never let you back over it.

@@ -1,6 +1,6 @@
 import { CHAPTERS, LINKS, MapId, PuzzleType, quote } from './bible.js'
 import {
-  BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, findTile, foundPagesOf, gemOnTable, interactable, isEaten, isBridgeUp, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
+  BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, colourOf, findTile, foundPagesOf, gemOnTable, interactable, isEaten, isBridgeUp, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
   axisOf, concordanceOf, isLinked, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
   readingsOf, readSave, rowsOf, StartOption, startMenu, chooseStart, tileAt, typeText, update, visibleItems,
 } from './game.js'
@@ -393,6 +393,15 @@ function drawMap(state) {
       if (tile === Tile.BRIDGE && isBridgeUp(state)) drawPixels(PLANKS, left, top)
     }
   }
+  // After the Fall the orchard is grey, and each page of its book found lets some colour back (Ap 22:3 answers Gn 3).
+  if (map === MapId.FALL) {
+    ctx.save()
+    ctx.globalCompositeOperation = 'saturation'
+    ctx.globalAlpha = 1 - colourOf(state, map)
+    ctx.fillStyle = 'grey'
+    ctx.fillRect(0, 0, VIEW_W * TILE, VIEW_H * TILE)
+    ctx.restore()
+  }
   drawSerpents(map, camX, camY)
   if (state.expelled && isBridgeUp(state)) drawClosedGarden(map, camX, camY)
   const playerLeft = snap((player.x - camX) * TILE)
@@ -452,7 +461,7 @@ function drawPuzzle(state) {
   const afterPrompt = drawText(definition.prompt, 10 + indent, 10, 220 - indent)
   if (definition.type === PuzzleType.TYPE) drawSlots(definition, puzzle, afterPrompt + 2)
   else drawChoices(definition, puzzle, afterPrompt)
-  if (puzzle.wrong) drawText(WRONG[definition.type] ?? NOT_YET, 10, 140, 220)
+  if (puzzle.wrong) drawText(WRONG[definition.type] ?? NOT_YET, 10, 140 - LINE - 3, 220)
   drawHint(HINTS[definition.type], 140)
   if (portrait) drawPixels(portrait, 10, 11)
 }
@@ -613,9 +622,8 @@ function drawBoard(state) {
   })
   // Each area's name sits under its pages, grey until every page of it is found.
   BOOKS.forEach((book) => {
-    const pages = axis.filter((page) => page.book === book)
-    ctx.fillStyle = pages.every(({ found }) => found) ? AREA_COLORS[book] : DIM
-    ctx.fillText(CHAPTERS[book].title, xOf(pages[0].ref), AXIS.y + 8)
+    ctx.fillStyle = colourOf(state, book) === 1 ? AREA_COLORS[book] : DIM
+    ctx.fillText(CHAPTERS[book].title, xOf(axis.find((page) => page.book === book).ref), AXIS.y + 8)
   })
   ctx.fillStyle = SHEET
   if (!notebook.card) return ctx.fillText('Nenhuma página ainda.', 10, 76)
