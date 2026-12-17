@@ -59,9 +59,11 @@ const touching = (mapId, at, reach) => spotsTouching(at, reach).map(({ x, y }) =
 // shortcut: `gates` is not kept per map, so only one map may have gates; key it by map once a second one does.
 const placeKey = ({ x, y }) => `${x},${y}`
 const countOf = (mapId, tile) => rowsOf(mapId).join('').split(tile).length - 1
+// Counted once, since the water is checked for every tile drawn.
+const GATE_COUNTS = Object.fromEntries(Object.keys(ROWS).map((mapId) => [mapId, countOf(mapId, Tile.GATE)]))
 export function waterOf({ map, gates }) {
-  const open = gates.length
-  return open === countOf(map, Tile.GATE) ? Water.LOW : open * 2 > countOf(map, Tile.GATE) ? Water.ABATED : Water.HIGH
+  const total = GATE_COUNTS[map]
+  return gates.length === total ? Water.LOW : gates.length * 2 > total ? Water.ABATED : Water.HIGH
 }
 export const isGateOpen = (state, spot) => state.gates.includes(placeKey(spot))
 export function isFlooded(state, { x, y }) {
