@@ -70,9 +70,9 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 
 - The character in the white robe is you. The game starts at the door of the elder's empty house, in the middle of the valley.
 - Paths lead past the neighbours' houses to signposts at the edge of the valley. Each signpost is a trail to one area of the region.
-- Walk into a signpost to take its trail. The two trails on the east side lead to the summit (Criação) and to the abandoned orchard (Queda). The other areas are not built yet: their signposts say where they lead and you stay in the valley.
+- Walk into a signpost to take its trail. The three trails on the east side lead to the fishing village below the dam (Dilúvio), the abandoned orchard (Queda) and the summit (Criação), from north to south. The other areas are not built yet: their signposts say where they lead and you stay in the valley.
 - When you leave an area, you come back to the valley next to the trail you took. The notebook (C) works in the valley too.
-- The two areas can be done in any order.
+- The areas can be done in any order.
 - Walk up into the door of any house to go inside. Every house has the same room. Walk out through its doorway to come back out in front of the door.
 
 ## Every area
@@ -81,7 +81,7 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - Grey stones hold verses. Stand next to one and press Z to read it. What you read goes into the notebook.
 - A landmark gives a puzzle. Some puzzles only start after you read the stones they need. Each one gives what its keeper hid there: the pages of a portion of Genesis and a shard of the area's gem.
 - Beside the keeper's house stand a few of the keeper's things. Stand next to one and press Z to examine it: it tells who the keeper was and what they feared, and goes into the notebook's Guardiões page.
-- The keeper's house stays shut until the area's main lock opens. Opening it tells what happened to the keeper after the elder left. At the summit the lock is on the house and takes the area's two shards; in the orchard it is the cracked stone. Inside, the area's gem waits on the table: stand next to it and press Z (the box shows **Z: pegar**).
+- The keeper's house stays shut until the area's main lock opens. Opening it tells what happened to the keeper after the elder left. At the summit and in the village the lock is on the house and takes the area's shards; in the orchard it is the cracked stone. Inside, the area's gem waits on the table: stand next to it and press Z (the box shows **Z: pegar**).
 - Standing next to a stone or landmark shows a small box at the bottom right with the button to press. Puzzles show their buttons the same way. When two things are next to you, Z acts on the one you face.
 - A big stone whose puzzle you solved shows lit lines carved on it.
 
@@ -104,6 +104,17 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 - A path south from the far bank leads back to the valley at any time. Once you have crossed, coming back to the area brings you in through that path.
 - Among the thorns, the cracked stone asks what was said to each one in Gênesis 3:14-19, once you read the three stones around it.
 - The cracked stone is the orchard's last lock. After the three stones it also asks for the orchard's three links, complete on the board: Gênesis 2:16-17 with 3:3, Gênesis 2:16-17 with 3:4, and Gênesis 2:7 with 3:19. Gênesis 2:7 is a page of the summit, so the stone waits until you have climbed there. Solving it opens the keeper's house, where the gem waits.
+
+## The village below the dam (Dilúvio)
+
+- The village sits below a dam. North of it, the reservoir covers its own bank, and the river that leaves the dam runs down the east side of the village. The path north crosses the river at a ford, then goes up the east side to the bank.
+- The dam has three gates. Stand below one and press Z (the box shows **Z: girar**) to open or close it; the line says where the water stands. With fewer than two open the reservoir still covers its bank. With all three open the river rises over the ford. With two open both are dry. A wrong level ends on the keeper's carving, "Gênesis 8.", and Gênesis 8:11 tells how much of the water went down.
+- The gates stay as you leave them, also after a reload.
+- On the dried bank, the boathouse gives the pages of Gênesis 7 and a shard.
+- The dovecote in the village sends the dove out. Before the boathouse is open it comes back with nothing; after, it brings an olive leaf, and the old olive tree on the bank gives the pages of Gênesis 8 and a shard.
+- Below the gates, a stone carved with a bow points to Gênesis 9:13. It opens only in the cloud of water that all three gates open throw up, where a rainbow shows, and gives the pages of Gênesis 9 and a shard.
+- Beside the keeper's house, his net and his boat tell who he was, and his note on a post holds 1 Pedro 3:19-20. Read it: the house lock takes the three shards and also waits for the link between that note and Gênesis 7:13, complete on the board. Opening it tells what happened to the keeper, and the Dilúvio gem waits on the table.
+- The village's book keeps its Genesis pages first and the note from 1 Pedro after them, in Bible order.
 
 ## Puzzles
 
