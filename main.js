@@ -459,7 +459,7 @@ function drawPuzzle(state) {
   const afterPrompt = drawText(definition.prompt, 10 + indent, 10, 220 - indent)
   if (definition.type === PuzzleType.TYPE) drawSlots(definition, puzzle, afterPrompt + 2)
   else drawChoices(definition, puzzle, afterPrompt)
-  if (puzzle.wrong) drawText(WRONG[definition.type] ?? NOT_YET, 10, 140, 220)
+  if (puzzle.wrong) drawText(WRONG[definition.type] ?? NOT_YET, 10, 140 - LINE - 3, 220)
   drawHint(HINTS[definition.type], 140)
   if (portrait) drawPixels(portrait, 10, 11)
 }
