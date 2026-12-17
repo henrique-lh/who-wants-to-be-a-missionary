@@ -1,10 +1,12 @@
 import { CHAPTERS, LINKS, MapId, PuzzleType, quote } from './bible.js'
 import {
   BOOKS, GEM_SLOTS, Key, Mode, Tile, altarOf, colourOf, findTile, foundPagesOf, gemOnTable, interactable, isEaten, isBridgeUp, isHouseDoor, isNpc, isReading, isShut, isTrail, isTyping,
-  axisOf, isLinked, KEEPERS_ROW, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
-  readingsOf, restore, rowsOf, tileAt, typeText, update, visibleItems,
+  axisOf, concordanceOf, isLinked, keepersOf, linksOf, pagesOf, puzzleOf, puzzlesOf,
+  readingsOf, readSave, rowsOf, StartOption, startMenu, chooseStart, tileAt, typeText, update, visibleItems,
 } from './game.js'
 
+// Shown on the start screen and kept in the save, so every bug report names its build.
+const BUILD = 'beta 0.1'
 const SCALE = 6
 const STEP_MS = 350
 const TILE = 16
@@ -486,6 +488,7 @@ const MISSING_PAGE = ['ppp.', 'p.pp', 'p..p', 'p..p', 'pppp']
 const BOOK = ['oooooo', 'obbbbo', 'obwwbo', 'obbbbo', 'oooooo']
 const BOARD_ICON = ['oooooo', 'ow..wo', 'o.ww.o', 'ow..wo', 'oooooo']
 const KEEPER_ICON = ['..ss..', '..ss..', '.bbbb.', 'b.bb.b', '.b..b.']
+const LENS_ICON = ['.ooo..', 'owwwo.', 'owwwo.', '.oooo.', '....oo']
 
 // A sheet of paper with a shadow under it and a torn bottom edge.
 function drawSheet(x, y, width, height) {
@@ -528,21 +531,28 @@ function drawPage() {
   ctx.fillStyle = INK
 }
 
-// The shelf: a slot for the gem of every area, found or not, and a book per map with a small page for each page it can hold.
+// The shelf: a slot for the gem of every area, found or not, and under it the Bible, the board, the keepers and the concordance.
+// In the order of the shelf rows in game.js: the Bible first, then BOARD_ROW, KEEPERS_ROW and SEARCH_ROW.
+const SHELVED = [['Bíblia', BOOK], ['Quadro de ligações', BOARD_ICON], ['Guardiões', KEEPER_ICON], ['Concordância', LENS_ICON]]
 function drawShelf(state) {
   drawPage()
   ctx.fillText('Caderno (C fecha)', 10, 10)
   ctx.fillText('Gemas', 10, 24)
-  ctx.fillText('Livros', 10, 56)
-  const shelved = [...BOOKS.map((book) => CHAPTERS[book].title), 'Quadro de ligações', 'Guardiões']
-  shelved.forEach((title, row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '}    ${title}`, 10, 68 + row * 20))
-  drawPixels(BOARD_ICON, 17, 69 + BOOKS.length * 20)
-  drawPixels(KEEPER_ICON, 17, 69 + KEEPERS_ROW * 20)
   ctx.fillText('Z: abrir', 10, 144)
+  SHELVED.forEach(([title], row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '}    ${title}`, 10, 60 + row * 20))
+  SHELVED.forEach(([, icon], row) => drawPixels(icon, 17, 61 + row * 20))
   GEM_SLOTS.forEach((map, slot) => drawAreaGem(state, map, 16 + slot * 14, 41, 5))
+}
+
+// The Bible: a book per map with a small page for each page it can hold, filled once found.
+function drawBible(state) {
+  drawPage()
+  ctx.fillText('Bíblia (X: estante)', 10, 10)
+  ctx.fillText('Z: abrir', 10, 144)
+  BOOKS.forEach((book, row) => ctx.fillText(`${row === state.notebook.cursor ? '>' : ' '}    ${CHAPTERS[book].title}`, 10, 24 + row * 20))
   BOOKS.forEach((book, row) => {
-    drawPixels(BOOK, 17, 69 + row * 20)
-    pagesOf(state, book).forEach(({ found }, page) => drawPixels(found ? PAGE : MISSING_PAGE, 27 + page * 6, 78 + row * 20))
+    drawPixels(BOOK, 17, 25 + row * 20)
+    pagesOf(state, book).forEach(({ found }, page) => drawPixels(found ? PAGE : MISSING_PAGE, 27 + page * 6, 34 + row * 20))
   })
 }
 
@@ -642,9 +652,39 @@ function drawKeepers(state) {
   keepers[state.notebook.cursor].known.reduce((y, text) => drawText(text, 10, y, 220) + 3, top + 4)
 }
 
+// The concordance: the word typed so far, the found pages that hold it, and on a sheet the verse of the one under the cursor.
+function drawConcordance(state) {
+  const { search, cursor } = state.notebook
+  const pages = concordanceOf(state)
+  const first = clamp(cursor - 2, 0, Math.max(0, pages.length - NOTEBOOK_ROWS))
+  const listed = pages.slice(first, first + NOTEBOOK_ROWS)
+  drawPage()
+  if (pages.length) drawSheet(7, 78, 226, 70)
+  ctx.fillStyle = INK
+  ctx.fillText('Concordância (X: estante)', 10, 10)
+  ctx.fillText(`Palavra: ${search}_`, 10, 24)
+  if (search.trim() && !pages.length) ctx.fillText('Nada encontrado.', 10, 40)
+  listed.forEach(({ title }, row) => ctx.fillText(`${first + row === cursor ? '>' : ' '}   ${title}`, 10, 40 + row * LINE))
+  if (pages.length) drawText(quote(pages[cursor].ref), 10, 82, 220)
+  listed.forEach((_, row) => drawPixels(PAGE, 17, 41 + row * LINE))
+}
+
+const START_LABELS = { [StartOption.CONTINUE]: 'Continuar', [StartOption.NEW]: 'Novo jogo' }
+
+function drawStart({ options, cursor, confirming }) {
+  drawPage()
+  ctx.fillText(document.title, 10, 10)
+  options.forEach((option, row) => ctx.fillText(`${row === cursor ? '>' : ' '} ${START_LABELS[option]}`, 10, 40 + row * LINE))
+  if (confirming) drawText('O novo jogo apaga o jogo salvo. Começar de novo?', 10, 70, 220)
+  ctx.fillText(BUILD, 10, 144)
+  drawHint(confirming ? 'Z: sim  X: não' : 'Z: escolher', 140)
+}
+
 const drawNotebook = (state) => {
-  const { board, keepers, book } = state.notebook
-  return board ? drawBoard(state) : keepers ? drawKeepers(state) : book ? drawBook(state) : drawShelf(state)
+  const { bible, board, keepers, book, search } = state.notebook
+  if (search != null) return drawConcordance(state)
+  if (book) return drawBook(state)
+  return bible ? drawBible(state) : board ? drawBoard(state) : keepers ? drawKeepers(state) : drawShelf(state)
 }
 
 // The dialogue box holds five rows. A longer line is shown a page at a time, and Z turns the page.
@@ -671,23 +711,51 @@ const MAX_FRAME_MS = 50
 // Switching maps fades the old one to black, then the new one in.
 const FADE_MS = 400
 
-// A reload continues where the player was. A new tab starts a new game.
+// The desktop build keeps the game in a save file through Tauri. The browser keeps it in the tab, for development.
+const tauri = window.__TAURI__
 const SAVE_KEY = 'state'
-let state = restore(JSON.parse(sessionStorage.getItem(SAVE_KEY)))
-// What was already open when the page loaded is drawn finished. Only what opens during play is animated.
-seenAt = Object.fromEntries(state.opened.flatMap((door) => [door, door.toLowerCase()]).map((tile) => [tile, -Infinity]))
+const loadSave = () => (tauri ? tauri.core.invoke('load_save') : sessionStorage.getItem(SAVE_KEY))
+function writeSave(game) {
+  const text = JSON.stringify({ ...game, build: BUILD })
+  return tauri ? tauri.core.invoke('write_save', { text }).catch(console.error) : sessionStorage.setItem(SAVE_KEY, text)
+}
+// A desktop window can close or be killed without a pagehide, so every step forward is saved as it happens.
+const PROGRESS = ['map', 'read', 'opened', 'visited', 'gems', 'eaten', 'expelled']
+let menu = startMenu(readSave(await loadSave()))
+let state = null
+let savedState = null
 let held = []
 let lastFrame = 0
 let fade = null
 let page = 0
 
+function saveProgress() {
+  if (PROGRESS.every((field) => state[field] === savedState[field])) return
+  savedState = state
+  writeSave(state)
+}
+
+function begin(game) {
+  menu = null
+  state = game
+  savedState = game
+  writeSave(game)
+  // What was already open when the game loaded is drawn finished. Only what opens during play is animated.
+  seenAt = Object.fromEntries(state.opened.flatMap((door) => [door, door.toLowerCase()]).map((tile) => [tile, -Infinity]))
+}
+
 function frame(now) {
+  if (menu) {
+    drawStart(menu)
+    return requestAnimationFrame(frame)
+  }
   const elapsed = Math.min(now - lastFrame, MAX_FRAME_MS)
   lastFrame = now
   const direction = held.at(-1)
   const before = state
   if (direction && state.mode === Mode.MAP) {
     state = update(state, direction, elapsed / STEP_MS)
+    saveProgress()
   }
   if (state.map !== before.map) fade = { from: before, at: now }
   const progress = fade ? (now - fade.at) / FADE_MS : 1
@@ -700,7 +768,13 @@ function frame(now) {
 }
 
 addEventListener('keydown', (event) => {
-  if (isTyping(state) && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+  if (event.key === 'F11' && tauri) {
+    event.preventDefault()
+    const appWindow = tauri.window.getCurrentWindow()
+    appWindow.isFullscreen().then((full) => appWindow.setFullscreen(!full))
+    return
+  }
+  if (!menu && isTyping(state) && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
     event.preventDefault()
     state = typeText(state, event.key)
     return
@@ -709,6 +783,11 @@ addEventListener('keydown', (event) => {
   if (!key) return
   event.preventDefault()
   if (event.repeat && key !== Key.ERASE) return
+  if (menu) {
+    menu = chooseStart(menu, key)
+    if (menu.chosen) begin(menu.chosen)
+    return
+  }
   const isDirection = DIRECTIONS.includes(key)
   if (isDirection) held = [...held.filter((heldKey) => heldKey !== key), key]
   if (state.mode === Mode.DIALOGUE && key === Key.CONFIRM) {
@@ -716,6 +795,7 @@ addEventListener('keydown', (event) => {
     if (page) return
   }
   if (!isDirection || state.mode !== Mode.MAP) state = update(state, key)
+  saveProgress()
 })
 addEventListener('keyup', (event) => {
   held = held.filter((key) => key !== KEYS[event.key])
@@ -723,5 +803,7 @@ addEventListener('keyup', (event) => {
 addEventListener('blur', () => {
   held = []
 })
-addEventListener('pagehide', () => sessionStorage.setItem(SAVE_KEY, JSON.stringify(state)))
+addEventListener('pagehide', () => state && writeSave(state))
+// Closing the window fires no pagehide in a desktop web view, so the walk since the last step forward is saved here. Tauri closes once the save is written.
+tauri?.window.getCurrentWindow().onCloseRequested(() => state && writeSave(state))
 requestAnimationFrame(frame)

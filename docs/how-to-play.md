@@ -2,9 +2,57 @@
 
 ## Start
 
-Run `python3 serve.py` in the project folder and open `localhost:8000`.
+### The desktop game (beta)
 
-Reloading the page picks up any change to the game and keeps your place. A new tab starts a new game.
+Download the file for your system and run it in place. There is nothing to install. The game is not signed, so each system warns you once:
+
+- **Windows 10 or 11:** double-click `missionario.exe`. When SmartScreen says Windows protected your PC, click **More info**, then **Run anyway**.
+- **macOS (Intel or Apple Silicon):** unzip `Missionario-macos.zip` and open `Missionario.app`. macOS refuses it the first time. Open System Settings, Privacy & Security, scroll down, click **Open Anyway** next to Missionario, and confirm.
+- **Linux (Ubuntu 22.04 or later):** mark the AppImage executable (`chmod +x Missionario_*.AppImage`, or Properties, Permissions, "Allow executing file as program") and run it. If it does not open and the error mentions FUSE, install it with `sudo apt install libfuse2` on Ubuntu 22.04, or `sudo apt install libfuse2t64` on 24.04 and later.
+
+The game opens on a start screen. **Continuar** takes you back to where you were; it only shows when there is a save. **Novo jogo** starts the prologue. When a save exists it asks first, because the new game replaces the save: Z starts over, X goes back. The build number, for example `beta 0.1`, is at the bottom left. Put it in every bug report.
+
+The game saves by itself whenever you read, examine, open, take or eat something and whenever you change maps, so closing the window, a crash or a reboot keeps your place. A puzzle, the notebook or a dialogue that was open comes back closed, with nothing you solved lost. There is one save, `save.json`, in a folder the system hides:
+
+| System | Save file |
+|---|---|
+| Windows | `%APPDATA%\com.missionario.jogo\save.json` (paste the folder into the Explorer address bar) |
+| macOS | `~/Library/Application Support/com.missionario.jogo/save.json` (Finder, Go, Go to Folder) |
+| Linux | `~/.local/share/com.missionario.jogo/save.json` (in the file manager, Ctrl+H shows hidden folders) |
+
+A `save.json.partial` beside it is a save caught mid-write and is ignored. Attach `save.json` to a bug report, so the author can load the exact situation. Delete it to start with no save. F11 toggles fullscreen; on a Mac, use the window's green button.
+
+### The browser (development)
+
+Run `python3 serve.py` in the project folder and open `localhost:8000`. Reloading the page picks up any change to the game, and Continuar on the start screen keeps your place. The browser keeps the save in the tab, so a new tab has no save.
+
+### Building the desktop game
+
+**From GitHub Actions (all three systems).** The Desktop build workflow builds the Windows, macOS and Linux files. It runs whenever `src-tauri/` changes, and by hand with **Run workflow** in the Actions tab once the workflow is on `main`. Open the run and scroll to **Artifacts** at the bottom, or download them all with `gh run download <run id> -D builds`. Downloading needs a GitHub login with access to the repository, so outside testers get the files from the author.
+
+GitHub zips each artifact:
+
+- `missionario-Windows` holds `missionario.exe`.
+- `missionario-macOS` holds `Missionario-macos.zip`. Unzip that too to get `Missionario.app`; it is zipped twice because GitHub's own zip would break the app.
+- `missionario-Linux` holds the AppImage. GitHub's zip drops its executable bit, so `chmod +x` it before running.
+
+Artifacts expire after the repository's retention period (90 days by default). Run the workflow again for a fresh build.
+
+**On your own machine (Linux only).** Each system builds only its own file, so Windows and macOS come from GitHub Actions. Install the build packages once, on Ubuntu 22.04 or later (Rust comes from rustup):
+
+```bash
+sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+  libxdo-dev libssl-dev libdbus-1-dev pkg-config patchelf build-essential
+```
+
+Then build from the project root. The build copies the game files from the folder it runs in, so it fails from anywhere else:
+
+```bash
+npx @tauri-apps/cli@2 build --no-bundle      # program only: src-tauri/target/release/missionario
+npx @tauri-apps/cli@2 build --bundles appimage   # what testers get: src-tauri/target/release/bundle/appimage/
+```
+
+The first build compiles Tauri and takes a few minutes; later ones are quick. The game files are built into the program, so run `./src-tauri/target/release/missionario` directly. A local build uses the same `save.json` as any other copy on the machine. There is no live reload: after changing the game, build again, or play it in the browser.
 
 ## Controls
 
@@ -67,11 +115,13 @@ The game opens on a prologue. Arrow keys do nothing there. A small box above the
 6. The big tree asks "Comer do fruto?" once. "Sim" loses the fruit you ate and puts you back at the orchard's entrance.
 7. Each puzzle names the portion of Genesis its keeper hid there (for example "Gênesis 2"). The pages are the verses quoted when the puzzle opens, and they go into the area's book. Press X to leave a puzzle without solving it.
 
-The notebook (C) has four pages.
+The notebook (C) has six pages.
 
-- **The shelf.** A row of gem slots, one for every area the valley leads to. A slot stays empty until its area gives a gem, so the row shows how much is left to explore. Below it is one book per area you can read stones in, with a small page for each page it can hold: filled once found, hollow until then. Under the books are the board and the keepers. Z opens the one under the cursor.
-- **A book.** The pages you found in that area, from stones you read and from region puzzles you solved, in Bible order whatever order you found them in, with the verse of the page under the cursor on a sheet of paper. Its top shows the area's gem in two halves, one per shard, that join and shine once the keeper's lock gives the gem, and the day gems you still carry. X goes back to the shelf.
+- **The shelf.** A row of gem slots, one for every area the valley leads to. A slot stays empty until its area gives a gem, so the row shows how much is left to explore. Below it are the Bible, the board, the keepers and the concordance. Z opens the one under the cursor.
+- **The Bible (Bíblia).** One book per area you can read stones in, with a small page for each page it can hold: filled once found, hollow until then. Z opens the book under the cursor. X goes back to the shelf.
+- **A book.** The pages you found in that area, from stones you read and from region puzzles you solved, in Bible order whatever order you found them in, with the verse of the page under the cursor on a sheet of paper. Its top shows the area's gem in two halves, one per shard, that join and shine once the keeper's lock gives the gem, and the day gems you still carry. X goes back to the Bible.
 - **The board (Quadro de ligações).** Every page of every book on one line, in Bible order, after Chris Harrison's chart of the Bible's cross-references. A page is a grey tick until you find it. When both pages of one of the elder's links are found, an arc joins them by itself, in a colour of the rainbow that goes from red for pages close together to violet for pages far apart. An area's name lights up once every page of it is found. Left and Right step through the pages you found; under the board you read the page's summary and its verse, and Z turns to the elder's notes on it. A note names its other page once that page is found; before that it reads "O ancião anotou: <nota>", a clue to what is still missing. X goes back to the shelf.
 - **The keepers (Guardiões).** Each keeper you met, by a thing of theirs you examined or by their lock. Up and Down pick a keeper, and a sheet shows what you know of them: what their things told you and, once their lock opens, what happened to them. X goes back to the shelf.
+- **The concordance (Concordância).** A search box over every page you found, in every book. Type a word (accents and case do not matter) and it lists, in Bible order, each found page whose verse holds the whole word, with the verse of the one under the cursor on a sheet. A word in nothing found says "Nada encontrado.". Backspace erases, Up and Down pick a page, X goes back to the shelf, and Tab closes the notebook, since letters go into the search.
 
-C always opens the shelf. C closes the notebook from either page.
+C always opens the shelf and closes the notebook from any page but the concordance, where letters go into the search and Tab closes it.
